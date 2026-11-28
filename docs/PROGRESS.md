@@ -3,9 +3,18 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-11-28)
+## HANDOFF — read this first (2026-11-29)
 
-**Where we stopped:** Phases 0–7 are complete. **Phase 8** is done except the two-phone smoke test, which the owner deferred (2026-11-28); the signed release APK is on both phones with the Gemini key set. **Phase 9 (cloud sync) has started.** The Google Wallet feature (D78) is in the Backlog, to be done at the very end. Both phones run the **release** build. Debug builds are now signed with the same key (D82), but the phones' current release APK predates that, so the first debug install over it still works (same key); no uninstall needed.
+**Where we stopped:** Phases 0–7 complete. Phase 8 done except the deferred two-phone smoke test. **Phase 9 (sync) is mostly built** (D80–D84): Worker live at `https://snapspend-sync.snapspend-sync.workers.dev` (Neon + Google sign-in), device sync engine + Settings → Sync. Both phones run the latest release build (`7e5d436`), are **signed in** with Google and list each other.
+
+**OPEN BUG (start here):** the 2 real receipts (Tesco 25/11, Aldi 27/11, 9 items) are on the **OnePlus** (restored from `~/snapspend-phone-backup-2026-11-28/` via a generated JSON backup; it's also at `/sdcard/Download/snapspend-restore.json` on the OnePlus) but **do not arrive on the S23**, although both phones show "Synced just now" and no error. The first cause was found and fixed (imported receipts keep old `updatedAt` and were never pushed → import now resets `push_mark`, test added); after installing that build and re-importing ("0 added, 2 already up to date") the S23 is **still empty**. Next steps:
+1. Neon SQL Editor: `select * from receipts_view; select kind, id, seq from sync_docs;` to see whether the receipts reached the server.
+2. If they're **not** on the server: the OnePlus isn't pushing them. Check that the release bundle has the `push_mark` reset (built in 1m17s; maybe a stale JS bundle) and that the OnePlus's push really ran after the import; consider a debug build on the OnePlus (now signed with the same key, so it installs over the release build without data loss) to log `collectOutgoing`.
+3. If they **are** on the server: the S23 isn't applying them. Check its `cursor` (pulled once while the server was empty, then nothing newer?) and `applyIncoming`.
+4. Then finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later.
+Last item after that: photo sync via Cloudflare R2 (D80).
+
+**Accounts / secrets (none in the repo):** Cloudflare Worker secrets `DATABASE_URL`, `ALLOWED_EMAILS`; wrangler is logged in on this PC. Google Cloud project `snapspend-516122` (OAuth consent in Testing, owner = test user; it is linked to the owner's billing account, costs nothing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties` (and with the owner); **debug builds are signed with it too** (D82).
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -169,14 +178,15 @@ _(empty — write blockers here)_
 - [x] Decide whether receipt images sync too (needs file storage, not Neon) (D46): **yes, after data sync, via Cloudflare R2** (D80)
 - [x] Choose the sync approach (own small API vs. a ready-made SQLite↔Postgres sync service); check current Expo + drizzle support; record in DECISIONS: **own Cloudflare Worker + Neon** (D80)
 - [x] Cloudflare account + Worker skeleton in `server/`; Neon project + schema; credentials only as Worker secrets, never in the APK (D80)
-- [ ] Sign-in so only the owner's phones can sync: **Sign in with Google** (D82): Google Cloud OAuth clients, Worker `/v1/login` verifies the Google ID token against `ALLOWED_EMAILS` and issues a hashed, revocable device token; Settings → Sync sign in / out / signed-in phones
+- [x] Sign-in so only the owner's phones can sync: **Sign in with Google** (D82): Google Cloud OAuth clients, Worker `/v1/login` verifies the Google ID token against `ALLOWED_EMAILS` and issues a hashed, revocable device token; Settings → Sync sign in / out / signed-in phones
 - [ ] Background sync of receipts, items, adjustments, store aliases (incl. soft deletes); last write wins by `updatedAt`
-- [ ] Sync status in Settings (last synced, errors, "Sync now")
+- [x] Sync status in Settings (last synced, errors, "Sync now") (D84)
 - [ ] Photo sync through Cloudflare R2 (D80), after data sync works
 - [ ] Test with both phones: add, edit and delete on each and confirm both match, including after being offline
 - How to verify (so far):
   1. Server logic: `__tests__/syncServer.test.ts` (push/pull, last write wins incl. ties, deletes, cursor, list docs, duplicates in one request, paging, bad requests) and `__tests__/syncAuth.test.ts` (Google login allowed / other account / unverified / bad token / empty allow-list / bad body; only the token hash stored; list and revoke phones; bearer parsing). `cd server && npx tsc --noEmit` passes.
   2. Live (2026-11-28): Worker `https://snapspend-sync.snapspend-sync.workers.dev` deployed with secrets `DATABASE_URL`, `ALLOWED_EMAILS` and var `GOOGLE_CLIENT_ID`. `GET /v1/health` → 200; `/v1/sync` without a token → 401; `/v1/login` with a bad body → 400, with a fake Google token → 401; unknown route → 404. With a temporary token inserted by hash in Neon: push v100 accepted, older v50 stale, newer v200 replaced it, `/v1/devices` listed the phone, `/v1/logout` revoked it and the next sync got 401. Test rows were deleted afterwards (Neon: 0 docs, 0 tokens).
+  4. On the phones (2026-11-28/29): release build installed on both; Google sign-in works on both (owner's account), each lists the other under Signed-in phones; Settings shows "Synced just now". Receipt transfer between the phones is **not yet confirmed** (open bug in the handoff).
   3. Google Cloud project `snapspend-516122`: consent screen (External, Testing, owner as test user), Web client and release Android client (D82). Real Google sign-in is checked once the app side exists.
 
 ## Backlog (not scheduled)
