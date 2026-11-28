@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-11-28)
 
-**Where we stopped:** Phases 0–7 are complete. **Phase 8** is in progress: Excel export + JSON backup / merge import, the category / store-name editors, photo retention, and the theme / error-state polish with the Settings redesign are all done and verified on the phone. **Next item: App icon + splash** (needs a native rebuild, ~7 min; SPEC §7: simple icon, receipt + camera shutter). Then README. The owner asked to do **release signing and the two-phone smoke test last**, after the other Phase 8 items, and to agree the signing-key password with them.
+**Where we stopped:** Phases 0–7 are complete. **Phase 8:** everything is done and verified except the two items the owner asked to do **last**: **release signing** (agree the signing-key password with the owner) and the **two-phone smoke test** (S23 Ultra + OnePlus 7). App icon + splash (D77) and README are done. After that comes Phase 9 (cloud sync); the Google Wallet feature (D78) is in the Backlog, to be done at the very end.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -154,7 +154,7 @@ _(empty — write blockers here)_
 - [x] App icon + splash (D77)
 - [ ] _(Deferred by the owner to the end of Phase 8, after the other items)_ Release signing with a local keystore (kept out of git); `cd android && ./gradlew assembleRelease` produces an APK (check the release bundle has no `EXPO_PUBLIC_GEMINI_API_KEY` value, D52)
 - [ ] _(Deferred with release signing)_ Install and smoke-test on **both** S23 Ultra and OnePlus 7 (Android 12)
-- [ ] `README.md`: setup, run, build APK, where the key goes, backup instructions
+- [x] `README.md`: setup, run, build APK, where the key goes, backup instructions
 - How to verify (so far):
   1. Excel / backup: `__tests__/xlsx.test.ts` (zip parts, sheet names, header / filter / frozen pane, date serials, escaping), `__tests__/exportWorkbook.test.ts` (both sheets' rows), and `__tests__/backup.test.ts` (round trip incl. Daily Log byte-identical; second import changes nothing; newer wins / older loses; deletes travel; local receipts and aliases kept; bad files rejected).
   2. On the phone (OnePlus 7, 2026-11-28): Settings → Backup & export. **Export to Excel** opens the share sheet. The exported file, pulled from the phone and read with LibreOffice, had all 9 items and 2 receipts correct, and the owner opened it on the phone. **Back up (JSON)** produced a valid v1 backup. **Import backup** of that file worked (owner-verified).
@@ -162,6 +162,7 @@ _(empty — write blockers here)_
   4. Photo retention (D74): `__tests__/retention.test.ts` (cutoff by calendar months across year ends, month-end and leap-year clamping, stricter-or-not, stored-value fallback, size text) and `__tests__/lists.test.ts` (receipts with photos before the cutoff, deleted ones included, cutoff day kept; clearing paths keeps items and `updatedAt`). On the phone (OnePlus 7, 2026-11-28; owner-verified): Settings → **Receipt photos** shows the space used. A test expense dated 01/01/2025 with a photo: choosing **1 year** asked to delete 1 receipt's photos; after confirming, the expense kept its details without the photo and the space shown went down.
   5. Theme, error states and Settings (D75, D76): the phone was switched to light mode and every tab plus the pushed screens were checked; the white bands in Settings were fixed; then the phone was put back in dark mode. A deliberate throw in Insights showed the themed "Something went wrong" page, and **Go to Home** recovered. Settings is now grouped rows (Receipt reading, Lists, Data, Developer) opening their own pages: Gemini, Categories, Store names, Receipt photos, Backup & export, Developer tools. Owner-verified on the OnePlus 7, 2026-11-28: every row opens, Test key works, the photo choice shows ✓, and Export to Excel opens the share sheet.
   6. App icon and splash (D77): images come from `python3 scripts/make-icons.py`. On the phone (OnePlus 7, 2026-11-28; owner-approved): after a native rebuild the launcher shows the rainbow-aperture-and-receipt icon on navy, and a cold start shows the mark on a navy circle.
+  7. README: every command and screen label in it was checked against the repo (`package.json` scripts, `.env.example`, Settings → Gemini / Backup & export labels, what `src/db/backup.ts` includes). The release-signing part says what happens until the keystore is set up; update it with the signing item.
 
 ## Phase 9 — Two-phone cloud sync (DECISIONS D43)
 - [ ] Decide whether receipt images sync too (needs file storage, not Neon) (D46)
