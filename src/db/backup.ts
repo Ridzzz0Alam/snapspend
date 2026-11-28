@@ -12,6 +12,7 @@ import { aliasSchema, receiptDocSchema, type ReceiptDoc } from '@/lib/syncProtoc
 
 import { addMissingCategories, listCategories } from './lists';
 import { adjustments, items, receipts, storeAliases } from './schema';
+import { setSyncNumber } from './syncState';
 import type { AppDatabase } from './types';
 
 export const BACKUP_FORMAT = 'snapspend-backup';
@@ -167,6 +168,9 @@ export function mergeBackup(db: AppDatabase, backup: Backup): MergeResult {
       ...r.items.map((it) => it.category),
     ]);
     addMissingCategories(tx, [...(backup.categories ?? []), ...used]);
+    // Imported receipts keep their old updatedAt, which is older than this phone's last push.
+    // Re-send everything on the next sync (the server ignores copies it already has), D83.
+    setSyncNumber(tx, 'push_mark', 0);
   });
   return result;
 }

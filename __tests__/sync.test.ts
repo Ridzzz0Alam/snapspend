@@ -16,6 +16,7 @@ import {
 import { addCategory, listCategories, listStoreAliases, saveStoreAlias } from '@/db/lists';
 import { receipts } from '@/db/schema';
 import { seedReceipts } from '@/db/seedData';
+import { buildBackup, mergeBackup } from '@/db/backup';
 import { runSync, type SendSync } from '@/db/sync';
 import { getSyncNumber } from '@/db/syncState';
 import type { AppDatabase } from '@/db/types';
@@ -185,6 +186,26 @@ describe('sync between two phones', () => {
     expect(pulled.applied).toBe(230);
     expect(pulled.requests).toBeGreaterThan(1);
     expect(everything(b)).toHaveLength(230);
+  });
+
+  it('receipts imported from a backup are pushed even though their timestamps are old', async () => {
+    // B has old receipts in a backup file; A is a fresh phone that already synced once.
+    const backupPhone = await createTestDb();
+    const old = testDeps(10);
+    for (const r of seedReceipts) createReceiptWithItems(backupPhone, r, old);
+    const backup = buildBackup(backupPhone);
+    await syncA();
+    clockA.now(); // A's push mark is now far newer than the backup's timestamps
+
+    expect(mergeBackup(a, backup).added).toBe(seedReceipts.length);
+    await syncA();
+    await syncB();
+    expect(everything(b)).toHaveLength(seedReceipts.length);
+
+    // Importing the same file again changes nothing locally but still re-sends everything once.
+    expect(mergeBackup(a, backup).added).toBe(0);
+    const again = await syncA();
+    expect(again.requests).toBeGreaterThanOrEqual(1);
   });
 
   it('adds categories that pulled receipts use but the local list lacks', async () => {
