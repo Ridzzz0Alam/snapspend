@@ -202,3 +202,9 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - The app version comes from the app config and is shown at the bottom.
   - The shared pieces are `SettingsGroup` and `SettingsRow` (`src/components/SettingsList.tsx`). Icons are Material symbols via `expo-symbols`, which the tabs already use, so no new dependency was needed.
   - No in-app theme switch: the owner confirmed following the system theme (D75).
+
+- **D77. App icon and splash** (owner picked concept B of four: "category aperture").
+  - The mark is a camera-shutter aperture whose six blades are rainbow colours (like spending categories), with a white receipt (rounded top, torn bottom, text lines, a navy total bar) tucked into its lower right, on dark navy `#181C2C`. SPEC §7 asks for receipt + camera shutter.
+  - All images come from `scripts/make-icons.py` (Pillow, drawn at 4× and downsampled). No SVG toolchain or design file; re-run the script to change them.
+  - Android adaptive icon: the mark is drawn at 74% so it stays inside the safe zone; the background is solid navy; a monochrome layer (white aperture + receipt) is included for Android 13+ themed icons.
+  - Splash: the mark on a navy circle, 200 dp wide, on white in light mode and black in dark mode, following the system theme (D75).

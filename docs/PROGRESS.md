@@ -151,7 +151,7 @@ _(empty — write blockers here)_
 - [x] Store alias + category editors in Settings (D73)
 - [x] Image retention setting: delete receipt images older than Never / 6 months / 1 year; data stays (D46, D74)
 - [x] Dark/light theme, empty states, loading and error states everywhere (D75); Settings redesigned as a grouped list (D76)
-- [ ] App icon + splash
+- [x] App icon + splash (D77)
 - [ ] _(Deferred by the owner to the end of Phase 8, after the other items)_ Release signing with a local keystore (kept out of git); `cd android && ./gradlew assembleRelease` produces an APK (check the release bundle has no `EXPO_PUBLIC_GEMINI_API_KEY` value, D52)
 - [ ] _(Deferred with release signing)_ Install and smoke-test on **both** S23 Ultra and OnePlus 7 (Android 12)
 - [ ] `README.md`: setup, run, build APK, where the key goes, backup instructions
@@ -161,6 +161,7 @@ _(empty — write blockers here)_
   3. Category and store-name editors (D73): `__tests__/lists.test.ts` (default list and alias, add before Other, move, rename and delete carry over to items and receipts and bump `updatedAt`, "Other" protected, usage counts, alias add/edit/remove, renaming saved receipts, name checks) and `__tests__/backup.test.ts` (categories merged on import, including ones only used by items). On the phone (OnePlus 7, 2026-11-28; owner-verified): Settings → Lists → **Categories** and **Store names** both work, including add, move, rename, delete, renaming saved receipts to a new store name, and the edited lists showing up in the pickers and the Items filter. Migration `0003_categories` ran on the phone with no errors.
   4. Photo retention (D74): `__tests__/retention.test.ts` (cutoff by calendar months across year ends, month-end and leap-year clamping, stricter-or-not, stored-value fallback, size text) and `__tests__/lists.test.ts` (receipts with photos before the cutoff, deleted ones included, cutoff day kept; clearing paths keeps items and `updatedAt`). On the phone (OnePlus 7, 2026-11-28; owner-verified): Settings → **Receipt photos** shows the space used. A test expense dated 01/01/2025 with a photo: choosing **1 year** asked to delete 1 receipt's photos; after confirming, the expense kept its details without the photo and the space shown went down.
   5. Theme, error states and Settings (D75, D76): the phone was switched to light mode and every tab plus the pushed screens were checked; the white bands in Settings were fixed; then the phone was put back in dark mode. A deliberate throw in Insights showed the themed "Something went wrong" page, and **Go to Home** recovered. Settings is now grouped rows (Receipt reading, Lists, Data, Developer) opening their own pages: Gemini, Categories, Store names, Receipt photos, Backup & export, Developer tools. Owner-verified on the OnePlus 7, 2026-11-28: every row opens, Test key works, the photo choice shows ✓, and Export to Excel opens the share sheet.
+  6. App icon and splash (D77): images come from `python3 scripts/make-icons.py`. On the phone (OnePlus 7, 2026-11-28; owner-approved): after a native rebuild the launcher shows the rainbow-aperture-and-receipt icon on navy, and a cold start shows the mark on a navy circle.
 
 ## Phase 9 — Two-phone cloud sync (DECISIONS D43)
 - [ ] Decide whether receipt images sync too (needs file storage, not Neon) (D46)
