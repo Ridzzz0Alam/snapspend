@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-11-28)
 
-**Where we stopped:** Phases 0–7 are complete. **Phase 8:** everything is done and verified except the **two-phone smoke test** of the signed release APK (S23 Ultra + OnePlus 7). Release signing is done (D79): the keystore is in `~/keystores/`, its password in `~/.gradle/gradle.properties` and with the owner. App icon + splash (D77) and README are done. After that comes Phase 9 (cloud sync); the Google Wallet feature (D78) is in the Backlog, to be done at the very end.
+**Where we stopped:** Phases 0–7 are complete. **Phase 8** is done except the two-phone smoke test, which the owner deferred (2026-11-28); the signed release APK is on both phones with the Gemini key set. **Phase 9 (cloud sync) has started.** The Google Wallet feature (D78) is in the Backlog, to be done at the very end. Note: both phones now run the **release** build, so going back to a debug build means uninstalling (back up first).
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -153,7 +153,7 @@ _(empty — write blockers here)_
 - [x] Dark/light theme, empty states, loading and error states everywhere (D75); Settings redesigned as a grouped list (D76)
 - [x] App icon + splash (D77)
 - [x] _(Deferred by the owner to the end of Phase 8, after the other items)_ Release signing with a local keystore (kept out of git); `cd android && ./gradlew assembleRelease` produces an APK (check the release bundle has no `EXPO_PUBLIC_GEMINI_API_KEY` value, D52)
-- [ ] _(Deferred with release signing)_ Install and smoke-test on **both** S23 Ultra and OnePlus 7 (Android 12)
+- [ ] _(Deferred by the owner on 2026-11-28 to do later; Phase 9 may start meanwhile)_ Install and smoke-test on **both** S23 Ultra and OnePlus 7 (Android 12). Done so far: the signed release APK is installed on both (debug app uninstalled on the OnePlus after a JSON backup; raw data copy in `~/snapspend-phone-backup-2026-11-28/`), and the same Gemini key is saved on both with **Test key** passing. Still to do on each: import backup, scan, Daily Log copy/share, Excel export, icon/splash.
 - [x] `README.md`: setup, run, build APK, where the key goes, backup instructions
 - How to verify (so far):
   1. Excel / backup: `__tests__/xlsx.test.ts` (zip parts, sheet names, header / filter / frozen pane, date serials, escaping), `__tests__/exportWorkbook.test.ts` (both sheets' rows), and `__tests__/backup.test.ts` (round trip incl. Daily Log byte-identical; second import changes nothing; newer wins / older loses; deletes travel; local receipts and aliases kept; bad files rejected).
