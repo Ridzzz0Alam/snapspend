@@ -8,6 +8,8 @@
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { aliasSchema, receiptDocSchema } from '@/lib/syncProtocol';
+
 import { addMissingCategories, listCategories } from './lists';
 import { adjustments, items, receipts, storeAliases } from './schema';
 import type { AppDatabase } from './types';
@@ -15,58 +17,12 @@ import type { AppDatabase } from './types';
 export const BACKUP_FORMAT = 'snapspend-backup';
 export const BACKUP_VERSION = 1;
 
-const int = z.number().int();
-const nullableText = z.string().nullable();
-
-const itemSchema = z.object({
-  id: z.string().min(1),
-  position: int,
-  nameEn: z.string(),
-  nameOriginal: nullableText,
-  sizeLabel: nullableText,
-  quantity: z.number(),
-  unit: z.enum(['pcs', 'kg']),
-  unitPrice: int.nullable(),
-  lineTotal: int,
-  category: z.string(),
-  normalizedKey: z.string(),
-});
-
-const adjustmentSchema = z.object({
-  id: z.string().min(1),
-  type: z.enum(['discount', 'charge', 'points']),
-  label: z.string(),
-  amount: int,
-  appliesTo: nullableText,
-});
-
-const receiptSchema = z.object({
-  id: z.string().min(1),
-  kind: z.enum(['scanned', 'total_only', 'manual']),
-  store: z.string(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  time: nullableText,
-  printedTotal: int,
-  computedTotal: int,
-  cardLast4: nullableText,
-  paymentMethod: nullableText,
-  imagePaths: nullableText,
-  rawGeminiJson: nullableText,
-  note: nullableText,
-  category: nullableText,
-  createdAt: int,
-  updatedAt: int,
-  deletedAt: int.nullable(),
-  items: z.array(itemSchema),
-  adjustments: z.array(adjustmentSchema),
-});
-
 const backupSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.literal(BACKUP_VERSION),
-  exportedAt: int,
-  receipts: z.array(receiptSchema),
-  storeAliases: z.array(z.object({ raw: z.string(), canonical: z.string() })),
+  exportedAt: z.number().int(),
+  receipts: z.array(receiptDocSchema),
+  storeAliases: z.array(aliasSchema),
   /** The category list in order (D73). Optional: older v1 backups don't have it. */
   categories: z.array(z.string()).optional(),
 });

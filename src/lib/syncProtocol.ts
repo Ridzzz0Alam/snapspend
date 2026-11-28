@@ -1,0 +1,148 @@
+/**
+ * Sync protocol shared by the app and the Cloudflare Worker (D80, D81).
+ *
+ * The unit of sync is a **document** with an `updatedAt` (epoch ms). Last write wins: a document
+ * replaces the stored one only if its `updatedAt` is strictly newer, the same rule as the backup
+ * merge (D44, D72). Kinds:
+ * - `receipt`: one receipt with its items and adjustments (the backup's receipt shape); `id` is
+ *   the receipt id. Soft deletes travel as `deletedAt` inside the body.
+ * - `categories`: the whole category list in order; `id` is always `all`.
+ * - `aliases`: the whole store-name alias list; `id` is always `all`.
+ *
+ * Pure TypeScript with zod only, so the Worker can bundle it too.
+ */
+import { z } from 'zod';
+
+const int = z.number().int();
+const nullableText = z.string().nullable();
+
+export const itemDocSchema = z.object({
+  id: z.string().min(1),
+  position: int,
+  nameEn: z.string(),
+  nameOriginal: nullableText,
+  sizeLabel: nullableText,
+  quantity: z.number(),
+  unit: z.enum(['pcs', 'kg']),
+  unitPrice: int.nullable(),
+  lineTotal: int,
+  category: z.string(),
+  normalizedKey: z.string(),
+});
+
+export const adjustmentDocSchema = z.object({
+  id: z.string().min(1),
+  type: z.enum(['discount', 'charge', 'points']),
+  label: z.string(),
+  amount: int,
+  appliesTo: nullableText,
+});
+
+export const receiptDocSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['scanned', 'total_only', 'manual']),
+  store: z.string(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: nullableText,
+  printedTotal: int,
+  computedTotal: int,
+  cardLast4: nullableText,
+  paymentMethod: nullableText,
+  imagePaths: nullableText,
+  rawGeminiJson: nullableText,
+  note: nullableText,
+  category: nullableText,
+  createdAt: int,
+  updatedAt: int,
+  deletedAt: int.nullable(),
+  items: z.array(itemDocSchema),
+  adjustments: z.array(adjustmentDocSchema),
+});
+
+export const aliasSchema = z.object({ raw: z.string(), canonical: z.string() });
+
+export type ReceiptDoc = z.infer<typeof receiptDocSchema>;
+export type Alias = z.infer<typeof aliasSchema>;
+
+/** The id used for the single list documents. */
+export const LIST_DOC_ID = 'all';
+
+const updatedAt = int.nonnegative();
+
+export const syncDocSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('receipt'),
+    id: z.string().min(1),
+    updatedAt,
+    body: receiptDocSchema,
+  }),
+  z.object({
+    kind: z.literal('categories'),
+    id: z.literal(LIST_DOC_ID),
+    updatedAt,
+    body: z.array(z.string().min(1)),
+  }),
+  z.object({
+    kind: z.literal('aliases'),
+    id: z.literal(LIST_DOC_ID),
+    updatedAt,
+    body: z.array(aliasSchema),
+  }),
+]);
+
+export type SyncDoc = z.infer<typeof syncDocSchema>;
+export type DocKind = SyncDoc['kind'];
+
+/** Most documents a phone may push in one request. Bigger change sets go in several requests. */
+export const MAX_PUSH = 200;
+/** Most documents the server returns in one response; `more` says whether to pull again. */
+export const MAX_PULL = 200;
+
+export const syncRequestSchema = z
+  .object({
+    /** The last server sequence number this phone has seen (0 = never synced). */
+    cursor: int.nonnegative(),
+    docs: z.array(syncDocSchema).max(MAX_PUSH),
+  })
+  .superRefine((req, ctx) => {
+    req.docs.forEach((d, i) => {
+      if (d.kind === 'receipt' && (d.body.id !== d.id || d.body.updatedAt !== d.updatedAt)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['docs', i],
+          message: 'receipt id/updatedAt must match its body',
+        });
+      }
+    });
+  });
+
+export type SyncRequest = z.infer<typeof syncRequestSchema>;
+
+export interface SyncResponse {
+  /** Pushed documents that replaced or created the server copy. */
+  accepted: number;
+  /** Pushed documents ignored because the server already had a same-or-newer copy. */
+  stale: number;
+  /** Documents changed on the server after the request's cursor, oldest first. */
+  docs: SyncDoc[];
+  /** Pass this as `cursor` next time. */
+  cursor: number;
+  /** True when more documents are waiting; pull again right away. */
+  more: boolean;
+}
+
+export const syncResponseSchema: z.ZodType<SyncResponse> = z.object({
+  accepted: int.nonnegative(),
+  stale: int.nonnegative(),
+  docs: z.array(syncDocSchema),
+  cursor: int.nonnegative(),
+  more: z.boolean(),
+});
+
+/** Last write wins: true when `incoming` should replace `existing` (strictly newer only). */
+export function shouldReplace(
+  existingUpdatedAt: number | undefined,
+  incomingUpdatedAt: number,
+): boolean {
+  return existingUpdatedAt === undefined || incomingUpdatedAt > existingUpdatedAt;
+}

@@ -1,0 +1,9 @@
+// Snap Spend sync Worker (DECISIONS D80, D81).
+// Secrets are set with `npx wrangler secret put DATABASE_URL` and never written here.
+{
+  "name": "snapspend-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+}
