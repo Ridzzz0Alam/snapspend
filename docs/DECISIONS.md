@@ -228,3 +228,12 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - The config plugin `plugins/withReleaseSigning.js` adds a `release` signing config to the generated `android/app/build.gradle` on every prebuild and uses it for release builds. If those properties are missing (e.g. another PC), release builds fall back to the debug key instead of failing.
   - Keep copies of the keystore file **and** the password off this PC. Without both, a new APK can't update the installed app; you'd have to uninstall and restore from a backup.
   - The debug builds used for development are signed with the debug key, so a release APK can't be installed over one (or the other way round) without uninstalling, which erases the app's data. Back up first.
+
+- **D80. Sync design** (owner's choices 2026-11-28; resolves the open parts of D43 and D46).
+  - **Approach: our own small sync API**, a Cloudflare Worker in front of Neon Postgres. Each phone keeps `expo-sqlite` + drizzle unchanged as its only local store. PowerSync was considered and rejected for now: it needs its own service plus our own upload API anyway, swaps the local database layer, and its drizzle driver is beta. Turso syncs to its own SQLite cloud instead of Postgres, and ElectricSQL's current fit was unclear.
+  - **Protocol:** push/pull of changed rows since the last sync (receipts, items, adjustments, store aliases, categories, soft deletes). Last write wins by `updatedAt`, reusing the backup merge rules (D44, D72).
+  - **Credentials:** the Neon connection string exists only as a Worker secret (`wrangler secret put`), never in the repo or the APK.
+  - **Sign-in: a sync token per phone** (long random value) pasted into Settings once and kept in `expo-secure-store`, like the Gemini key. The Worker accepts only the owner's tokens, stored hashed, and a lost phone's token can be revoked. No accounts or passwords.
+  - **Photos: yes, after data.** Data sync is built first; photo sync through **Cloudflare R2** (same Worker) is the last step of Phase 9.
+  - **Accounts:** the owner has Neon and creates a free Cloudflare account. The owner runs the sign-in and secret commands (`wrangler login`, `wrangler secret put`) so secrets never pass through the agent.
+  - The Worker's code lives in this repo under `server/` with its own `package.json`, and its logic is unit-tested like `src/lib/`.

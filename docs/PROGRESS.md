@@ -166,12 +166,13 @@ _(empty — write blockers here)_
   8. Release signing (D79): `./gradlew assembleRelease` builds `app-release.apk` (43 MB). `apksigner verify --print-certs` shows `CN=Snap Spend, O=Personal, C=HU`, SHA-256 `4ad8598b…0fdf`. The `.env` Gemini key appears 0 times in the release JS bundle (`expo export:embed --dev false`) and 0 times anywhere in the APK (`grep -a`). The first release build failed because `react-native-gifted-charts` needs `tslib` without declaring it (debug bundles didn't hit it), so `tslib` is now a dependency.
 
 ## Phase 9 — Two-phone cloud sync (DECISIONS D43)
-- [ ] Decide whether receipt images sync too (needs file storage, not Neon) (D46)
-- [ ] Choose the sync approach (own small API vs. a ready-made SQLite↔Postgres sync service); check current Expo + drizzle support; record in DECISIONS
-- [ ] Neon project + schema; credentials only on the server/sync service, never in the APK
-- [ ] Sign-in so only the owner's phones can sync
+- [x] Decide whether receipt images sync too (needs file storage, not Neon) (D46): **yes, after data sync, via Cloudflare R2** (D80)
+- [x] Choose the sync approach (own small API vs. a ready-made SQLite↔Postgres sync service); check current Expo + drizzle support; record in DECISIONS: **own Cloudflare Worker + Neon** (D80)
+- [ ] Cloudflare account + Worker skeleton in `server/`; Neon project + schema; credentials only as Worker secrets, never in the APK (D80)
+- [ ] Sign-in so only the owner's phones can sync: per-phone sync token in Settings, hashed on the server, revocable (D80)
 - [ ] Background sync of receipts, items, adjustments, store aliases (incl. soft deletes); last write wins by `updatedAt`
 - [ ] Sync status in Settings (last synced, errors, "Sync now")
+- [ ] Photo sync through Cloudflare R2 (D80), after data sync works
 - [ ] Test with both phones: add, edit and delete on each and confirm both match, including after being offline
 - How to verify:
 
