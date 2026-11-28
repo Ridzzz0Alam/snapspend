@@ -169,7 +169,7 @@ _(empty — write blockers here)_
 - [x] Decide whether receipt images sync too (needs file storage, not Neon) (D46): **yes, after data sync, via Cloudflare R2** (D80)
 - [x] Choose the sync approach (own small API vs. a ready-made SQLite↔Postgres sync service); check current Expo + drizzle support; record in DECISIONS: **own Cloudflare Worker + Neon** (D80)
 - [ ] Cloudflare account + Worker skeleton in `server/`; Neon project + schema; credentials only as Worker secrets, never in the APK (D80)
-- [ ] Sign-in so only the owner's phones can sync: per-phone sync token in Settings, hashed on the server, revocable (D80)
+- [ ] Sign-in so only the owner's phones can sync: **Sign in with Google** (D82): Google Cloud OAuth clients, Worker `/v1/login` verifies the Google ID token against `ALLOWED_EMAILS` and issues a hashed, revocable device token; Settings → Sync sign in / out / signed-in phones
 - [ ] Background sync of receipts, items, adjustments, store aliases (incl. soft deletes); last write wins by `updatedAt`
 - [ ] Sync status in Settings (last synced, errors, "Sync now")
 - [ ] Photo sync through Cloudflare R2 (D80), after data sync works
