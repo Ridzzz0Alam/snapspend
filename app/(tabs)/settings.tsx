@@ -13,9 +13,12 @@ import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
 import { getGeminiConfig } from '@/hooks/useGeminiSettings';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
+import { useNow } from '@/hooks/useNow';
 import { formatBytes, RETENTION_LABELS } from '@/lib/retention';
 import { maskApiKey } from '@/lib/settings';
+import { formatLastSynced } from '@/lib/syncApi';
 import { getRetention, photoStorageBytes } from '@/media/photoRetention';
+import { useSyncState } from '@/sync/syncService';
 
 type Summary = {
   gemini: { text: string; ok: boolean } | null;
@@ -29,6 +32,15 @@ export default function SettingsScreen() {
   const categories = useCategories();
   const aliases = useStoreAliases();
   const [summary, setSummary] = useState<Summary>({ gemini: null, photos: '' });
+  const sync = useSyncState();
+  const now = useNow();
+  const syncSummary = !sync.signedIn
+    ? 'Off — sign in to sync both phones'
+    : sync.running
+      ? 'Syncing…'
+      : sync.lastError
+        ? `Problem: ${sync.lastError}`
+        : formatLastSynced(sync.lastSyncedAt, now);
 
   // Refresh the one-line summaries whenever Settings comes back into view.
   useFocusEffect(
@@ -82,6 +94,16 @@ export default function SettingsScreen() {
           title="Store names"
           subtitle={plural(aliases.length, 'store name')}
           onPress={open('/settings/stores')}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Sync">
+        <SettingsRow
+          icon="sync"
+          title="Sync between phones"
+          subtitle={syncSummary}
+          subtitleTone={sync.signedIn && sync.lastError ? 'warn' : 'muted'}
+          onPress={open('/settings/sync')}
         />
       </SettingsGroup>
 
