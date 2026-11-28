@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-11-28)
 
-**Where we stopped:** Phases 0–7 are complete. **Phase 8:** everything is done and verified except the two items the owner asked to do **last**: **release signing** (agree the signing-key password with the owner) and the **two-phone smoke test** (S23 Ultra + OnePlus 7). App icon + splash (D77) and README are done. After that comes Phase 9 (cloud sync); the Google Wallet feature (D78) is in the Backlog, to be done at the very end.
+**Where we stopped:** Phases 0–7 are complete. **Phase 8:** everything is done and verified except the **two-phone smoke test** of the signed release APK (S23 Ultra + OnePlus 7). Release signing is done (D79): the keystore is in `~/keystores/`, its password in `~/.gradle/gradle.properties` and with the owner. App icon + splash (D77) and README are done. After that comes Phase 9 (cloud sync); the Google Wallet feature (D78) is in the Backlog, to be done at the very end.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -152,7 +152,7 @@ _(empty — write blockers here)_
 - [x] Image retention setting: delete receipt images older than Never / 6 months / 1 year; data stays (D46, D74)
 - [x] Dark/light theme, empty states, loading and error states everywhere (D75); Settings redesigned as a grouped list (D76)
 - [x] App icon + splash (D77)
-- [ ] _(Deferred by the owner to the end of Phase 8, after the other items)_ Release signing with a local keystore (kept out of git); `cd android && ./gradlew assembleRelease` produces an APK (check the release bundle has no `EXPO_PUBLIC_GEMINI_API_KEY` value, D52)
+- [x] _(Deferred by the owner to the end of Phase 8, after the other items)_ Release signing with a local keystore (kept out of git); `cd android && ./gradlew assembleRelease` produces an APK (check the release bundle has no `EXPO_PUBLIC_GEMINI_API_KEY` value, D52)
 - [ ] _(Deferred with release signing)_ Install and smoke-test on **both** S23 Ultra and OnePlus 7 (Android 12)
 - [x] `README.md`: setup, run, build APK, where the key goes, backup instructions
 - How to verify (so far):
@@ -163,6 +163,7 @@ _(empty — write blockers here)_
   5. Theme, error states and Settings (D75, D76): the phone was switched to light mode and every tab plus the pushed screens were checked; the white bands in Settings were fixed; then the phone was put back in dark mode. A deliberate throw in Insights showed the themed "Something went wrong" page, and **Go to Home** recovered. Settings is now grouped rows (Receipt reading, Lists, Data, Developer) opening their own pages: Gemini, Categories, Store names, Receipt photos, Backup & export, Developer tools. Owner-verified on the OnePlus 7, 2026-11-28: every row opens, Test key works, the photo choice shows ✓, and Export to Excel opens the share sheet.
   6. App icon and splash (D77): images come from `python3 scripts/make-icons.py`. On the phone (OnePlus 7, 2026-11-28; owner-approved): after a native rebuild the launcher shows the rainbow-aperture-and-receipt icon on navy, and a cold start shows the mark on a navy circle.
   7. README: every command and screen label in it was checked against the repo (`package.json` scripts, `.env.example`, Settings → Gemini / Backup & export labels, what `src/db/backup.ts` includes). The release-signing part says what happens until the keystore is set up; update it with the signing item.
+  8. Release signing (D79): `./gradlew assembleRelease` builds `app-release.apk` (43 MB). `apksigner verify --print-certs` shows `CN=Snap Spend, O=Personal, C=HU`, SHA-256 `4ad8598b…0fdf`. The `.env` Gemini key appears 0 times in the release JS bundle (`expo export:embed --dev false`) and 0 times anywhere in the APK (`grep -a`). The first release build failed because `react-native-gifted-charts` needs `tslib` without declaring it (debug bundles didn't hit it), so `tslib` is now a dependency.
 
 ## Phase 9 — Two-phone cloud sync (DECISIONS D43)
 - [ ] Decide whether receipt images sync too (needs file storage, not Neon) (D46)

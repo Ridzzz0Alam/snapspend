@@ -42,6 +42,7 @@
       ],
       "./plugins/withArm64Only",
       "./plugins/withCmakeDir",
+      "./plugins/withReleaseSigning",
       "expo-sqlite",
       "expo-secure-store",
       [

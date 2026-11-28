@@ -221,3 +221,10 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Foreign currency:** keep the original amount and flag it for checking (conversion is a later decision). **Refunds:** negative expense or ignore, to be decided when built.
   - **Finding gaps:** a "Needs receipt" filter lists Wallet expenses with no receipt. In the Daily Log a Wallet-only expense shows as one line (store + total), like a manual expense.
   - Before building: get real Hungarian Wallet notification samples (screenshots) to write the parser and its tests against.
+
+- **D79. Release signing.**
+  - Keystore: `~/keystores/snapspend-release.keystore` on the Linux build PC (PKCS12, RSA 4096, alias `snapspend`, valid 10,000 days, `CN=Snap Spend, O=Personal, C=HU`). It lives outside the project, and `*.keystore` is gitignored anyway.
+  - The password was generated (32 random letters and digits), given to the owner to keep in their password manager, and stored only in `~/.gradle/gradle.properties` (mode 600) as `SNAPSPEND_RELEASE_STORE_FILE`, `_STORE_PASSWORD`, `_KEY_ALIAS` and `_KEY_PASSWORD`. Store and key share the password (PKCS12).
+  - The config plugin `plugins/withReleaseSigning.js` adds a `release` signing config to the generated `android/app/build.gradle` on every prebuild and uses it for release builds. If those properties are missing (e.g. another PC), release builds fall back to the debug key instead of failing.
+  - Keep copies of the keystore file **and** the password off this PC. Without both, a new APK can't update the installed app; you'd have to uninstall and restore from a backup.
+  - The debug builds used for development are signed with the debug key, so a release APK can't be installed over one (or the other way round) without uninstalling, which erases the app's data. Back up first.

@@ -105,9 +105,28 @@ cd android && ./gradlew assembleRelease
 The APK is `android/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it to install
 (allow "Install unknown apps" for your file manager once), or run `adb install -r <apk>`.
 
-> **Signing:** until the release keystore is set up (the last Phase 8 item), `assembleRelease` signs with the
-> debug key. That APK works, but a properly signed one can't update over it, so uninstall first,
-> **after making a backup** (see below). Keystore files (`*.keystore`, `*.jks`) are gitignored and must never be committed.
+### Signing (DECISIONS D79)
+
+Release APKs are signed with the owner's keystore, so later versions install as updates. The config plugin
+`plugins/withReleaseSigning.js` reads these Gradle properties from **`~/.gradle/gradle.properties`** on the build PC (never from the repo):
+
+```properties
+SNAPSPEND_RELEASE_STORE_FILE=/home/<you>/keystores/snapspend-release.keystore
+SNAPSPEND_RELEASE_STORE_PASSWORD=...
+SNAPSPEND_RELEASE_KEY_ALIAS=snapspend
+SNAPSPEND_RELEASE_KEY_PASSWORD=...
+```
+
+If they're missing, `assembleRelease` still works but signs with the debug key, so that APK can't update a properly signed install.
+To build on another PC, copy the keystore file there and add the four lines.
+
+Check an APK's signer with `~/Android/Sdk/build-tools/37.0.0/apksigner verify --print-certs <apk>`. The SHA-256 should
+start `4A:D8:59:8B`.
+
+- **Never commit** the keystore or the password (`*.keystore`, `*.jks` and `.env*` are gitignored).
+- **Keep a copy** of the keystore file and its password off this PC (e.g. a password manager plus cloud storage). If you lose either one, you can't ship updates; you'd have to uninstall and restore from a backup.
+- Development builds are signed with the debug key. Switching between a debug build and a release APK on the same phone
+  means uninstalling, which **erases the app's data**, so back up first (below).
 
 Phone-specific settings, like the photo retention choice, aren't in the APK.
 
