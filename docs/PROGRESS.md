@@ -168,13 +168,16 @@ _(empty — write blockers here)_
 ## Phase 9 — Two-phone cloud sync (DECISIONS D43)
 - [x] Decide whether receipt images sync too (needs file storage, not Neon) (D46): **yes, after data sync, via Cloudflare R2** (D80)
 - [x] Choose the sync approach (own small API vs. a ready-made SQLite↔Postgres sync service); check current Expo + drizzle support; record in DECISIONS: **own Cloudflare Worker + Neon** (D80)
-- [ ] Cloudflare account + Worker skeleton in `server/`; Neon project + schema; credentials only as Worker secrets, never in the APK (D80)
+- [x] Cloudflare account + Worker skeleton in `server/`; Neon project + schema; credentials only as Worker secrets, never in the APK (D80)
 - [ ] Sign-in so only the owner's phones can sync: **Sign in with Google** (D82): Google Cloud OAuth clients, Worker `/v1/login` verifies the Google ID token against `ALLOWED_EMAILS` and issues a hashed, revocable device token; Settings → Sync sign in / out / signed-in phones
 - [ ] Background sync of receipts, items, adjustments, store aliases (incl. soft deletes); last write wins by `updatedAt`
 - [ ] Sync status in Settings (last synced, errors, "Sync now")
 - [ ] Photo sync through Cloudflare R2 (D80), after data sync works
 - [ ] Test with both phones: add, edit and delete on each and confirm both match, including after being offline
-- How to verify:
+- How to verify (so far):
+  1. Server logic: `__tests__/syncServer.test.ts` (push/pull, last write wins incl. ties, deletes, cursor, list docs, duplicates in one request, paging, bad requests) and `__tests__/syncAuth.test.ts` (Google login allowed / other account / unverified / bad token / empty allow-list / bad body; only the token hash stored; list and revoke phones; bearer parsing). `cd server && npx tsc --noEmit` passes.
+  2. Live (2026-11-28): Worker `https://snapspend-sync.snapspend-sync.workers.dev` deployed with secrets `DATABASE_URL`, `ALLOWED_EMAILS` and var `GOOGLE_CLIENT_ID`. `GET /v1/health` → 200; `/v1/sync` without a token → 401; `/v1/login` with a bad body → 400, with a fake Google token → 401; unknown route → 404. With a temporary token inserted by hash in Neon: push v100 accepted, older v50 stale, newer v200 replaced it, `/v1/devices` listed the phone, `/v1/logout` revoked it and the next sync got 401. Test rows were deleted afterwards (Neon: 0 docs, 0 tokens).
+  3. Google Cloud project `snapspend-516122`: consent screen (External, Testing, owner as test user), Web client and release Android client (D82). Real Google sign-in is checked once the app side exists.
 
 ## Backlog (not scheduled)
 - [ ] Save Google Wallet tap-to-pay notifications as expenses: save immediately, merge with the receipt when scanned, always ask before merging; "Attach receipt" action and "Needs receipt" filter. Full agreed design in **DECISIONS D78**. Owner wants this **last**, after everything else. Get real Hungarian Wallet notification samples first.

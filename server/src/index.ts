@@ -1,18 +1,48 @@
 /**
- * Snap Spend sync Worker (DECISIONS D80, D81).
+ * Snap Spend sync Worker (DECISIONS D80, D81, D82).
  *
- *   GET  /v1/health  -> { ok: true }                (no token needed)
- *   POST /v1/sync    -> push changed docs, pull newer ones (Authorization: Bearer <sync token>)
+ *   GET  /v1/health          -> { ok: true }                          (no token)
+ *   POST /v1/login           -> { token, device } from a Google ID token  (no token)
+ *   POST /v1/sync            -> push changed docs, pull newer ones
+ *   POST /v1/logout          -> revoke this phone's token
+ *   GET  /v1/devices         -> signed-in phones
+ *   POST /v1/devices/revoke  -> { id } sign another phone out
+ * All but health and login need `Authorization: Bearer <device token>`.
  *
- * The Neon connection string is the secret DATABASE_URL; it never leaves Cloudflare.
+ * Secrets (never in the repo): DATABASE_URL, ALLOWED_EMAILS. Var: GOOGLE_CLIENT_ID.
  */
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 import type { DocKind, SyncDoc } from '../../src/lib/syncProtocol';
+import {
+  bearerHash,
+  DEVICE_ID_LENGTH,
+  handleLogin,
+  revokeRequestSchema,
+  type DeviceRow,
+  type TokenStore,
+  type VerifyGoogleToken,
+} from './auth';
 import { handleSync, docKey, type StoredDoc, type SyncStore } from './sync';
 
 export interface Env {
   DATABASE_URL: string;
+  ALLOWED_EMAILS: string;
+  GOOGLE_CLIENT_ID: string;
+}
+
+const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+
+function googleVerifier(clientId: string): VerifyGoogleToken {
+  return async (idToken) => {
+    const { payload } = await jwtVerify(idToken, GOOGLE_JWKS, {
+      issuer: ['https://accounts.google.com', 'accounts.google.com'],
+      audience: clientId,
+      clockTolerance: 60,
+    });
+    return { email: payload.email, email_verified: payload.email_verified };
+  };
 }
 
 const MAX_BODY_BYTES = 2_000_000;
@@ -24,25 +54,57 @@ function json(status: number, data: unknown): Response {
   });
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+class NeonTokens implements TokenStore {
+  constructor(private sql: NeonQueryFunction<false, false>) {}
+
+  async create(tokenHash: string, device: string) {
+    await this.sql`insert into sync_tokens (token_hash, device) values (${tokenHash}, ${device})`;
+  }
+
+  async check(tokenHash: string) {
+    const rows = (await this.sql`
+      update sync_tokens set last_used = now()
+      where token_hash = ${tokenHash} and revoked_at is null
+      returning device`) as { device: string }[];
+    return rows[0]?.device ?? null;
+  }
+
+  async list(): Promise<DeviceRow[]> {
+    const rows = (await this.sql`
+      select left(token_hash, ${DEVICE_ID_LENGTH}) as id, device, created_at, last_used
+      from sync_tokens where revoked_at is null order by created_at`) as {
+      id: string;
+      device: string;
+      created_at: string;
+      last_used: string | null;
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      device: r.device,
+      createdAt: new Date(r.created_at).toISOString(),
+      lastUsed: r.last_used ? new Date(r.last_used).toISOString() : null,
+    }));
+  }
+
+  async revoke(id: string) {
+    const rows = (await this.sql`
+      update sync_tokens set revoked_at = now()
+      where left(token_hash, ${DEVICE_ID_LENGTH}) = ${id} and revoked_at is null
+      returning 1 as revoked`) as unknown[];
+    return rows.length > 0;
+  }
 }
 
-/** Returns the device name for a valid, unrevoked token, or null. */
-async function authenticate(
-  sql: NeonQueryFunction<false, false>,
+async function readJson(
   request: Request,
-): Promise<string | null> {
-  const header = request.headers.get('authorization') ?? '';
-  const match = /^Bearer\s+([A-Za-z0-9_-]{32,128})$/.exec(header);
-  if (!match?.[1]) return null;
-  const hash = await sha256Hex(match[1]);
-  const rows = (await sql`
-    update sync_tokens set last_used = now()
-    where token_hash = ${hash} and revoked_at is null
-    returning device`) as { device: string }[];
-  return rows[0]?.device ?? null;
+): Promise<{ ok: true; body: unknown } | { ok: false; res: Response }> {
+  const length = Number(request.headers.get('content-length') ?? '0');
+  if (length > MAX_BODY_BYTES) return { ok: false, res: json(413, { error: 'request too large' }) };
+  try {
+    return { ok: true, body: await request.json() };
+  } catch {
+    return { ok: false, res: json(400, { error: 'body is not JSON' }) };
+  }
 }
 
 class NeonStore implements SyncStore {
@@ -96,33 +158,62 @@ class NeonStore implements SyncStore {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    if (url.pathname === '/v1/health' && request.method === 'GET') return json(200, { ok: true });
-    if (url.pathname !== '/v1/sync') return json(404, { error: 'not found' });
-    if (request.method !== 'POST') return json(405, { error: 'use POST' });
-    if (!env.DATABASE_URL) return json(500, { error: 'server not configured' });
+    const { pathname } = new URL(request.url);
+    const route = `${request.method} ${pathname}`;
+    if (route === 'GET /v1/health') return json(200, { ok: true });
+    const known = [
+      'POST /v1/login',
+      'POST /v1/sync',
+      'POST /v1/logout',
+      'GET /v1/devices',
+      'POST /v1/devices/revoke',
+    ];
+    if (!known.includes(route)) return json(404, { error: 'not found' });
+    if (!env.DATABASE_URL || !env.GOOGLE_CLIENT_ID)
+      return json(500, { error: 'server not configured' });
 
     const sql = neon(env.DATABASE_URL);
+    const tokens = new NeonTokens(sql);
     try {
-      const device = await authenticate(sql, request);
-      if (!device) return json(401, { error: 'invalid or revoked sync token' });
-
-      const length = Number(request.headers.get('content-length') ?? '0');
-      if (length > MAX_BODY_BYTES) return json(413, { error: 'request too large' });
-      let body: unknown;
-      try {
-        body = await request.json();
-      } catch {
-        return json(400, { error: 'body is not JSON' });
+      if (route === 'POST /v1/login') {
+        const read = await readJson(request);
+        if (!read.ok) return read.res;
+        const out = await handleLogin(read.body, {
+          verify: googleVerifier(env.GOOGLE_CLIENT_ID),
+          tokens,
+          allowedEmails: env.ALLOWED_EMAILS,
+        });
+        return out.ok ? json(200, out.value) : json(out.status, { error: out.error });
       }
 
-      const outcome = await handleSync(new NeonStore(sql), body);
+      const hash = await bearerHash(request.headers.get('authorization'));
+      const device = hash ? await tokens.check(hash) : null;
+      if (!hash || !device) return json(401, { error: 'signed out: sign in again' });
+      const me = hash.slice(0, DEVICE_ID_LENGTH);
+
+      if (route === 'POST /v1/logout') return json(200, { revoked: await tokens.revoke(me) });
+      if (route === 'GET /v1/devices') {
+        const list = await tokens.list();
+        return json(200, { devices: list.map((d) => ({ ...d, current: d.id === me })) });
+      }
+      if (route === 'POST /v1/devices/revoke') {
+        const read = await readJson(request);
+        if (!read.ok) return read.res;
+        const parsed = revokeRequestSchema.safeParse(read.body);
+        if (!parsed.success) return json(400, { error: 'id is required' });
+        return json(200, { revoked: await tokens.revoke(parsed.data.id) });
+      }
+
+      // POST /v1/sync
+      const read = await readJson(request);
+      if (!read.ok) return read.res;
+      const outcome = await handleSync(new NeonStore(sql), read.body);
       return outcome.ok
         ? json(200, outcome.response)
         : json(outcome.status, { error: outcome.error });
     } catch (err) {
       // Never echo database errors (they can include connection details) to the client.
-      console.error('sync failed', err instanceof Error ? err.message : err);
+      console.error('request failed', route, err instanceof Error ? err.message : err);
       return json(500, { error: 'server error' });
     }
   },

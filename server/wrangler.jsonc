@@ -5,5 +5,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Not secret: the Web OAuth client ID that Google ID tokens must be issued for (D82).
+  // ALLOWED_EMAILS and DATABASE_URL are secrets (`npx wrangler secret put ...`).
+  "vars": {
+    "GOOGLE_CLIENT_ID": "134101368840-oe53qs8n4t18cdgvhvkavnou6khqfuqq.apps.googleusercontent.com"
+  }
 }
