@@ -35,7 +35,7 @@ export default function SettingsScreen() {
   const sync = useSyncState();
   const now = useNow();
   const syncSummary = !sync.signedIn
-    ? 'Off — sign in to sync both phones'
+    ? 'Off. Sign in to sync both phones'
     : sync.running
       ? 'Syncing…'
       : sync.lastError
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
             ...s,
             gemini: cfg.apiKey
               ? { text: `Key ${maskApiKey(cfg.apiKey).slice(-6)} · ${cfg.model}`, ok: true }
-              : { text: 'No API key — needed to scan receipts', ok: false },
+              : { text: 'No API key. Needed to scan receipts', ok: false },
           }));
         })
         .catch(() => undefined);

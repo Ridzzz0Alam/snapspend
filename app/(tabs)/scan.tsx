@@ -82,7 +82,7 @@ export default function ScanScreen() {
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>
         Long receipt? Add several pages in one scan. Several receipts? Pick them all from the
-        gallery — each photo becomes its own receipt.
+        gallery. Each photo becomes its own receipt.
       </Text>
       {message && <Text style={[styles.hint, { color: c.error }]}>{message}</Text>}
 
