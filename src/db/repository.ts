@@ -80,6 +80,15 @@ export interface RepoDeps {
 /** Rows that haven't been soft-deleted. Every read and total must include this. */
 export const notDeleted = isNull(receipts.deletedAt);
 
+/**
+ * `updatedAt` for a change to an existing receipt: now, but always at least 1 ms newer than the
+ * stored version, so an edit beats the version it was made from even when this phone's clock is
+ * behind the phone that wrote that version (last write wins, D83).
+ */
+export function bumpedUpdatedAt(now: number): SQL {
+  return sql`max(${now}, ${receipts.updatedAt} + 1)`;
+}
+
 // ---- Writes ---------------------------------------------------------------------
 
 function itemRows(receiptId: string, input: ItemInput[], newId: () => string): ItemRow[] {
@@ -172,13 +181,14 @@ export function updateReceipt(
 ): boolean {
   return db.transaction((tx) => {
     const existing = tx
-      .select({ id: receipts.id })
+      .select({ id: receipts.id, updatedAt: receipts.updatedAt })
       .from(receipts)
       .where(and(eq(receipts.id, id), notDeleted))
       .get();
     if (!existing) return false;
     tx.update(receipts)
-      .set({ ...receiptFields(input), updatedAt: now() })
+      // Always newer than the version being edited, even if this phone's clock is behind (D83).
+      .set({ ...receiptFields(input), updatedAt: Math.max(now(), existing.updatedAt + 1) })
       .where(eq(receipts.id, id))
       .run();
     tx.delete(items).where(eq(items.receiptId, id)).run();
@@ -200,7 +210,7 @@ export function deleteReceipt(
   const ts = now();
   const deleted = db
     .update(receipts)
-    .set({ deletedAt: ts, updatedAt: ts })
+    .set({ deletedAt: ts, updatedAt: bumpedUpdatedAt(ts) })
     .where(and(eq(receipts.id, id), notDeleted))
     .returning({ id: receipts.id })
     .all();

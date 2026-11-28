@@ -85,6 +85,16 @@ export const categories = sqliteTable('categories', {
   position: integer('position').notNull(),
 });
 
+/**
+ * Small key/value table for sync bookkeeping (D83): the pull cursor, the last push time, and when
+ * each list (categories, store aliases) last changed. Kept in SQLite (not kv-store) so the sync
+ * code runs in the sql.js unit tests too.
+ */
+export const syncState = sqliteTable('sync_state', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});
+
 export type ReceiptRow = typeof receipts.$inferSelect;
 export type ItemRow = typeof items.$inferSelect;
 export type AdjustmentRow = typeof adjustments.$inferSelect;

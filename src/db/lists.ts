@@ -8,8 +8,9 @@ import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { cleanName, FALLBACK_CATEGORY } from '@/lib/categories';
 import type { StoreAlias } from '@/lib/normalize';
 
-import { notDeleted } from './repository';
+import { bumpedUpdatedAt, notDeleted } from './repository';
 import { categories, items, receipts, storeAliases } from './schema';
+import { touchList } from './syncState';
 import type { AppDatabase } from './types';
 
 type Tx = Pick<AppDatabase, 'select' | 'selectDistinct' | 'insert' | 'update' | 'delete'>;
@@ -26,8 +27,16 @@ export function listCategories(db: Pick<AppDatabase, 'select'>): string[] {
     .map((r) => r.name);
 }
 
-/** Rewrites the whole list in this order (it's short; keeps positions 0..n-1). */
-function writeOrder(tx: Tx, names: readonly string[]): void {
+/**
+ * Rewrites the whole list in this order (it's short; keeps positions 0..n-1) and records the
+ * change for sync (D83). `stamp`: when it changed (default now); `null` leaves the time alone.
+ */
+export function writeOrder(
+  tx: Tx,
+  names: readonly string[],
+  stamp: number | null | undefined = undefined,
+): void {
+  if (stamp !== null) touchList(tx, 'categories', stamp);
   tx.delete(categories).run();
   if (names.length) {
     tx.insert(categories)
@@ -59,7 +68,10 @@ function reassign(tx: Tx, from: string, to: string, now: number): number {
   if (ids.length === 0) return 0;
   tx.update(items).set({ category: to }).where(eq(items.category, from)).run();
   tx.update(receipts).set({ category: to }).where(eq(receipts.category, from)).run();
-  tx.update(receipts).set({ updatedAt: now }).where(inArray(receipts.id, ids)).run();
+  tx.update(receipts)
+    .set({ updatedAt: bumpedUpdatedAt(now) })
+    .where(inArray(receipts.id, ids))
+    .run();
   return tx
     .select({ n: sql<number>`count(*)` })
     .from(receipts)
@@ -152,8 +164,15 @@ export function moveCategory(db: AppDatabase, name: string, delta: -1 | 1): bool
   });
 }
 
-/** Adds any of these names that aren't in the list yet (case-insensitive), before "Other". */
-export function addMissingCategories(tx: Tx, names: readonly string[]): number {
+/**
+ * Adds any of these names that aren't in the list yet (case-insensitive), before "Other".
+ * `stamp` as in `writeOrder`: sync passes `null` so filling gaps doesn't count as an edit.
+ */
+export function addMissingCategories(
+  tx: Tx,
+  names: readonly string[],
+  stamp: number | null | undefined = undefined,
+): number {
   const list = listCategories(tx);
   const known = new Set(list.map((c) => c.toLowerCase()));
   const extra: string[] = [];
@@ -168,6 +187,7 @@ export function addMissingCategories(tx: Tx, names: readonly string[]): number {
   writeOrder(
     tx,
     at === -1 ? [...list, ...extra] : [...list.slice(0, at), ...extra, ...list.slice(at)],
+    stamp,
   );
   return extra.length;
 }
@@ -199,12 +219,16 @@ export function saveStoreAlias(
       .values(row)
       .onConflictDoUpdate({ target: storeAliases.raw, set: { canonical: row.canonical } })
       .run();
+    touchList(tx, 'aliases');
   });
   return row;
 }
 
 export function deleteStoreAlias(db: AppDatabase, raw: string): void {
-  db.delete(storeAliases).where(eq(storeAliases.raw, raw)).run();
+  db.transaction((tx) => {
+    tx.delete(storeAliases).where(eq(storeAliases.raw, raw)).run();
+    touchList(tx, 'aliases');
+  });
 }
 
 /** Live receipts whose store is exactly `raw` (ignoring case and extra spaces). */
@@ -233,7 +257,7 @@ export function applyAliasToReceipts(
     const ids = receiptsWithStore(tx, alias.raw);
     if (ids.length) {
       tx.update(receipts)
-        .set({ store: cleanName(alias.canonical), updatedAt: now() })
+        .set({ store: cleanName(alias.canonical), updatedAt: bumpedUpdatedAt(now()) })
         .where(inArray(receipts.id, ids))
         .run();
     }

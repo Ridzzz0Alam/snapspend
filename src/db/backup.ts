@@ -5,10 +5,10 @@
  * backup's copy has a newer `updatedAt`, otherwise left alone. Store aliases are added when
  * missing; local ones are kept.
  */
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { aliasSchema, receiptDocSchema } from '@/lib/syncProtocol';
+import { aliasSchema, receiptDocSchema, type ReceiptDoc } from '@/lib/syncProtocol';
 
 import { addMissingCategories, listCategories } from './lists';
 import { adjustments, items, receipts, storeAliases } from './schema';
@@ -29,31 +29,46 @@ const backupSchema = z.object({
 
 export type Backup = z.infer<typeof backupSchema>;
 
-export function buildBackup(db: AppDatabase, now: number = Date.now()): Backup {
+/**
+ * Receipt documents (receipt + items + adjustments), deleted ones included, oldest first.
+ * `where` narrows the receipts (sync passes "changed since"); items and adjustments are fetched
+ * only for those receipts.
+ */
+export function receiptDocs(db: Pick<AppDatabase, 'select'>, where?: SQL): ReceiptDoc[] {
   const rows = db
     .select()
     .from(receipts)
+    .where(where)
     .orderBy(asc(receipts.date), asc(receipts.createdAt))
     .all();
-  const itemRows = db.select().from(items).orderBy(asc(items.receiptId), asc(items.position)).all();
-  const adjRows = db.select().from(adjustments).all();
-  const byReceipt = new Map(
-    rows.map((r) => [
-      r.id,
-      {
-        ...r,
-        items: [] as Backup['receipts'][number]['items'],
-        adjustments: [] as Backup['receipts'][number]['adjustments'],
-      },
-    ]),
+  if (rows.length === 0) return [];
+  // No filter: read every child row instead of a huge IN (...) list.
+  const ids = where ? rows.map((r) => r.id) : null;
+  const itemRows = db
+    .select()
+    .from(items)
+    .where(ids ? inArray(items.receiptId, ids) : undefined)
+    .orderBy(asc(items.receiptId), asc(items.position))
+    .all();
+  const adjRows = db
+    .select()
+    .from(adjustments)
+    .where(ids ? inArray(adjustments.receiptId, ids) : undefined)
+    .all();
+  const byReceipt = new Map<string, ReceiptDoc>(
+    rows.map((r) => [r.id, { ...r, items: [], adjustments: [] }]),
   );
   for (const { receiptId, ...it } of itemRows) byReceipt.get(receiptId)?.items.push(it);
   for (const { receiptId, ...a } of adjRows) byReceipt.get(receiptId)?.adjustments.push(a);
+  return [...byReceipt.values()];
+}
+
+export function buildBackup(db: AppDatabase, now: number = Date.now()): Backup {
   return {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now,
-    receipts: [...byReceipt.values()],
+    receipts: receiptDocs(db),
     storeAliases: db.select().from(storeAliases).all(),
     categories: listCategories(db),
   };
@@ -92,41 +107,56 @@ export interface MergeResult {
   unchanged: number;
 }
 
+type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+
+/**
+ * Last write wins for one receipt document (D44): adds it if missing, replaces it (with its items
+ * and adjustments) if `doc.updatedAt` is newer, otherwise leaves the local copy. Used by backup
+ * import and by sync (D83). `keepLocalImages`: keep this phone's `imagePaths` (sync, since photos
+ * stay on the phone that took them until photo sync exists).
+ */
+export function applyReceiptDoc(
+  tx: Tx,
+  doc: ReceiptDoc,
+  { keepLocalImages = false }: { keepLocalImages?: boolean } = {},
+): 'added' | 'updated' | 'unchanged' {
+  const { items: itemList, adjustments: adjList, ...row } = doc;
+  const local = tx
+    .select({ updatedAt: receipts.updatedAt, imagePaths: receipts.imagePaths })
+    .from(receipts)
+    .where(eq(receipts.id, row.id))
+    .get();
+  if (local && local.updatedAt >= row.updatedAt) return 'unchanged';
+  if (keepLocalImages) row.imagePaths = local?.imagePaths ?? null;
+  let outcome: 'added' | 'updated';
+  if (local) {
+    const { id, ...fields } = row;
+    tx.update(receipts).set(fields).where(eq(receipts.id, id)).run();
+    tx.delete(items).where(eq(items.receiptId, id)).run();
+    tx.delete(adjustments).where(eq(adjustments.receiptId, id)).run();
+    outcome = 'updated';
+  } else {
+    tx.insert(receipts).values(row).run();
+    outcome = 'added';
+  }
+  if (itemList.length) {
+    tx.insert(items)
+      .values(itemList.map((it) => ({ ...it, receiptId: row.id })))
+      .run();
+  }
+  if (adjList.length) {
+    tx.insert(adjustments)
+      .values(adjList.map((a) => ({ ...a, receiptId: row.id })))
+      .run();
+  }
+  return outcome;
+}
+
 /** Merges a parsed backup into the database in one transaction. */
 export function mergeBackup(db: AppDatabase, backup: Backup): MergeResult {
   const result: MergeResult = { added: 0, updated: 0, unchanged: 0 };
   db.transaction((tx) => {
-    for (const { items: itemList, adjustments: adjList, ...row } of backup.receipts) {
-      const local = tx
-        .select({ updatedAt: receipts.updatedAt })
-        .from(receipts)
-        .where(eq(receipts.id, row.id))
-        .get();
-      if (local && local.updatedAt >= row.updatedAt) {
-        result.unchanged += 1;
-        continue;
-      }
-      if (local) {
-        const { id, ...fields } = row;
-        tx.update(receipts).set(fields).where(eq(receipts.id, id)).run();
-        tx.delete(items).where(eq(items.receiptId, id)).run();
-        tx.delete(adjustments).where(eq(adjustments.receiptId, id)).run();
-        result.updated += 1;
-      } else {
-        tx.insert(receipts).values(row).run();
-        result.added += 1;
-      }
-      if (itemList.length) {
-        tx.insert(items)
-          .values(itemList.map((it) => ({ ...it, receiptId: row.id })))
-          .run();
-      }
-      if (adjList.length) {
-        tx.insert(adjustments)
-          .values(adjList.map((a) => ({ ...a, receiptId: row.id })))
-          .run();
-      }
-    }
+    for (const doc of backup.receipts) result[applyReceiptDoc(tx, doc)] += 1;
     for (const alias of backup.storeAliases) {
       tx.insert(storeAliases).values(alias).onConflictDoNothing().run();
     }
