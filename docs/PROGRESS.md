@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-11-28)
 
-**Where we stopped:** Phases 0–7 are complete. **Phase 8** is done except the two-phone smoke test, which the owner deferred (2026-11-28); the signed release APK is on both phones with the Gemini key set. **Phase 9 (cloud sync) has started.** The Google Wallet feature (D78) is in the Backlog, to be done at the very end. Note: both phones now run the **release** build, so going back to a debug build means uninstalling (back up first).
+**Where we stopped:** Phases 0–7 are complete. **Phase 8** is done except the two-phone smoke test, which the owner deferred (2026-11-28); the signed release APK is on both phones with the Gemini key set. **Phase 9 (cloud sync) has started.** The Google Wallet feature (D78) is in the Backlog, to be done at the very end. Both phones run the **release** build. Debug builds are now signed with the same key (D82), but the phones' current release APK predates that, so the first debug install over it still works (same key); no uninstall needed.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.

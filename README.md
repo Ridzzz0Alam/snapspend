@@ -125,8 +125,8 @@ start `4A:D8:59:8B`.
 
 - **Never commit** the keystore or the password (`*.keystore`, `*.jks` and `.env*` are gitignored).
 - **Keep a copy** of the keystore file and its password off this PC (e.g. a password manager plus cloud storage). If you lose either one, you can't ship updates; you'd have to uninstall and restore from a backup.
-- Development builds are signed with the debug key. Switching between a debug build and a release APK on the same phone
-  means uninstalling, which **erases the app's data**, so back up first (below).
+- Debug builds are signed with the same key (D82), so a debug build installs over the release APK and back without
+  losing data. Google sign-in only works in builds signed with this key.
 
 Phone-specific settings, like the photo retention choice, aren't in the APK.
 
