@@ -208,3 +208,16 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - All images come from `scripts/make-icons.py` (Pillow, drawn at 4× and downsampled). No SVG toolchain or design file; re-run the script to change them.
   - Android adaptive icon: the mark is drawn at 74% so it stays inside the safe zone; the background is solid navy; a monochrome layer (white aperture + receipt) is included for Android 13+ themed icons.
   - Splash: the mark on a navy circle, 200 dp wide, on white in light mode and black in dark mode, following the system theme (D75).
+
+- **D78. Google Wallet payments: save immediately, merge on scan** (agreed with the owner 2026-11-28; not built yet, Backlog, to be done last). Purpose: purchases with no receipt, or a lost or forgotten one, still get recorded, and nothing is counted twice.
+  - **Collecting:** a small Kotlin `NotificationListenerService` (own Expo module) reads only Google Wallet notifications and appends them to an on-device queue, even while the app is closed. The app imports the queue on launch/resume. All parsing and matching is pure, unit-tested TypeScript in `src/lib/`. The owner switches on notification access once; on Android 13+ a sideloaded APK first needs "Allow restricted settings" in App info.
+  - **Wallet first:** each payment is saved straight away as an expense with no items: store, amount, date and time, a **Wallet** badge, and the category last used for that store (else "Other"). Each notification is saved only once (repeats and updates are ignored).
+  - **Receipt later:** on saving a scanned receipt, look for a Wallet expense with the **same amount within ±1 day**. If there is one, the review screen asks "Attach this receipt to it?" (**Attach** / Save as separate). Attaching merges them into one expense: the receipt gives items, photo and store name; the payment time is kept. **Never merge without asking.**
+  - **Manual attach:** a Wallet expense has an **Attach receipt** action that scans straight into it.
+  - **Reverse order:** if a Wallet payment arrives that matches an already-scanned receipt (same amount, ±1 day), link it to that receipt instead of adding a new expense.
+  - **Several candidates** (e.g. two equal payments on the same day): always ask which one.
+  - **Near matches** (receipt total ≠ card amount, e.g. Repont voucher or part cash): same store and same day → offer "Possible match: X paid, receipt says Y"; the owner decides.
+  - **Store names:** card descriptors (e.g. "SPAR MO 1234 DEBRECEN") map to store names through the store-alias list (D73); the owner picks once and it's remembered.
+  - **Foreign currency:** keep the original amount and flag it for checking (conversion is a later decision). **Refunds:** negative expense or ignore, to be decided when built.
+  - **Finding gaps:** a "Needs receipt" filter lists Wallet expenses with no receipt. In the Daily Log a Wallet-only expense shows as one line (store + total), like a manual expense.
+  - Before building: get real Hungarian Wallet notification samples (screenshots) to write the parser and its tests against.

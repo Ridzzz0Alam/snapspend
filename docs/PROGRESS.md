@@ -174,4 +174,5 @@ _(empty — write blockers here)_
 - How to verify:
 
 ## Backlog (not scheduled)
+- [ ] Save Google Wallet tap-to-pay notifications as expenses: save immediately, merge with the receipt when scanned, always ask before merging; "Attach receipt" action and "Needs receipt" filter. Full agreed design in **DECISIONS D78**. Owner wants this **last**, after everything else. Get real Hungarian Wallet notification samples first.
 - [ ] Other AI providers for receipt reading (OpenRouter / OpenCode → DeepSeek, GLM, Kimi…), selectable in Settings; Gemini stays the default (DECISIONS O3)
