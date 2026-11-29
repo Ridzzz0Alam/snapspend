@@ -53,6 +53,31 @@ export function saveReceiptImages(receiptId: string, pages: readonly CompressedP
   });
 }
 
+/** Writes a photo downloaded from the sync server next to the receipt's own photos (D93). */
+export async function saveDownloadedPhoto(
+  receiptId: string,
+  name: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  const dir = receiptDir(receiptId);
+  dir.create({ intermediates: true, idempotent: true });
+  const dest = new File(dir, name);
+  if (dest.exists) dest.delete();
+  dest.create();
+  await dest.write(bytes);
+  return dest.uri;
+}
+
+/** A saved photo's bytes, or null if the file is gone. */
+export async function readPhotoBytes(uri: string): Promise<Uint8Array | null> {
+  try {
+    const f = new File(toFileUri(uri));
+    return f.exists ? await f.bytes() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Removes a receipt's saved images (used when a save fails half-way). Never throws. */
 export function deleteReceiptImages(receiptId: string): void {
   try {

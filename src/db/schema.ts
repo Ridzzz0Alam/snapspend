@@ -20,6 +20,11 @@ export const receipts = sqliteTable(
     paymentMethod: text('payment_method'),
     /** JSON array of file URIs. */
     imagePaths: text('image_paths'),
+    /**
+     * JSON array of the receipt's photo names (`["page-1.jpg"]`), synced (D93). Unlike
+     * `imagePaths` it survives photo retention, so the photos can still be fetched from the server.
+     */
+    photos: text('photos'),
     rawGeminiJson: text('raw_gemini_json'),
     note: text('note'),
     /** Optional receipt-level category for manual / total-only entries (D55); items carry their own. */
@@ -93,6 +98,13 @@ export const categories = sqliteTable('categories', {
 export const syncState = sqliteTable('sync_state', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
+});
+
+/** Photo keys (`<receiptId>/page-N.jpg`) this phone knows the server has (D93). */
+export const photoUploads = sqliteTable('photo_uploads', {
+  key: text('key').primaryKey(),
+  /** Epoch ms. */
+  at: integer('at').notNull(),
 });
 
 export type ReceiptRow = typeof receipts.$inferSelect;

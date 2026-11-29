@@ -4,8 +4,9 @@
  *
  * One run: push every receipt changed since the last push (plus both list documents), pull every
  * document changed on the server since our cursor, apply them with last-write-wins, repeat while
- * either side has more. Receipt photos stay on their own phone for now (`imagePaths` isn't sent and
- * a pulled receipt keeps this phone's photos).
+ * either side has more. Photo files go separately (`src/sync/photoTransfer.ts`, D93); a receipt
+ * carries only its photo names (`photos`). `imagePaths` (this phone's file URIs) is never sent, and
+ * a pulled receipt keeps this phone's own.
  */
 import { gte, sql } from 'drizzle-orm';
 
@@ -47,7 +48,7 @@ export function collectOutgoing(db: AppDatabase): SyncDoc[] {
       kind: 'receipt',
       id: body.id,
       updatedAt: body.updatedAt,
-      // Photos stay on the phone that took them (photo sync is a later step, D80).
+      // File URIs are per phone; the photo names travel in `photos` (D93).
       body: { ...body, imagePaths: null },
     })),
     {

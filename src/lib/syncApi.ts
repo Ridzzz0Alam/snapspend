@@ -51,8 +51,58 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 export function createSyncApi({
   baseUrl = SYNC_URL,
   fetch: doFetch = (url, init) => fetch(url, init),
+  binaryFetch,
   timeoutMs = 30_000,
-}: { baseUrl?: string; fetch?: Fetch; timeoutMs?: number } = {}) {
+  photoTimeoutMs = 60_000,
+}: {
+  baseUrl?: string;
+  fetch?: Fetch;
+  /** For photo bytes (the app passes `expo/fetch`, which handles binary bodies); defaults to `fetch`. */
+  binaryFetch?: Fetch;
+  timeoutMs?: number;
+  photoTimeoutMs?: number;
+} = {}) {
+  const fetchBytes = binaryFetch ?? doFetch;
+
+  /** Photo transfer (D93). GET returns null for 404 (not uploaded yet). */
+  async function photo(
+    method: 'GET' | 'PUT',
+    key: string,
+    token: string,
+    body?: Uint8Array,
+  ): Promise<Uint8Array | null> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), photoTimeoutMs);
+    const path = key.split('/').map(encodeURIComponent).join('/');
+    try {
+      let res: Response;
+      try {
+        res = await fetchBytes(`${baseUrl}/v1/photos/${path}`, {
+          method,
+          signal: controller.signal,
+          headers: {
+            authorization: `Bearer ${token}`,
+            ...(body ? { 'content-type': 'image/jpeg' } : {}),
+          },
+          body: body as BodyInit | undefined,
+        });
+      } catch {
+        throw new SyncApiError('network', 'No connection to the sync server.');
+      }
+      if (res.status === 401) throw new SyncApiError('signed_out', 'Signed out. Sign in again.');
+      if (method === 'GET' && res.status === 404) return null;
+      if (!res.ok) throw new SyncApiError('server', `Photo transfer failed (${res.status}).`);
+      if (method === 'PUT') return null;
+      try {
+        return new Uint8Array(await res.arrayBuffer());
+      } catch {
+        throw new SyncApiError('network', 'The photo download was cut off.');
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function call<T>(
     method: 'GET' | 'POST',
     path: string,
@@ -122,6 +172,10 @@ export function createSyncApi({
       (await call('POST', '/v1/devices/revoke', revokedSchema, { token, body: { id } })).revoked,
     logout: async (token: string) =>
       (await call('POST', '/v1/logout', revokedSchema, { token })).revoked,
+    putPhoto: async (token: string, key: string, jpeg: Uint8Array): Promise<void> => {
+      await photo('PUT', key, token, jpeg);
+    },
+    getPhoto: (token: string, key: string) => photo('GET', key, token),
   };
 }
 

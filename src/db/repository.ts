@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm';
 
 import { FALLBACK_CATEGORY } from '@/lib/categories';
+import { mergePhotosColumns, photoNamesFromPaths, photosColumn } from '@/lib/photoSync';
 import { normalizedKey } from '@/lib/normalize';
 import { matchesSearch } from '@/lib/search';
 import { computedTotal } from '@/lib/totals';
@@ -162,7 +163,13 @@ export function createReceiptWithItems(
   const ts = now();
   db.transaction((tx) => {
     tx.insert(receipts)
-      .values({ id, ...receiptFields(input), createdAt: ts, updatedAt: ts })
+      .values({
+        id,
+        ...receiptFields(input),
+        photos: photosColumn(photoNamesFromPaths(input.imagePaths ?? [])),
+        createdAt: ts,
+        updatedAt: ts,
+      })
       .run();
     insertChildren(tx, id, input, newId);
   });
@@ -181,14 +188,22 @@ export function updateReceipt(
 ): boolean {
   return db.transaction((tx) => {
     const existing = tx
-      .select({ id: receipts.id, updatedAt: receipts.updatedAt })
+      .select({ id: receipts.id, updatedAt: receipts.updatedAt, photos: receipts.photos })
       .from(receipts)
       .where(and(eq(receipts.id, id), notDeleted))
       .get();
     if (!existing) return false;
     tx.update(receipts)
-      // Always newer than the version being edited, even if this phone's clock is behind (D83).
-      .set({ ...receiptFields(input), updatedAt: Math.max(now(), existing.updatedAt + 1) })
+      .set({
+        ...receiptFields(input),
+        // Photo names are never dropped by an edit, even if this phone no longer has the files (D93).
+        photos: mergePhotosColumns(
+          existing.photos,
+          photosColumn(photoNamesFromPaths(input.imagePaths ?? [])),
+        ),
+        // Always newer than the version being edited, even if this phone's clock is behind (D83).
+        updatedAt: Math.max(now(), existing.updatedAt + 1),
+      })
       .where(eq(receipts.id, id))
       .run();
     tx.delete(items).where(eq(items.receiptId, id)).run();

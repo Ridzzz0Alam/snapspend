@@ -84,3 +84,47 @@ describe('formatLastSynced', () => {
     );
   });
 });
+
+describe('photo transfer (D93)', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 1, 2]);
+  const binary = (status: number, body: BodyInit | null, calls: Call[] = []) =>
+    createSyncApi({
+      baseUrl: 'https://x.test',
+      fetch: fakeFetch(500, 'json calls must not be used'),
+      binaryFetch: async (url, init) => {
+        calls.push({ url, init });
+        return new Response(body, { status });
+      },
+    });
+
+  it('uploads the bytes as image/jpeg with the token', async () => {
+    const calls: Call[] = [];
+    await binary(200, '{"stored":true}', calls).putPhoto('tok', 'r1/page-1.jpg', jpeg);
+    expect(calls[0]!.url).toBe('https://x.test/v1/photos/r1/page-1.jpg');
+    expect(calls[0]!.init.method).toBe('PUT');
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers.authorization).toBe('Bearer tok');
+    expect(headers['content-type']).toBe('image/jpeg');
+    expect(calls[0]!.init.body).toBe(jpeg);
+  });
+
+  it('downloads bytes, and gives null for a photo not uploaded yet', async () => {
+    expect(await binary(200, jpeg).getPhoto('tok', 'r1/page-1.jpg')).toEqual(jpeg);
+    expect(
+      await binary(404, '{"error":"no such photo"}').getPhoto('tok', 'r1/page-1.jpg'),
+    ).toBeNull();
+  });
+
+  it('maps 401, other errors and network failures', async () => {
+    expect(await kindOf(binary(401, '{}').getPhoto('tok', 'r1/page-1.jpg'))).toBe('signed_out');
+    expect(await kindOf(binary(500, '{}').putPhoto('tok', 'r1/page-1.jpg', jpeg))).toBe('server');
+    expect(await kindOf(binary(404, '{}').putPhoto('tok', 'r1/page-1.jpg', jpeg))).toBe('server');
+    const offline = createSyncApi({
+      baseUrl: 'https://x.test',
+      binaryFetch: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    expect(await kindOf(offline.getPhoto('tok', 'r1/page-1.jpg'))).toBe('network');
+  });
+});

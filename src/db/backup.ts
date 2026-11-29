@@ -8,6 +8,7 @@
 import { asc, eq, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { mergePhotosColumns } from '@/lib/photoSync';
 import { aliasSchema, receiptDocSchema, type ReceiptDoc } from '@/lib/syncProtocol';
 
 import { addMissingCategories, listCategories } from './lists';
@@ -123,12 +124,18 @@ export function applyReceiptDoc(
 ): 'added' | 'updated' | 'unchanged' {
   const { items: itemList, adjustments: adjList, ...row } = doc;
   const local = tx
-    .select({ updatedAt: receipts.updatedAt, imagePaths: receipts.imagePaths })
+    .select({
+      updatedAt: receipts.updatedAt,
+      imagePaths: receipts.imagePaths,
+      photos: receipts.photos,
+    })
     .from(receipts)
     .where(eq(receipts.id, row.id))
     .get();
   if (local && local.updatedAt >= row.updatedAt) return 'unchanged';
   if (keepLocalImages) row.imagePaths = local?.imagePaths ?? null;
+  // A receipt never forgets a photo name it knew (D93); older backups have no `photos` at all.
+  row.photos = mergePhotosColumns(local?.photos, row.photos);
   let outcome: 'added' | 'updated';
   if (local) {
     const { id, ...fields } = row;

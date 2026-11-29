@@ -7,9 +7,12 @@
  *   POST /v1/logout          -> revoke this phone's token
  *   GET  /v1/devices         -> signed-in phones
  *   POST /v1/devices/revoke  -> { id } sign another phone out
+ *   PUT  /v1/photos/<receiptId>/page-N.jpg  -> store a receipt photo in R2 (D93)
+ *   GET  /v1/photos/<receiptId>/page-N.jpg  -> the photo, or 404
  * All but health and login need `Authorization: Bearer <device token>`.
  *
  * Secrets (never in the repo): DATABASE_URL, ALLOWED_EMAILS. Var: GOOGLE_CLIENT_ID.
+ * R2 binding: PHOTOS (bucket `snapspend-photos`).
  */
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
@@ -24,12 +27,36 @@ import {
   type TokenStore,
   type VerifyGoogleToken,
 } from './auth';
+import { handlePhoto, photoPath, type PhotoBucket } from './photos';
 import { handleSync, docKey, type StoredDoc, type SyncStore } from './sync';
+import { MAX_PHOTO_BYTES } from '../../src/lib/photoSync';
 
 export interface Env {
   DATABASE_URL: string;
   ALLOWED_EMAILS: string;
   GOOGLE_CLIENT_ID: string;
+  PHOTOS: R2Bucket;
+}
+
+class R2Photos implements PhotoBucket {
+  constructor(private bucket: R2Bucket) {}
+
+  async put(key: string, bytes: Uint8Array) {
+    await this.bucket.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+  }
+
+  async get(key: string) {
+    const obj = await this.bucket.get(key);
+    return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
+  }
+}
+
+/** Reads a photo upload, refusing anything over the limit before buffering it all. */
+async function readPhotoBody(request: Request): Promise<Uint8Array | 'too_large'> {
+  const length = Number(request.headers.get('content-length') ?? '0');
+  if (length > MAX_PHOTO_BYTES) return 'too_large';
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  return bytes.length > MAX_PHOTO_BYTES ? 'too_large' : bytes;
 }
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -168,7 +195,9 @@ export default {
       'GET /v1/devices',
       'POST /v1/devices/revoke',
     ];
-    if (!known.includes(route)) return json(404, { error: 'not found' });
+    const photoKey = photoPath(pathname);
+    const isPhoto = photoKey !== null && (request.method === 'GET' || request.method === 'PUT');
+    if (!known.includes(route) && !isPhoto) return json(404, { error: 'not found' });
     if (!env.DATABASE_URL || !env.GOOGLE_CLIENT_ID)
       return json(500, { error: 'server not configured' });
 
@@ -190,6 +219,24 @@ export default {
       const device = hash ? await tokens.check(hash) : null;
       if (!hash || !device) return json(401, { error: 'signed out: sign in again' });
       const me = hash.slice(0, DEVICE_ID_LENGTH);
+
+      if (isPhoto) {
+        if (!env.PHOTOS) return json(500, { error: 'photo storage not configured' });
+        let body: Uint8Array | null = null;
+        if (request.method === 'PUT') {
+          const read = await readPhotoBody(request);
+          if (read === 'too_large') return json(413, { error: 'photo too large' });
+          body = read;
+        }
+        const out = await handlePhoto(new R2Photos(env.PHOTOS), request.method, photoKey, body);
+        if ('jpeg' in out) {
+          return new Response(out.jpeg, {
+            status: 200,
+            headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store' },
+          });
+        }
+        return json(out.status, out.json);
+      }
 
       if (route === 'POST /v1/logout') return json(200, { revoked: await tokens.revoke(me) });
       if (route === 'GET /v1/devices') {

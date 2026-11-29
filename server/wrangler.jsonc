@@ -8,6 +8,8 @@
   "observability": { "enabled": true },
   // Not secret: the Web OAuth client ID that Google ID tokens must be issued for (D82).
   // ALLOWED_EMAILS and DATABASE_URL are secrets (`npx wrangler secret put ...`).
+  // Receipt photos (D93). Create once with `npx wrangler r2 bucket create snapspend-photos`.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "snapspend-photos" }],
   "vars": {
     "GOOGLE_CLIENT_ID": "134101368840-oe53qs8n4t18cdgvhvkavnou6khqfuqq.apps.googleusercontent.com"
   }

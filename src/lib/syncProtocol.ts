@@ -49,6 +49,8 @@ export const receiptDocSchema = z.object({
   cardLast4: nullableText,
   paymentMethod: nullableText,
   imagePaths: nullableText,
+  /** Photo names JSON (D93); missing in backups and documents from before photo sync. */
+  photos: nullableText.optional(),
   rawGeminiJson: nullableText,
   note: nullableText,
   category: nullableText,

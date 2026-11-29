@@ -5,6 +5,9 @@
  *   device name, last sync time and last error live in `expo-sqlite/kv-store`.
  * - Syncs run when the app starts, when it comes back to the front, a few seconds after local
  *   changes, every 30 seconds while open (D92), and on "Sync now". Only one runs at a time.
+ * - Each run also moves receipt photos (D93): upload this phone's new photos, sync the data, then
+ *   download photos for receipts that arrived. A photo the server doesn't have yet is retried
+ *   after 2 minutes.
  * - A 401 from the server means this phone was signed out (e.g. revoked from the other phone):
  *   the token is dropped and Settings shows "Sign in".
  *
@@ -19,10 +22,16 @@ import { addDatabaseChangeListener } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
+import { fetch as expoFetch } from 'expo/fetch';
 import { AppState, Platform } from 'react-native';
 
 import { db } from '@/db/client';
+import { runPhotoSync, type PhotoTransport } from '@/db/photoSyncRun';
 import { runSync } from '@/db/sync';
+import { isoFromDate } from '@/lib/dates';
+import { retentionCutoff } from '@/lib/retention';
+import { getRetention } from '@/media/photoRetention';
+import { readPhotoBytes, saveDownloadedPhoto } from '@/media/receiptImages';
 import {
   createSyncApi,
   GOOGLE_WEB_CLIENT_ID,
@@ -49,7 +58,34 @@ export interface SyncState {
   lastError: string | null;
 }
 
-const api = createSyncApi();
+const api = createSyncApi({
+  binaryFetch: (url, init) => expoFetch(url, init as never) as unknown as Promise<Response>,
+});
+
+const PHOTO_RETRY_MS = 2 * 60_000;
+/** Photo keys the server didn't have, and when to ask again. */
+const photoNotBefore = new Map<string, number>();
+
+/** One photo pass; returns whether more is waiting (the per-run limit was reached). */
+async function syncPhotos(token: string): Promise<boolean> {
+  const now = Date.now();
+  for (const [key, until] of photoNotBefore) if (until <= now) photoNotBefore.delete(key);
+  const transport: PhotoTransport = {
+    put: (key, jpeg) => api.putPhoto(token, key, jpeg),
+    get: (key) => api.getPhoto(token, key),
+  };
+  const out = await runPhotoSync(
+    db,
+    transport,
+    { read: readPhotoBytes, save: saveDownloadedPhoto },
+    {
+      cutoff: retentionCutoff(getRetention(), isoFromDate(new Date())),
+      skip: new Set(photoNotBefore.keys()),
+    },
+  );
+  for (const key of out.notOnServer) photoNotBefore.set(key, now + PHOTO_RETRY_MS);
+  return out.more;
+}
 
 let state: SyncState = {
   signedIn: false,
@@ -212,11 +248,26 @@ export function syncNow(): Promise<void> {
       }
       setState({ signedIn: true, running: true });
       try {
-        await runSync(db, (req) => api.sync(token, req));
+        // Photos first, so the other phone finds them when it pulls the receipt. A photo problem
+        // never blocks the receipts themselves; it shows as the sync problem instead.
+        let photoError: string | null = null;
+        const photos = async () => {
+          try {
+            return await syncPhotos(token);
+          } catch (e) {
+            if (e instanceof SyncApiError && e.kind === 'signed_out') throw e;
+            photoError = e instanceof Error ? e.message : 'Photo sync failed.';
+            return false;
+          }
+        };
+        let photosLeft = await photos();
+        const data = await runSync(db, (req) => api.sync(token, req));
+        if (data.applied > 0 || photosLeft) photosLeft = await photos();
+        if (photosLeft && !photoError) again = true;
         const now = Date.now();
         Storage.setItemSync(LAST_SYNC_KEY, String(now));
         setState({ lastSyncedAt: now });
-        recordError(null);
+        recordError(photoError ? `Photos: ${photoError}` : null);
       } catch (e) {
         if (e instanceof SyncApiError && e.kind === 'signed_out') {
           await forgetSignIn();
