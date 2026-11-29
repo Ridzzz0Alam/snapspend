@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 
 import { db } from '@/db/client';
 import { listCategories } from '@/db/lists';
-import { extractReceipt } from '@/lib/gemini';
+import { readReceipt } from '@/lib/receiptReader';
 import {
   addJobs,
   initialQueue,
@@ -20,7 +20,7 @@ import {
 } from '@/lib/scanQueue';
 import { compressPage, deleteTempFiles } from '@/media/receiptImages';
 
-import { getGeminiConfig } from './useGeminiSettings';
+import { getReaderConfig } from './useGeminiSettings';
 
 let state: QueueState = initialQueue;
 const listeners = new Set<() => void>();
@@ -76,15 +76,14 @@ async function step(job: ScanJob): Promise<void> {
 
   // status 'compressed' → read with Gemini
   dispatch({ type: 'reading', id: job.id });
-  const config = await getGeminiConfig();
+  const config = await getReaderConfig();
   const current = state.jobs.find((j) => j.id === job.id);
   if (!current) return; // discarded meanwhile
-  const result = await extractReceipt({
-    apiKey: config.apiKey ?? '',
-    model: config.model,
-    images: current.pages.map((p) => p.base64),
-    categories: listCategories(db),
-  });
+  const result = await readReceipt(
+    config,
+    current.pages.map((p) => p.base64),
+    listCategories(db),
+  );
   if (!state.jobs.some((j) => j.id === job.id)) return; // discarded while reading
   if (result.ok) dispatch({ type: 'read', id: job.id, extracted: result.value });
   else dispatch({ type: 'failed', id: job.id, error: result.error });

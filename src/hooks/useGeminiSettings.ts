@@ -9,6 +9,8 @@ import Storage from 'expo-sqlite/kv-store';
 import { useCallback, useEffect, useState } from 'react';
 
 import { testApiKey, type GeminiResult } from '@/lib/gemini';
+import { DEFAULT_OPENROUTER_MODEL, testOpenRouterKey } from '@/lib/openrouter';
+import { parseProvider, type AiProvider, type ReaderConfig } from '@/lib/receiptReader';
 import {
   cleanApiKey,
   maskApiKey,
@@ -19,6 +21,10 @@ import {
 
 const API_KEY_KEY = 'gemini_api_key';
 const MODEL_KEY = 'gemini_model';
+/** O3, D95: which AI reads receipts, and the OpenRouter key and model. */
+const PROVIDER_KEY = 'ai_provider';
+const OPENROUTER_KEY_KEY = 'openrouter_api_key';
+const OPENROUTER_MODEL_KEY = 'openrouter_model';
 
 /**
  * `.env` key for development builds. Written as a literal `process.env.EXPO_PUBLIC_…` so Expo can
@@ -35,7 +41,89 @@ export interface GeminiConfig {
   model: string;
 }
 
-/** For non-UI callers (the scan flow): the key to use (or null), its source, and the model. */
+export function getProvider(): AiProvider {
+  try {
+    return parseProvider(Storage.getItemSync(PROVIDER_KEY));
+  } catch {
+    return 'gemini';
+  }
+}
+
+export function setProvider(provider: AiProvider): void {
+  Storage.setItemSync(PROVIDER_KEY, provider);
+}
+
+export async function getOpenRouterConfig(): Promise<{ apiKey: string | null; model: string }> {
+  const saved = await SecureStore.getItemAsync(OPENROUTER_KEY_KEY).catch(() => null);
+  const model = (Storage.getItemSync(OPENROUTER_MODEL_KEY) ?? '').trim();
+  return { apiKey: saved || null, model: model || DEFAULT_OPENROUTER_MODEL };
+}
+
+/** The scan flow's settings: the chosen provider with its key and model. */
+export async function getReaderConfig(): Promise<ReaderConfig> {
+  const provider = getProvider();
+  if (provider === 'openrouter') return { provider, ...(await getOpenRouterConfig()) };
+  const g = await getGeminiConfig();
+  return { provider, apiKey: g.apiKey, model: g.model };
+}
+
+/** OpenRouter settings for Settings → Receipt reading (key masked, never in React state). */
+export function useOpenRouterSettings() {
+  const [maskedKey, setMaskedKey] = useState('');
+  const [model, setModel] = useState(DEFAULT_OPENROUTER_MODEL);
+
+  const refresh = useCallback(async () => {
+    const cfg = await getOpenRouterConfig();
+    setMaskedKey(maskApiKey(cfg.apiKey));
+    setModel(cfg.model);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    getOpenRouterConfig()
+      .then((cfg) => {
+        if (cancelled) return;
+        setMaskedKey(maskApiKey(cfg.apiKey));
+        setModel(cfg.model);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const saveKey = useCallback(
+    async (input: string): Promise<boolean> => {
+      const key = cleanApiKey(input);
+      if (!key) return false;
+      await SecureStore.setItemAsync(OPENROUTER_KEY_KEY, key);
+      await refresh();
+      return true;
+    },
+    [refresh],
+  );
+
+  const removeKey = useCallback(async () => {
+    await SecureStore.deleteItemAsync(OPENROUTER_KEY_KEY);
+    await refresh();
+  }, [refresh]);
+
+  const saveModel = useCallback((input: string): string => {
+    const name = input.trim() || DEFAULT_OPENROUTER_MODEL;
+    Storage.setItemSync(OPENROUTER_MODEL_KEY, name);
+    setModel(name);
+    return name;
+  }, []);
+
+  const testKey = useCallback(async () => {
+    const cfg = await getOpenRouterConfig();
+    return testOpenRouterKey({ apiKey: cfg.apiKey ?? '' });
+  }, []);
+
+  return { hasKey: maskedKey !== '', maskedKey, model, saveKey, removeKey, saveModel, testKey };
+}
+
+/** For non-UI callers: the Gemini key to use (or null), its source, and the model. */
 export async function getGeminiConfig(): Promise<GeminiConfig> {
   const saved = await SecureStore.getItemAsync(API_KEY_KEY).catch(() => null);
   const { key, source } = resolveApiKey({ saved, envKey: DEV_ENV_KEY, isDev: __DEV__ });

@@ -13,11 +13,10 @@ import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
-import { getGeminiConfig } from '@/hooks/useGeminiSettings';
+import { getReaderConfig } from '@/hooks/useGeminiSettings';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes, RETENTION_LABELS } from '@/lib/retention';
-import { maskApiKey } from '@/lib/settings';
 import { formatLastSynced } from '@/lib/syncApi';
 import { getRetention, photoStorageBytes } from '@/media/photoRetention';
 import { useSyncState } from '@/sync/syncService';
@@ -68,14 +67,15 @@ export default function SettingsScreen() {
             ? { text: `On · ${plural(needs, 'payment')} need a receipt`, tone: 'warn' }
             : { text: 'On · every payment has its receipt', tone: 'ok' };
       setSummary((s) => ({ ...s, photos, wallet }));
-      getGeminiConfig()
+      getReaderConfig()
         .then((cfg) => {
           if (cancelled) return;
+          const who = cfg.provider === 'openrouter' ? 'OpenRouter' : 'Gemini';
           setSummary((s) => ({
             ...s,
             gemini: cfg.apiKey
-              ? { text: `Key ${maskApiKey(cfg.apiKey).slice(-6)} · ${cfg.model}`, ok: true }
-              : { text: 'No API key. Needed to scan receipts', ok: false },
+              ? { text: `${who} · ${cfg.model}`, ok: true }
+              : { text: `${who}: no API key. Needed to scan receipts`, ok: false },
           }));
         })
         .catch(() => undefined);
@@ -92,7 +92,7 @@ export default function SettingsScreen() {
       <SettingsGroup title="Receipt reading">
         <SettingsRow
           icon="auto_awesome"
-          title="Gemini API key & model"
+          title="AI for reading receipts"
           subtitle={summary.gemini?.text ?? ' '}
           subtitleTone={summary.gemini && !summary.gemini.ok ? 'warn' : 'muted'}
           onPress={open('/settings/gemini')}
