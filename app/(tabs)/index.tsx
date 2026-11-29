@@ -29,8 +29,8 @@ export default function HomeScreen() {
   const today = isoFromDate(new Date());
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
-  // Days the user opened or closed; the newest day starts open.
-  const [toggled, setToggled] = useState<Set<string>>(new Set());
+  // One day open at a time (accordion). `undefined` = not chosen yet: the newest day is open.
+  const [openDate, setOpenDate] = useState<string | null | undefined>(undefined);
   const [copied, setCopied] = useState<string | null>(null);
 
   const { days, monthTotal, todayTotal, count, biggest } = useMemo(() => {
@@ -46,17 +46,12 @@ export default function HomeScreen() {
     };
   }, [version, month, today]);
 
-  const isOpen = (date: string, index: number) => (index === 0) !== toggled.has(date);
-  const toggle = (date: string) =>
-    setToggled((prev) => {
-      const next = new Set(prev);
-      if (next.has(date)) next.delete(date);
-      else next.add(date);
-      return next;
-    });
+  const isOpen = (date: string, index: number) =>
+    openDate === undefined ? index === 0 : openDate === date;
+  const toggle = (date: string, open: boolean) => setOpenDate(open ? null : date);
   const changeMonth = (delta: number) => {
     setMonth((m) => shiftMonth(m, delta));
-    setToggled(new Set());
+    setOpenDate(undefined);
   };
 
   async function copyDay(day: HomeDay<StoredReceipt>) {
@@ -143,7 +138,7 @@ export default function HomeScreen() {
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
               accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
-              onPress={() => toggle(day.date)}
+              onPress={() => toggle(day.date, open)}
               style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
             >
               <View style={[styles.badge, { backgroundColor: c.field }]}>
