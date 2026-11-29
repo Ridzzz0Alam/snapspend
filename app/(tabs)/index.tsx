@@ -3,13 +3,16 @@
  * total (arrows step through months), Scan / Add expense, then one card per day: date on the
  * left, day total on the right. Tapping a day opens it into the owner's notes format
  * (`STORE => items = total`, then `TOTAL`); tapping a store opens that receipt.
+ * After saving a receipt the app lands here with `?saved=<id>&date=<iso>` (D89): Home jumps to
+ * that month, opens and scrolls to the day, pops its card and makes the new line glow.
  */
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
+import { Glow, Pop } from '@/components/Highlight';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
@@ -32,6 +35,50 @@ export default function HomeScreen() {
   // One day open at a time (accordion). `undefined` = not chosen yet: the newest day is open.
   const [openDate, setOpenDate] = useState<string | null | undefined>(undefined);
   const [copied, setCopied] = useState<string | null>(null);
+  // The receipt that was just saved (D89); `at` re-triggers the animation for repeat saves.
+  const [fresh, setFresh] = useState<{ id: string; date: string; at: number } | null>(null);
+  const params = useLocalSearchParams<{ saved?: string; date?: string }>();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { height: screenHeight } = useWindowDimensions();
+  const dayY = useRef(new Map<string, number>());
+  const scrolledFor = useRef<number | null>(null);
+
+  // Take in a new `saved` param once (adjusting state during render, not in an effect).
+  const [handled, setHandled] = useState<string | null>(null);
+  const { saved, date: savedDate } = params;
+  if (saved && savedDate && saved !== handled && /^\d{4}-\d{2}-\d{2}$/.test(savedDate)) {
+    setHandled(saved);
+    setMonth(savedDate.slice(0, 7));
+    setOpenDate(savedDate);
+    setFresh((f) => ({ id: saved, date: savedDate, at: (f?.at ?? 0) + 1 }));
+  }
+  // The highlight (amber border, glow) ends after a few seconds.
+  const freshAt = fresh?.at;
+  useEffect(() => {
+    if (freshAt == null) return;
+    const timer = setTimeout(() => setFresh((f) => (f?.at === freshAt ? null : f)), 4000);
+    return () => clearTimeout(timer);
+  }, [freshAt]);
+  // Clear the params so going back to Home later doesn't replay the animation.
+  useEffect(() => {
+    if (saved) router.setParams({ saved: undefined, date: undefined });
+  }, [saved]);
+
+  // Once the fresh day has been laid out, scroll it into view (once per save).
+  function onDayLayout(date: string, y: number) {
+    dayY.current.set(date, y);
+    if (fresh && fresh.date === date && scrolledFor.current !== fresh.at) {
+      scrolledFor.current = fresh.at;
+      // Only scroll when the day is in the lower part of the screen; otherwise it's already in view.
+      if (y > screenHeight * 0.5) {
+        setTimeout(
+          () =>
+            scrollRef.current?.scrollTo({ y: Math.max(0, y - screenHeight * 0.2), animated: true }),
+          150,
+        );
+      }
+    }
+  }
 
   const { days, monthTotal, todayTotal, count } = useMemo(() => {
     void version;
@@ -51,6 +98,7 @@ export default function HomeScreen() {
   const changeMonth = (delta: number) => {
     setMonth((m) => shiftMonth(m, delta));
     setOpenDate(undefined);
+    setFresh(null);
   };
 
   async function copyDay(day: HomeDay<StoredReceipt>) {
@@ -64,7 +112,7 @@ export default function HomeScreen() {
   const atCurrent = month >= thisMonth;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
       <View style={[styles.monthCard, { backgroundColor: c.card, borderColor: c.border }]}>
         <View style={[styles.monthRow, { backgroundColor: 'transparent' }]}>
           <ArrowButton direction="left" label="Previous month" onPress={() => changeMonth(-1)} />
@@ -124,12 +172,21 @@ export default function HomeScreen() {
 
       {days.map((day, index) => {
         const open = isOpen(day.date, index);
+        const isFreshDay = fresh?.date === day.date;
         return (
-          <View
+          <Pop
             key={day.date}
+            trigger={isFreshDay ? fresh.at : null}
+            onLayout={(y) => onDayLayout(day.date, y)}
+            enter={
+              isFreshDay && day.receipts.length === 1 && day.receipts[0]?.receipt.id === fresh.id
+            }
             style={[
               styles.day,
-              { backgroundColor: c.card, borderColor: open ? c.primary : c.border },
+              {
+                backgroundColor: c.card,
+                borderColor: isFreshDay ? c.warn : open ? c.primary : c.border,
+              },
             ]}
           >
             <Pressable
@@ -174,26 +231,32 @@ export default function HomeScreen() {
             {open && (
               <View style={[styles.dayBody, { borderColor: c.border }]}>
                 {day.receipts.map(({ receipt, body, total }) => (
-                  <Pressable
-                    key={receipt.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open receipt`}
-                    onPress={() =>
-                      router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
-                    }
-                    style={({ pressed }) => [
-                      styles.line,
-                      { backgroundColor: pressed ? c.field : 'transparent' },
-                    ]}
+                  <Glow
+                    key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
+                    active={fresh?.id === receipt.id}
+                    color={c.warnBg}
+                    style={styles.glow}
                   >
-                    <Text style={styles.lineText}>
-                      <Text style={styles.store}>{receipt.store}</Text>
-                      <Text style={{ color: c.muted }}>{' => '}</Text>
-                      {body ? <Text>{body}</Text> : null}
-                      {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
-                      <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
-                    </Text>
-                  </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open receipt`}
+                      onPress={() =>
+                        router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
+                      }
+                      style={({ pressed }) => [
+                        styles.line,
+                        { backgroundColor: pressed ? c.field : 'transparent' },
+                      ]}
+                    >
+                      <Text style={styles.lineText}>
+                        <Text style={styles.store}>{receipt.store}</Text>
+                        <Text style={{ color: c.muted }}>{' => '}</Text>
+                        {body ? <Text>{body}</Text> : null}
+                        {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
+                        <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
+                      </Text>
+                    </Pressable>
+                  </Glow>
                 ))}
                 <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
                   <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
@@ -209,7 +272,7 @@ export default function HomeScreen() {
                 </View>
               </View>
             )}
-          </View>
+          </Pop>
         );
       })}
     </ScrollView>
@@ -282,7 +345,8 @@ const styles = StyleSheet.create({
   totalCol: { alignItems: 'flex-end', gap: 2 },
   dayTotal: { fontSize: 17, fontWeight: '700' },
   dayBody: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingBottom: 10 },
-  line: { paddingVertical: 8, borderRadius: 6 },
+  line: { paddingVertical: 8, paddingHorizontal: 6, borderRadius: 6 },
+  glow: { borderRadius: 6, marginHorizontal: -6 },
   lineText: { fontSize: 15, lineHeight: 22 },
   store: { fontWeight: '700' },
   lineTotal: { fontWeight: '600' },

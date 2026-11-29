@@ -65,7 +65,9 @@ export default function NewExpenseScreen() {
       return;
     }
     if (photo) deleteTempFiles([photo.uri]);
-    router.back();
+    // Land on Home with the new entry highlighted (D89).
+    router.dismissAll();
+    router.navigate({ pathname: '/', params: { saved: saved.id, date: result.input.date } });
   }
 
   return (

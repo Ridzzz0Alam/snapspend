@@ -101,7 +101,9 @@ function ReviewForm({ job }: { job: ScanJob }) {
       return;
     }
     removeJob(job.id); // also deletes the temporary compressed copies
-    router.back();
+    // Land on Home with the new receipt highlighted (D89).
+    router.dismissAll();
+    router.navigate({ pathname: '/', params: { saved: saved.id, date: result.input.date } });
   }
 
   function confirm(title: string, message: string, action: string, run: () => void) {
