@@ -3,28 +3,32 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-11-29)
+## HANDOFF — read this first (2026-11-29, evening)
 
-**Where we stopped:** Phases 0–7 complete. Phase 8 done except the deferred two-phone smoke test. **Phase 9 (sync) is mostly built** (D80–D84): Worker live at `https://snapspend-sync.snapspend-sync.workers.dev` (Neon + Google sign-in), device sync engine + Settings → Sync.
+**Where we stopped:** Phases 0–9 are **all complete** (Phase 8 smoke test and Phase 9 sync incl. photo sync verified on both phones). Both Backlog items are **built**; each waits for one real-world check by the owner before it is ticked.
 
-**Fixed 2026-11-29:**
-- **Scanner failed in release builds** ("Exception in HostFunction: java.lang.NullPointerException"): R8 minification stripped ML Kit. Release builds are no longer minified (D85, `plugins/withNoMinify.js`). Confirmed on the OnePlus: the ML Kit camera opens.
-- **Restored receipts never reached the server:** a sync started by returning from the file picker overwrote the import's `push_mark` reset (D83). Fixed and tested; after re-importing on the OnePlus the server holds both receipts (Tesco 25/11, Aldi 27/11).
-- **Gemini timeouts** ("Gemini took too long to answer" on the S23): receipts now use low thinking (16 s → 5 s on a real receipt, same result), a 90 s timeout and one automatic retry on timeout (D88). Scanning on the S23 works since.
-- **New features today:** Home day list in the notes format with month arrows, one day open at a time, stores and "% of month" per day (D86); receipts open read-only with one Edit button (D86); Insights "12 months | Month" switch with a daily chart and stat tiles (D87); after Save the app lands on Home, scrolls to the day, pops the card and makes the new line glow (D89).
-- **Both phones run the latest release build** (`b89decc`) and sync both ways: the S23 pulled the OnePlus receipts, and the S23's SPAR scan (24/11) arrived on the OnePlus. Two test expenses made while checking D89 were deleted again.
+**Done this session (all committed and pushed, last commit `a8ccead`):**
+- Home: tap the month title to jump to any date (calendar), "Back to this month" link (D90); days start closed, a day opens only when tapped (D91).
+- Sync checks the other phone's changes every 30 s while open (D92). Two-phone sync test passed (add/edit/delete both ways, offline edit).
+- **Photo sync via Cloudflare R2 (D93):** R2 enabled on the owner's Cloudflare account (free plan), bucket `snapspend-photos`, Worker redeployed with binding `PHOTOS`. Verified both ways on both phones (existing photos + a new receipt).
+- **Google Wallet payments (D78, D94):** native listener `modules/wallet-listener` (Kotlin NotificationListenerService → `files/wallet_queue.jsonl`), parsing/matching `src/lib/wallet.ts`, DB `src/db/wallet.ts`, Settings → Payments → Google Wallet, Home "needs a receipt" banner, Attach receipt, match prompts on Review. Real sample: title `TESCO 44081 O:NKISZOLG`, text `HUF 958.00 with VISA Classic ••8061`. On the OnePlus it linked that payment to the existing Tesco 28/11 receipt.
+- **Other AI providers via OpenRouter (O3, D95):** Settings → "AI for reading receipts" (screen "Receipt reading") → Google Gemini (default) or OpenRouter; image-only model picker from OpenRouter's live list; default `deepseek/deepseek-v4.1-flash`. The OnePlus is set back to **Gemini** (it has no OpenRouter key).
+- Fix: the document scanner plugin is loaded lazily (`src/media/scanner.ts`), otherwise the release JS bundle fails ("getEnforcing" in the route-manifest step).
+- Deleted the misdated Tesco receipt (30/10/2020); a correctly dated copy (30/10/2026) exists.
+
+**Phone state:**
+- **OnePlus 7:** release build `a8ccead`. Notification access for Snap Spend granted over adb (`cmd notification allow_listener com.snapspend.app/com.snapspend.walletlistener.WalletNotificationService`); battery optimisation off (`dumpsys deviceidle whitelist +com.snapspend.app`). OxygenOS "Allow background activity" may need the owner to switch it on by hand (adb can't).
+- **S23 Ultra (work phone):** release build `eb4ce71` (photo sync) — does **not** have Wallet or OpenRouter yet. Install the latest APK only when the owner asks; it would also need notification access for Wallet.
 
 **Open items for the owner:**
-- A Tesco receipt scanned on the S23 was saved with the wrong date **30/10/2020** (4 items, 2,186 Ft; Gemini misread the year-first Tesco date). It isn't on Home but is counted in Items. Delete it (Home ‹ back to Oct 2020, or ask Claude). If a date is misread again, add a hint for Tesco's `YY/MM/DD` dates to the prompt (SPEC §5) and/or a "date far from today" warning on Review.
-- The S23 scan was saved as SPAR 24/11/2026: the owner meant to scan a 26/11 receipt, so check that date.
+1. **Wallet:** the next real tap-to-pay without a receipt should appear as an expense + Home banner; then scan its receipt and tap Attach. Tick the Backlog item after that.
+2. **OpenRouter:** create a key at openrouter.ai/settings/keys (add credits if using paid models), paste it in Settings → AI for reading receipts → OpenRouter, Test key, scan one receipt. Tick the Backlog item after that.
+3. Check the date of the SPAR receipt saved as 24/11/2026 (owner meant 26/11).
+4. Optional ideas discussed, not started: keep the scan queue on disk + "Reading receipt…" notifications; make the Wallet listener write straight to the database so payments appear without opening the app; a prompt hint / "date far from today" warning for Tesco `YY/MM/DD` dates; refunds and foreign-currency conversion for Wallet.
 
-**Next steps:**
-1. Owner keeps testing on the OnePlus (the S23 is a work phone; install there only after things are settled on the OnePlus).
-2. Optional, discussed but not started: keep the scan queue on disk so it survives the app being closed, plus "Reading receipt…" / "Ready to review" notifications (needs a native module and a rebuild).
-3. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later. Then tick the Phase 9 sync items.
-4. Last item after that: photo sync via Cloudflare R2 (D80).
+**Accounts / secrets (none in the repo):** Cloudflare Worker `snapspend-sync` (secrets `DATABASE_URL`, `ALLOWED_EMAILS`; var `GOOGLE_CLIENT_ID`; R2 binding `PHOTOS` → bucket `snapspend-photos`); wrangler is logged in on this PC. Neon Postgres. Google Cloud project `snapspend-516122` (OAuth in Testing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties`; debug builds signed with it too (D82). Gemini key in `.env` / phone Settings.
 
-**Accounts / secrets (none in the repo):** Cloudflare Worker secrets `DATABASE_URL`, `ALLOWED_EMAILS`; wrangler is logged in on this PC. Google Cloud project `snapspend-516122` (OAuth consent in Testing, owner = test user; it is linked to the owner's billing account, costs nothing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties` (and with the owner); **debug builds are signed with it too** (D82).
+**Deploy order rule:** when the synced receipt document gains fields (`src/lib/syncProtocol.ts`), deploy the Worker (`cd server && npx wrangler deploy`) **before** installing the app, or the old server strips the new fields.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -32,9 +36,10 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
-- `npx tsc --noEmit`, `npx eslint app src __tests__` and `npx jest` (387 tests) all pass.
+- `npx tsc --noEmit`, `npx eslint app src __tests__ server/src modules/wallet-listener/src`, `cd server && npx tsc --noEmit` and `npx jest` (463 tests) all pass.
 - The working tree is clean and pushed.
-- The OnePlus 7 has the latest debug build installed; the native modules are in sync with `package.json`.
+- Native rebuild needed only when `modules/` or a native package changes (then `CI=1 npx expo prebuild --platform android --no-install` first). Release APK: `cd android && ./gradlew :app:assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`.
+- Phones over wireless adb: ports change; find them with `adb mdns services` (OnePlus `adb-a6f5ca55…`, S23 `adb-R5CW90MH32E…`). uiautomator dumps + `input tap` at element bounds work well; check `mCurrentFocus` is Snap Spend before tapping.
 
 **Machine setup (Linux dev PC, DECISIONS D51)**
 - JDK 17: `export JAVA_HOME=~/.sdkman/candidates/java/17.0.10-tem PATH=$JAVA_HOME/bin:$PATH`. The default `java` is 25 and breaks Gradle.
