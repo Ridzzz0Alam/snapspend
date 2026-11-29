@@ -1,5 +1,7 @@
 /**
- * Receipt detail (SPEC §2.7): receipt image (tap to zoom), all fields editable, delete receipt.
+ * Receipt detail (SPEC §2.7): opens read-only (photo, items, totals) with one **Edit receipt**
+ * button (owner's request 2026-11-29, D86); Edit switches to the form, where Save, Cancel and
+ * Delete live. After saving it returns to the read-only view.
  * Delete is a soft delete (D44): the receipt disappears everywhere but stays in the database
  * for sync. Images are kept until the retention setting (Phase 8, D46) removes them.
  */
@@ -33,7 +35,7 @@ import {
   type DraftErrors,
   type ReceiptDraft,
 } from '@/lib/reviewDraft';
-import { receiptTotal } from '@/lib/totals';
+import { receiptTotal, sanityCheck } from '@/lib/totals';
 
 function fileExists(uri: string): boolean {
   try {
@@ -59,6 +61,7 @@ export default function ReceiptDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Loaded once; the form keeps its own copy until saved.
   const [stored, setStored] = useState(() => (id ? getReceipt(db, id) : null));
+  const [editing, setEditing] = useState(false);
 
   if (!stored) {
     return (
@@ -69,15 +72,154 @@ export default function ReceiptDetailScreen() {
       </View>
     );
   }
-  return <DetailForm key={stored.updatedAt} stored={stored} onSaved={setStored} />;
+  if (!editing) {
+    return <ReceiptView stored={stored} onEdit={() => setEditing(true)} />;
+  }
+  return (
+    <DetailForm
+      key={stored.updatedAt}
+      stored={stored}
+      onSaved={(fresh) => {
+        setStored(fresh);
+        setEditing(false);
+      }}
+      onCancel={() => setEditing(false)}
+    />
+  );
+}
+
+function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => void }) {
+  const c = usePalette();
+  const images = useMemo(() => parseImagePaths(stored.imagePaths), [stored.imagePaths]);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const total = receiptTotal(stored);
+  const check = stored.kind === 'scanned' ? sanityCheck(stored) : null;
+  const method = stored.paymentMethod
+    ? stored.paymentMethod.charAt(0).toUpperCase() + stored.paymentMethod.slice(1)
+    : null;
+  const payment = stored.cardLast4
+    ? `${method ?? 'Card'} •••• ${stored.cardLast4}`
+    : (method ?? '');
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ title: `${stored.store} · ${formatLogDate(stored.date)}` }} />
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Text style={styles.viewStore}>{stored.store}</Text>
+          <Text style={{ color: c.muted }}>
+            {formatLogDate(stored.date)}
+            {stored.time ? ` · ${stored.time}` : ''}
+            {stored.kind !== 'scanned'
+              ? ` · ${stored.kind === 'manual' ? 'manual entry' : 'total only'}`
+              : ''}
+          </Text>
+          <Text style={styles.viewTotal}>{formatFt(total)}</Text>
+          {payment ? <Text style={{ color: c.muted }}>{payment}</Text> : null}
+          {stored.category ? <Text style={{ color: c.muted }}>{stored.category}</Text> : null}
+        </View>
+
+        {check && !check.ok && (
+          <Banner tone="warn">
+            Items add up to {formatFt(check.computed)}, the receipt says {formatFt(check.printed)}.
+          </Banner>
+        )}
+
+        {stored.items.length > 0 && (
+          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Text style={[styles.sectionTitle, { color: c.muted }]}>
+              {stored.items.length} item{stored.items.length === 1 ? '' : 's'}
+            </Text>
+            {stored.items.map((it) => (
+              <View
+                key={it.id}
+                style={[styles.itemRow, { borderColor: c.border, backgroundColor: 'transparent' }]}
+              >
+                <View style={{ flex: 1, backgroundColor: 'transparent', gap: 2 }}>
+                  <Text style={styles.itemName}>
+                    {it.nameEn}
+                    {it.sizeLabel ? ` ${it.sizeLabel}` : ''}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 13 }}>
+                    {quantityText(it)}
+                    {it.nameOriginal ? ` · ${it.nameOriginal}` : ''}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 12 }}>{it.category}</Text>
+                </View>
+                <Text style={styles.itemTotal}>{formatFt(it.lineTotal)}</Text>
+              </View>
+            ))}
+            {stored.adjustments.map((a) => (
+              <View
+                key={a.id}
+                style={[styles.itemRow, { borderColor: c.border, backgroundColor: 'transparent' }]}
+              >
+                <Text style={{ flex: 1 }}>
+                  {a.label}
+                  {a.type === 'points' ? ' (points)' : ''}
+                </Text>
+                <Text style={[styles.itemTotal, { color: a.type === 'discount' ? c.ok : c.text }]}>
+                  {a.type === 'discount' ? '−' : a.type === 'charge' ? '+' : ''}
+                  {formatFt(a.amount)}
+                </Text>
+              </View>
+            ))}
+            <View style={[styles.totalRow, { backgroundColor: 'transparent' }]}>
+              <Text style={styles.totalLabel}>TOTAL</Text>
+              <Text style={styles.totalLabel}>{formatFt(total)}</Text>
+            </View>
+          </View>
+        )}
+
+        {stored.note ? (
+          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Text style={[styles.sectionTitle, { color: c.muted }]}>Note</Text>
+            <Text>{stored.note}</Text>
+          </View>
+        ) : null}
+
+        {images.length > 0 && (
+          <>
+            <ScrollView horizontal contentContainerStyle={styles.pages}>
+              {images.map((uri, i) => (
+                <Pressable
+                  key={uri}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Receipt page ${i + 1}, open full screen`}
+                  onPress={() => setViewer(i)}
+                >
+                  <Image source={{ uri }} style={styles.page} resizeMode="cover" />
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Text style={[styles.hint, { color: c.muted }]}>Tap a page to zoom.</Text>
+          </>
+        )}
+
+        <Button label="Edit receipt" kind="secondary" onPress={onEdit} style={styles.save} />
+      </ScrollView>
+      <ImageViewer uris={images} index={viewer} onClose={() => setViewer(null)} />
+    </View>
+  );
+}
+
+/** "1 pcs", "2 × 159 Ft", "0.792 kg × 1,059 Ft/kg". */
+function quantityText(it: StoredReceipt['items'][number]): string {
+  if (it.unit === 'kg') {
+    return `${it.quantity.toFixed(3)} kg${it.unitPrice != null ? ` × ${formatFt(it.unitPrice)}/kg` : ''}`;
+  }
+  if (it.quantity === 1) return '1 pcs';
+  return `${it.quantity} × ${it.unitPrice != null ? formatFt(it.unitPrice) : ''}`.trim();
 }
 
 function DetailForm({
   stored,
   onSaved,
+  onCancel,
 }: {
   stored: StoredReceipt;
   onSaved: (r: StoredReceipt) => void;
+  onCancel: () => void;
 }) {
   const c = usePalette();
   const lists = useNormalizeOptions();
@@ -129,6 +271,14 @@ function DetailForm({
     }
   }
 
+  function cancel() {
+    if (!dirty) return onCancel();
+    Alert.alert('Discard changes?', 'Your edits to this receipt will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onCancel },
+    ]);
+  }
+
   function confirmDelete() {
     Alert.alert(
       'Delete receipt?',
@@ -149,7 +299,7 @@ function DetailForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
-      <Stack.Screen options={{ title: `${stored.store} · ${formatLogDate(stored.date)}` }} />
+      <Stack.Screen options={{ title: `Edit · ${stored.store}` }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {images.length > 0 ? (
           <ScrollView horizontal contentContainerStyle={styles.pages}>
@@ -187,6 +337,7 @@ function DetailForm({
         )}
 
         <Button label="Save changes" onPress={save} disabled={!dirty} style={styles.save} />
+        <Button label="Cancel" kind="secondary" onPress={cancel} />
         <Button label="Delete receipt" kind="danger" onPress={confirmDelete} />
       </ScrollView>
       <ImageViewer uris={images} index={viewer} onClose={() => setViewer(null)} />
@@ -201,4 +352,20 @@ const styles = StyleSheet.create({
   page: { width: 150, height: 200, borderRadius: 6, backgroundColor: '#888' },
   hint: { fontSize: 12 },
   save: { minHeight: 52, marginTop: 8 },
+  summary: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4, alignItems: 'center' },
+  viewStore: { fontSize: 22, fontWeight: '700' },
+  viewTotal: { fontSize: 30, fontWeight: '700', marginTop: 6 },
+  section: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  sectionTitle: { fontSize: 13, marginBottom: 4 },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  itemName: { fontSize: 15, fontWeight: '500' },
+  itemTotal: { fontSize: 15, fontWeight: '600' },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10 },
+  totalLabel: { fontSize: 16, fontWeight: '700' },
 });
