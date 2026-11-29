@@ -1,6 +1,7 @@
 /**
- * Insights (SPEC §2.6): monthly totals for the last 12 months; spending by store, category and
- * card for the selected month; the 10 most-bought items over the last 12 months (D68).
+ * Insights (SPEC §2.6): a chart that switches between the last 12 months and the selected month
+ * day by day (D87); spending by store, category and card for the selected month; the 10
+ * most-bought items over the last 12 months (D68).
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -26,7 +27,12 @@ import {
   totalsByStore,
   type LabelTotal,
 } from '@/lib/insights';
+import { formatLogDate } from '@/lib/format';
+import { weekdayShort } from '@/lib/homeDays';
 import { formatFt } from '@/lib/money';
+import { dailyTotals, monthStats, paceLabel } from '@/lib/monthView';
+
+type InsightReceiptRow = ReturnType<typeof listByDateRange>[number];
 
 /** Axis labels: `12,500` → `12.5k`. */
 function compact(n: number): string {
@@ -42,6 +48,7 @@ export default function InsightsScreen() {
   const today = isoFromDate(new Date());
   const months = useMemo(() => lastNMonths(today, 12), [today]);
   const [selected, setSelected] = useState(months[months.length - 1]!);
+  const [view, setView] = useState<'year' | 'month'>('year');
 
   const all = useMemo(() => {
     void version;
@@ -63,33 +70,64 @@ export default function InsightsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>Last 12 months</Text>
-      <View style={[styles.chartBox, { borderColor: c.border, backgroundColor: c.card }]}>
-        <BarChart
-          data={monthly.map((m) => ({
-            value: m.total,
-            label: monthLabel(m.month, { short: true }).slice(0, 1),
-            frontColor: m.month === selected ? c.primary : c.dark ? '#3a4a6b' : '#b8c8ee',
-            onPress: () => setSelected(m.month),
-          }))}
-          width={chartWidth}
-          height={160}
-          barWidth={barSpace * 0.6}
-          spacing={barSpace * 0.4}
-          initialSpacing={barSpace * 0.2}
-          barBorderRadius={3}
-          noOfSections={4}
-          maxValue={Math.ceil((maxMonth * 1.1) / 1000) * 1000 || 1000}
-          yAxisLabelWidth={44}
-          formatYLabel={(v) => compact(Number(v))}
-          yAxisTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
-          xAxisLabelTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
-          rulesColor={c.border}
-          yAxisColor={c.border}
-          xAxisColor={c.border}
-          isAnimated
-        />
+      <View style={[styles.segment, { backgroundColor: c.field }]}>
+        {(
+          [
+            ['year', '12 months'],
+            ['month', 'Month'],
+          ] as const
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: view === key }}
+            onPress={() => setView(key)}
+            style={[styles.segmentItem, view === key && { backgroundColor: c.primary }]}
+          >
+            <Text style={[styles.segmentText, { color: view === key ? '#fff' : c.text }]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
       </View>
+
+      {view === 'year' ? (
+        <View style={[styles.chartBox, { borderColor: c.border, backgroundColor: c.card }]}>
+          <BarChart
+            data={monthly.map((m) => ({
+              value: m.total,
+              label: monthLabel(m.month, { short: true }).slice(0, 1),
+              frontColor: m.month === selected ? c.primary : c.dark ? '#3a4a6b' : '#b8c8ee',
+              onPress: () => setSelected(m.month),
+            }))}
+            width={chartWidth}
+            height={160}
+            barWidth={barSpace * 0.6}
+            spacing={barSpace * 0.4}
+            initialSpacing={barSpace * 0.2}
+            barBorderRadius={3}
+            noOfSections={4}
+            maxValue={Math.ceil((maxMonth * 1.1) / 1000) * 1000 || 1000}
+            yAxisLabelWidth={44}
+            formatYLabel={(v) => compact(Number(v))}
+            yAxisTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+            xAxisLabelTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+            rulesColor={c.border}
+            yAxisColor={c.border}
+            xAxisColor={c.border}
+            isAnimated
+          />
+        </View>
+      ) : (
+        <MonthChart
+          key={selected}
+          receipts={all}
+          month={selected}
+          today={today}
+          width={chartWidth}
+          c={c}
+        />
+      )}
 
       <View style={[styles.monthRow, { backgroundColor: 'transparent' }]}>
         <Pressable
@@ -170,6 +208,152 @@ export default function InsightsScreen() {
   );
 }
 
+/** Day-by-day bars for one month, a dashed daily-average line, and four small stat tiles (D87). */
+function MonthChart({
+  receipts,
+  month,
+  today,
+  width,
+  c,
+}: {
+  receipts: readonly InsightReceiptRow[];
+  month: string;
+  today: string;
+  width: number;
+  c: Palette;
+}) {
+  const days = useMemo(() => dailyTotals(receipts, month), [receipts, month]);
+  const stats = useMemo(() => monthStats(receipts, month, today), [receipts, month, today]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const slot = width / (days.length + 1.5);
+  const max = Math.max(...days, 1);
+  const todayIndex = today.startsWith(month) ? Number(today.slice(8, 10)) - 1 : -1;
+  const pickedDate = picked != null ? `${month}-${String(picked + 1).padStart(2, '0')}` : null;
+  const pace = paceLabel(stats.total, stats.previousSamePoint);
+  const biggest = stats.biggest;
+
+  return (
+    <View style={{ gap: 10, backgroundColor: 'transparent' }}>
+      <View style={[styles.chartBox, { borderColor: c.border, backgroundColor: c.card }]}>
+        <Text style={[styles.picked, { color: pickedDate ? c.text : c.muted }]}>
+          {pickedDate
+            ? `${weekdayShort(pickedDate)} ${formatLogDate(pickedDate)} · ${formatFt(days[picked!] ?? 0)}`
+            : 'Tap a day to see its total'}
+        </Text>
+        <BarChart
+          data={days.map((total, i) => ({
+            value: total,
+            label: i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '',
+            frontColor:
+              i === picked
+                ? c.warn
+                : i === todayIndex
+                  ? c.primary
+                  : total > 0
+                    ? c.dark
+                      ? '#5b7bc0'
+                      : '#7f9fe6'
+                    : 'transparent',
+            onPress: () => setPicked((p) => (p === i ? null : i)),
+          }))}
+          width={width}
+          height={160}
+          barWidth={Math.max(3, slot * 0.62)}
+          spacing={slot * 0.38}
+          initialSpacing={slot * 0.2}
+          endSpacing={slot * 1.2}
+          barBorderRadius={2}
+          noOfSections={4}
+          maxValue={Math.ceil((max * 1.15) / 1000) * 1000 || 1000}
+          yAxisLabelWidth={44}
+          formatYLabel={(v) => compact(Number(v))}
+          yAxisTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+          xAxisLabelTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+          labelWidth={slot * 2}
+          rulesColor={c.border}
+          yAxisColor={c.border}
+          xAxisColor={c.border}
+          showReferenceLine1={stats.dailyAverage > 0}
+          referenceLine1Position={stats.dailyAverage}
+          referenceLine1Config={{
+            color: c.ok,
+            dashWidth: 4,
+            dashGap: 4,
+            thickness: 1,
+            labelText: `avg ${compact(stats.dailyAverage)}`,
+            labelTextStyle: { color: c.ok, fontSize: 10, fontFamily: FONT.regular },
+          }}
+          isAnimated
+        />
+      </View>
+
+      <View style={[styles.tiles, { backgroundColor: 'transparent' }]}>
+        <Tile c={c} label="Daily average" value={formatFt(stats.dailyAverage)} />
+        <Tile
+          c={c}
+          label="Biggest day"
+          value={biggest ? formatFt(biggest.total) : 'None'}
+          note={
+            biggest
+              ? `${weekdayShort(biggest.date)} ${formatLogDate(biggest.date).slice(0, 5)}`
+              : undefined
+          }
+        />
+        <Tile
+          c={c}
+          label="Spending days"
+          value={`${stats.activeDays} of ${stats.elapsedDays || days.length}`}
+          note={
+            stats.elapsedDays > 0
+              ? `${stats.elapsedDays - stats.activeDays} no-spend day${stats.elapsedDays - stats.activeDays === 1 ? '' : 's'}`
+              : undefined
+          }
+        />
+        <Tile
+          c={c}
+          label="Pace vs last month"
+          value={pace ?? 'No data'}
+          tone={pace == null || pace === 'same' ? undefined : pace.startsWith('+') ? 'up' : 'down'}
+          note={
+            pace != null
+              ? `${formatFt(stats.previousSamePoint)} by day ${stats.elapsedDays}`
+              : undefined
+          }
+        />
+      </View>
+    </View>
+  );
+}
+
+function Tile({
+  c,
+  label,
+  value,
+  note,
+  tone,
+}: {
+  c: Palette;
+  label: string;
+  value: string;
+  note?: string;
+  tone?: 'up' | 'down';
+}) {
+  const color = tone === 'up' ? c.error : tone === 'down' ? c.ok : c.text;
+  return (
+    <View style={[styles.tile, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Text style={{ color: c.muted, fontSize: 12 }}>{label}</Text>
+      <Text style={[styles.tileValue, { color }]} numberOfLines={1}>
+        {value}
+      </Text>
+      {note ? (
+        <Text style={{ color: c.muted, fontSize: 11 }} numberOfLines={1}>
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function Section({
   title,
   rows,
@@ -243,6 +427,13 @@ const styles = StyleSheet.create({
   barAmount: { fontSize: 14, fontWeight: '600' },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
+  segment: { flexDirection: 'row', borderRadius: 10, padding: 3, marginTop: 4 },
+  segmentItem: { flex: 1, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+  segmentText: { fontSize: 14, fontWeight: '600' },
+  picked: { fontSize: 13, marginLeft: 12, marginBottom: 6 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { width: '48%', flexGrow: 1, borderWidth: 1, borderRadius: 12, padding: 12, gap: 2 },
+  tileValue: { fontSize: 18, fontWeight: '700' },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
