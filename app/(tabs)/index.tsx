@@ -5,7 +5,9 @@
  * (`STORE => items = total`, then `TOTAL`); tapping a store opens that receipt.
  * After saving a receipt the app lands here with `?saved=<id>&date=<iso>` (D89): Home jumps to
  * that month, opens and scrolls to the day, pops its card and makes the new line glow.
+ * Tapping the month title opens a calendar to jump to any day (D90); "Back to this month" returns.
  */
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -19,7 +21,7 @@ import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { useScanQueue } from '@/hooks/useScanQueue';
-import { isoFromDate } from '@/lib/dates';
+import { dateFromIso, isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
@@ -32,8 +34,8 @@ export default function HomeScreen() {
   const today = isoFromDate(new Date());
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
-  // One day open at a time (accordion). `undefined` = not chosen yet: the newest day is open.
-  const [openDate, setOpenDate] = useState<string | null | undefined>(undefined);
+  // One day open at a time (accordion); none until the owner taps one (D91).
+  const [openDate, setOpenDate] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   // The receipt that was just saved (D89); `at` re-triggers the animation for repeat saves.
   const [fresh, setFresh] = useState<{ id: string; date: string; at: number } | null>(null);
@@ -92,14 +94,38 @@ export default function HomeScreen() {
     };
   }, [version, month, today]);
 
-  const isOpen = (date: string, index: number) =>
-    openDate === undefined ? index === 0 : openDate === date;
+  const isOpen = (date: string) => openDate === date;
   const toggle = (date: string, open: boolean) => setOpenDate(open ? null : date);
   const changeMonth = (delta: number) => {
     setMonth((m) => shiftMonth(m, delta));
-    setOpenDate(undefined);
+    setOpenDate(null);
     setFresh(null);
   };
+
+  // Jump to any day (D90): open that month; if the day has expenses, open, scroll to and pop it.
+  function pickDate() {
+    const current = openDate && openDate.startsWith(month) ? openDate : null;
+    DateTimePickerAndroid.open({
+      value: dateFromIso(current ?? (month === thisMonth ? today : `${month}-01`)),
+      mode: 'date',
+      maximumDate: new Date(),
+      onChange: (event, picked) => {
+        if (event.type !== 'set' || !picked) return;
+        const iso = isoFromDate(picked);
+        const hasDay = listByDateRange(db, iso, iso).length > 0;
+        setMonth(iso.slice(0, 7));
+        setOpenDate(hasDay ? iso : null);
+        setFresh((f) => (hasDay ? { id: '', date: iso, at: (f?.at ?? 0) + 1 } : null));
+      },
+    });
+  }
+
+  function backToThisMonth() {
+    setMonth(thisMonth);
+    setOpenDate(null);
+    setFresh(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
 
   async function copyDay(day: HomeDay<StoredReceipt>) {
     await Clipboard.setStringAsync(day.logText);
@@ -116,9 +142,22 @@ export default function HomeScreen() {
       <View style={[styles.monthCard, { backgroundColor: c.card, borderColor: c.border }]}>
         <View style={[styles.monthRow, { backgroundColor: 'transparent' }]}>
           <ArrowButton direction="left" label="Previous month" onPress={() => changeMonth(-1)} />
-          <Text style={[styles.monthTitle, { color: c.muted }]}>
-            Expenses · {monthLabel(month)}
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Expenses, ${monthLabel(month)}. Choose a date`}
+            onPress={pickDate}
+            hitSlop={8}
+            style={({ pressed }) => [styles.monthTitleButton, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={[styles.monthTitle, { color: c.muted }]}>
+              Expenses · {monthLabel(month)}
+            </Text>
+            <SymbolView
+              name={{ android: 'calendar_month', ios: 'calendar', web: 'calendar_month' } as never}
+              tintColor={c.muted}
+              size={18}
+            />
+          </Pressable>
           <ArrowButton
             direction="right"
             label="Next month"
@@ -132,6 +171,16 @@ export default function HomeScreen() {
           {days.length === 1 ? '' : 's'}
           {month === thisMonth ? ` · Today ${formatFt(todayTotal)}` : ''}
         </Text>
+        {month !== thisMonth && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={backToThisMonth}
+            hitSlop={10}
+            style={styles.backLink}
+          >
+            <Text style={{ color: c.link, fontSize: 14 }}>Back to this month</Text>
+          </Pressable>
+        )}
       </View>
 
       <View style={[styles.actions, { backgroundColor: 'transparent' }]}>
@@ -170,8 +219,8 @@ export default function HomeScreen() {
         </Text>
       )}
 
-      {days.map((day, index) => {
-        const open = isOpen(day.date, index);
+      {days.map((day) => {
+        const open = isOpen(day.date);
         const isFreshDay = fresh?.date === day.date;
         return (
           <Pop
@@ -322,7 +371,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   monthCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthTitle: { fontSize: 15, flex: 1, textAlign: 'center' },
+  monthTitleButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+  },
+  monthTitle: { fontSize: 15, textAlign: 'center' },
+  backLink: { alignSelf: 'center', paddingTop: 6 },
   arrow: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   big: { fontSize: 32, fontWeight: '700', textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 10 },

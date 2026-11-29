@@ -13,7 +13,7 @@ import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
-import { isoFromDate } from '@/lib/dates';
+import { dateFromIso, isoFromDate } from '@/lib/dates';
 import { formatDailyLog } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import {
@@ -28,11 +28,6 @@ import {
 import { receiptTotal } from '@/lib/totals';
 
 type Choice = RangePreset | 'custom';
-
-function isoToDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  return new Date(y, m - 1, d);
-}
 
 export default function DailyLogScreen() {
   const c = usePalette();
@@ -73,7 +68,7 @@ export default function DailyLogScreen() {
 
   function pickDate(which: 'from' | 'to') {
     DateTimePickerAndroid.open({
-      value: isoToDate(custom[which]),
+      value: dateFromIso(custom[which]),
       mode: 'date',
       maximumDate: new Date(),
       onChange: (event, date) => {

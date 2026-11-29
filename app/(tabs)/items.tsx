@@ -16,7 +16,7 @@ import { db } from '@/db/client';
 import { listItems, listStores, type ItemListRow, type ItemSortKey } from '@/db/repository';
 import { useCategories } from '@/hooks/useLists';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
-import { isoFromDate } from '@/lib/dates';
+import { dateFromIso, isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import { effectiveUnitPrice, sumLineTotals } from '@/lib/priceHistory';
@@ -249,11 +249,6 @@ function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-function isoToDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
-  return new Date(y, m - 1, d);
-}
-
 function FilterSheet({
   visible,
   onClose,
@@ -276,7 +271,7 @@ function FilterSheet({
 
   function pickDate(which: 'from' | 'to') {
     DateTimePickerAndroid.open({
-      value: isoToDate(filters.custom[which]),
+      value: dateFromIso(filters.custom[which]),
       mode: 'date',
       maximumDate: new Date(),
       onChange: (event, date) => {

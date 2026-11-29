@@ -1,4 +1,4 @@
-import { isoFromDate, parseDisplayDate, parseTime } from '@/lib/dates';
+import { dateFromIso, isoFromDate, parseDisplayDate, parseTime } from '@/lib/dates';
 
 describe('parseDisplayDate', () => {
   it('reads DD/MM/YYYY', () => {
@@ -41,5 +41,17 @@ describe('isoFromDate', () => {
   it('uses the local calendar date (D20)', () => {
     expect(isoFromDate(new Date(2026, 10, 28, 23, 59))).toBe('2026-11-28');
     expect(isoFromDate(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
+  });
+});
+
+describe('dateFromIso', () => {
+  it('gives local midnight of that day', () => {
+    const d = dateFromIso('2020-10-30');
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([2020, 9, 30, 0]);
+  });
+  it('round-trips with isoFromDate', () => {
+    for (const iso of ['2024-02-29', '2026-01-01', '2026-12-31']) {
+      expect(isoFromDate(dateFromIso(iso))).toBe(iso);
+    }
   });
 });

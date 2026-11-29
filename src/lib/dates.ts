@@ -33,6 +33,12 @@ export function parseTime(input: string): { ok: true; value: string | null } | {
   return { ok: true, value: `${pad(h)}:${pad(min)}` };
 }
 
+/** An ISO `YYYY-MM-DD` as a device-local Date at midnight (inverse of `isoFromDate`). */
+export function dateFromIso(iso: string): Date {
+  const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /** The device-local calendar date as ISO (D20). */
 export function isoFromDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
