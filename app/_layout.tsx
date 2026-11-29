@@ -122,7 +122,7 @@ function RootLayoutNav() {
           <Stack.Screen name="receipt/[id]" options={{ title: 'Receipt' }} />
           <Stack.Screen name="settings/categories" options={{ title: 'Categories' }} />
           <Stack.Screen name="settings/stores" options={{ title: 'Store names' }} />
-          <Stack.Screen name="settings/gemini" options={{ title: 'Receipt reading' }} />
+          <Stack.Screen name="settings/llm" options={{ title: 'LLM API' }} />
           <Stack.Screen name="settings/photos" options={{ title: 'Receipt photos' }} />
           <Stack.Screen name="settings/backup" options={{ title: 'Backup & export' }} />
           <Stack.Screen name="settings/developer" options={{ title: 'Developer tools' }} />

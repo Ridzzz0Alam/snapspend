@@ -20,7 +20,7 @@ import {
 } from '@/lib/scanQueue';
 import { compressPage, deleteTempFiles } from '@/media/receiptImages';
 
-import { getReaderConfig } from './useGeminiSettings';
+import { getReaderConfig } from './useLlmSettings';
 
 let state: QueueState = initialQueue;
 const listeners = new Set<() => void>();

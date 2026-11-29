@@ -1,4 +1,4 @@
-/** Pure helpers for the Settings screen. Storage itself lives in src/hooks/useGeminiSettings.ts. */
+/** Pure helpers for the Settings screen. Storage itself lives in src/hooks/useLlmSettings.ts. */
 import { DEFAULT_GEMINI_MODEL } from './gemini';
 
 /** A pasted key often carries spaces or a line break; API keys never contain whitespace. */

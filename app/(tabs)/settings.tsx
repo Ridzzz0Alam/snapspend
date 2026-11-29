@@ -1,6 +1,6 @@
 /**
  * Settings (SPEC §2.8, D76): a grouped list; each row opens its own page.
- * Receipt reading (Gemini), Lists (categories, store names), Data (photos, backup & export),
+ * LLM API (receipt reading), Lists (categories, store names), Data (photos, backup & export),
  * Developer (dev builds only), and the app version.
  */
 import Constants from 'expo-constants';
@@ -13,7 +13,8 @@ import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
-import { getReaderConfig } from '@/hooks/useGeminiSettings';
+import { getReaderConfig } from '@/hooks/useLlmSettings';
+import { providerInfo } from '@/lib/llmProviders';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes, RETENTION_LABELS } from '@/lib/retention';
@@ -70,12 +71,13 @@ export default function SettingsScreen() {
       getReaderConfig()
         .then((cfg) => {
           if (cancelled) return;
-          const who = cfg.provider === 'openrouter' ? 'OpenRouter' : 'Gemini';
+          const who = providerInfo(cfg.provider).label;
           setSummary((s) => ({
             ...s,
-            gemini: cfg.apiKey
-              ? { text: `${who} · ${cfg.model}`, ok: true }
-              : { text: `${who}: no API key. Needed to scan receipts`, ok: false },
+            gemini:
+              cfg.apiKey || cfg.provider === 'ollama'
+                ? { text: `${who} · ${cfg.model}`, ok: true }
+                : { text: `${who}: no API key. Needed to scan receipts`, ok: false },
           }));
         })
         .catch(() => undefined);
@@ -91,11 +93,11 @@ export default function SettingsScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <SettingsGroup title="Receipt reading">
         <SettingsRow
-          icon="auto_awesome"
-          title="AI for reading receipts"
+          icon="neurology"
+          title="LLM API"
           subtitle={summary.gemini?.text ?? ' '}
           subtitleTone={summary.gemini && !summary.gemini.ok ? 'warn' : 'muted'}
-          onPress={open('/settings/gemini')}
+          onPress={open('/settings/llm')}
         />
       </SettingsGroup>
 
