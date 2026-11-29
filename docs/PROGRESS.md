@@ -5,14 +5,17 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-11-29)
 
-**Where we stopped:** Phases 0–7 complete. Phase 8 done except the deferred two-phone smoke test. **Phase 9 (sync) is mostly built** (D80–D84): Worker live at `https://snapspend-sync.snapspend-sync.workers.dev` (Neon + Google sign-in), device sync engine + Settings → Sync. Both phones run the latest release build (`7e5d436`), are **signed in** with Google and list each other.
+**Where we stopped:** Phases 0–7 complete. Phase 8 done except the deferred two-phone smoke test. **Phase 9 (sync) is mostly built** (D80–D84): Worker live at `https://snapspend-sync.snapspend-sync.workers.dev` (Neon + Google sign-in), device sync engine + Settings → Sync.
 
-**OPEN BUG (start here):** the 2 real receipts (Tesco 25/11, Aldi 27/11, 9 items) are on the **OnePlus** (restored from `~/snapspend-phone-backup-2026-11-28/` via a generated JSON backup; it's also at `/sdcard/Download/snapspend-restore.json` on the OnePlus) but **do not arrive on the S23**, although both phones show "Synced just now" and no error. The first cause was found and fixed (imported receipts keep old `updatedAt` and were never pushed → import now resets `push_mark`, test added); after installing that build and re-importing ("0 added, 2 already up to date") the S23 is **still empty**. Next steps:
-1. Neon SQL Editor: `select * from receipts_view; select kind, id, seq from sync_docs;` to see whether the receipts reached the server.
-2. If they're **not** on the server: the OnePlus isn't pushing them. Check that the release bundle has the `push_mark` reset (built in 1m17s; maybe a stale JS bundle) and that the OnePlus's push really ran after the import; consider a debug build on the OnePlus (now signed with the same key, so it installs over the release build without data loss) to log `collectOutgoing`.
-3. If they **are** on the server: the S23 isn't applying them. Check its `cursor` (pulled once while the server was empty, then nothing newer?) and `applyIncoming`.
-4. Then finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later.
-Last item after that: photo sync via Cloudflare R2 (D80).
+**Fixed 2026-11-29:**
+- **Scanner failed in release builds** ("Exception in HostFunction: java.lang.NullPointerException"): R8 minification stripped ML Kit. Release builds are no longer minified (D85, `plugins/withNoMinify.js`). Confirmed on the OnePlus: the ML Kit camera opens.
+- **Restored receipts never reached the server:** a sync started by returning from the file picker overwrote the import's `push_mark` reset (D83). Fixed and tested; after re-importing on the OnePlus the server holds both receipts (Tesco 25/11, Aldi 27/11).
+- The OnePlus runs the release build with both fixes (`0095ff7`). **The S23 still runs the old build** (`7e5d436`): its scanner is still broken until it gets the new APK.
+
+**Next steps:**
+1. Connect the S23 (Wireless debugging), install `android/app/build/outputs/apk/release/app-release.apk`, open the app: the two receipts should arrive. Check the scanner opens there too.
+2. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later.
+3. Last item after that: photo sync via Cloudflare R2 (D80).
 
 **Accounts / secrets (none in the repo):** Cloudflare Worker secrets `DATABASE_URL`, `ALLOWED_EMAILS`; wrangler is logged in on this PC. Google Cloud project `snapspend-516122` (OAuth consent in Testing, owner = test user; it is linked to the owner's billing account, costs nothing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties` (and with the owner); **debug builds are signed with it too** (D82).
 
@@ -22,7 +25,7 @@ Last item after that: photo sync via Cloudflare R2 (D80).
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
-- `npx tsc --noEmit`, `npx eslint app src __tests__` and `npx jest` (333 tests) all pass.
+- `npx tsc --noEmit`, `npx eslint app src __tests__` and `npx jest` (373 tests) all pass.
 - The working tree is clean and pushed.
 - The OnePlus 7 has the latest debug build installed; the native modules are in sync with `package.json`.
 
