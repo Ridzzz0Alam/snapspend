@@ -15,6 +15,7 @@ import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { enqueueReceipts, removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
 import { formatFt } from '@/lib/money';
+import { describeNativeError } from '@/lib/nativeError';
 import type { ScanJob } from '@/lib/scanQueue';
 import { toFileUri } from '@/media/receiptImages';
 
@@ -38,9 +39,10 @@ export default function ScanScreen() {
       enqueueReceipts([res.scannedImages.map(toFileUri)], 'scanner');
     } catch (e) {
       // e.g. Google Play services missing or outdated (D12).
+      const detail = describeNativeError(e);
       setMessage(
         `The document scanner couldn't start. Use "Import from gallery" instead.${
-          e instanceof Error ? `\n(${e.message})` : ''
+          detail ? `\n(${detail})` : ''
         }`,
       );
     }
