@@ -4,7 +4,7 @@
  * - The device token lives in `expo-secure-store` (like the Gemini key); the signed-in email,
  *   device name, last sync time and last error live in `expo-sqlite/kv-store`.
  * - Syncs run when the app starts, when it comes back to the front, a few seconds after local
- *   changes, every 5 minutes while open, and on "Sync now". Only one runs at a time.
+ *   changes, every 30 seconds while open (D92), and on "Sync now". Only one runs at a time.
  * - A 401 from the server means this phone was signed out (e.g. revoked from the other phone):
  *   the token is dropped and Settings shows "Sign in".
  *
@@ -36,7 +36,7 @@ const LAST_SYNC_KEY = 'sync_last_synced_at';
 const LAST_ERROR_KEY = 'sync_last_error';
 
 const CHANGE_DELAY_MS = 4_000;
-const PERIODIC_MS = 5 * 60_000;
+const PERIODIC_MS = 30_000;
 /** Tables whose local changes should be pushed soon. */
 const WATCHED_TABLES = new Set(['receipts', 'items', 'adjustments', 'categories', 'store_aliases']);
 
