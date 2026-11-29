@@ -3,10 +3,6 @@
  * scan queue. Shared by the Scan tab and "Attach receipt" on a Google Wallet expense (D94).
  */
 import * as ImagePicker from 'expo-image-picker';
-import DocumentScanner, {
-  ResponseType,
-  ScanDocumentResponseStatus,
-} from 'react-native-document-scanner-plugin';
 
 import { enqueueReceipts } from '@/hooks/useScanQueue';
 import { describeNativeError } from '@/lib/nativeError';
@@ -19,6 +15,14 @@ const MAX_GALLERY = 20;
 /** Opens the scanner; true if a receipt was queued. Throws a readable message if it can't start. */
 export async function scanReceipt(attachTo?: string): Promise<boolean> {
   try {
+    // Loaded on use: the plugin looks up its native module when imported, which breaks the route
+    // manifest step of the release bundle (it evaluates screens without native modules).
+    const {
+      default: DocumentScanner,
+      ResponseType,
+      ScanDocumentResponseStatus,
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+    } = require('react-native-document-scanner-plugin') as typeof import('react-native-document-scanner-plugin');
     const res = await DocumentScanner.scanDocument({
       maxNumDocuments: MAX_PAGES,
       croppedImageQuality: 100,
