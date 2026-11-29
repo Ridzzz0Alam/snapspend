@@ -372,6 +372,8 @@ export function parseImageModels(body: unknown): ImageModel[] {
     const arch = m?.architecture as { input_modalities?: unknown } | undefined;
     const inputs = Array.isArray(arch?.input_modalities) ? arch.input_modalities : [];
     if (typeof m?.id !== 'string' || !inputs.includes('image') || m.id.endsWith(':batch')) continue;
+    // Routers (openrouter/auto…) may pick a model that can't read images: leave them out.
+    if (m.id.startsWith('openrouter/')) continue;
     const params = Array.isArray(m.supported_parameters)
       ? (m.supported_parameters as string[])
       : [];
@@ -379,7 +381,9 @@ export function parseImageModels(body: unknown): ImageModel[] {
     out.push({
       id: m.id,
       name: typeof m.name === 'string' ? m.name : m.id,
-      inputPerMillion: Number.isFinite(price) ? Math.round(price * 1e6 * 1000) / 1000 : null,
+      // Negative prices (-1) mean "varies": unknown.
+      inputPerMillion:
+        Number.isFinite(price) && price >= 0 ? Math.round(price * 1e6 * 1000) / 1000 : null,
       structured: params.includes('structured_outputs'),
       free: m.id.endsWith(':free') || price === 0,
     });

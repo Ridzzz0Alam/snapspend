@@ -323,6 +323,18 @@ describe('model list', () => {
           supported_parameters: ['structured_outputs'],
         },
         {
+          id: 'openrouter/auto',
+          architecture: { input_modalities: ['image'] },
+          pricing: { prompt: '-1' },
+          supported_parameters: ['structured_outputs'],
+        },
+        {
+          id: 'e/varies',
+          architecture: { input_modalities: ['image'] },
+          pricing: { prompt: '-1' },
+          supported_parameters: ['structured_outputs'],
+        },
+        {
           id: 'd/free:free',
           architecture: { input_modalities: ['image'] },
           pricing: { prompt: '0' },
@@ -330,7 +342,13 @@ describe('model list', () => {
         },
       ],
     });
-    expect(list.map((m) => m.id)).toEqual(['d/free:free', 'c/vision-json', 'b/vision-cheap']);
+    expect(list.map((m) => m.id)).toEqual([
+      'd/free:free',
+      'c/vision-json',
+      'e/varies',
+      'b/vision-cheap',
+    ]);
+    expect(list.find((m) => m.id === 'e/varies')?.inputPerMillion).toBeNull();
     expect(list[0]).toMatchObject({ free: true, structured: true, inputPerMillion: 0 });
     expect(list[1]).toMatchObject({ inputPerMillion: 2 });
     expect(parseImageModels({ nope: 1 })).toEqual([]);
