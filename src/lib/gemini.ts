@@ -15,8 +15,8 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 /** Timeout for the Settings "Test key" request. */
 export const TEST_KEY_TIMEOUT_MS = 30_000;
 
-/** Receipt extraction timeout (SPEC §5). */
-export const RECEIPT_TIMEOUT_MS = 60_000;
+/** Receipt extraction timeout per attempt (SPEC §5, D88). */
+export const RECEIPT_TIMEOUT_MS = 90_000;
 
 /** Wait before the single automatic retry on 429 / 5xx (SPEC §5). */
 export const RETRY_DELAY_MS = 2_000;
@@ -249,8 +249,22 @@ export interface ExtractedReceipt {
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Gemini 3 models think before answering by default; for reading a receipt that mostly adds time
+ * (16 s → 5 s on a real Tesco receipt, same result), so receipts ask for low thinking (D88).
+ * Older models don't accept `thinkingLevel`, so it's only sent to `gemini-3*`.
+ */
+export function receiptThinkingConfig(model: string): { thinkingLevel: 'low' } | undefined {
+  return /^gemini-3/.test(model.trim()) ? { thinkingLevel: 'low' } : undefined;
+}
+
 /** The generateContent body for a receipt: prompt + one inline JPEG per page, JSON output. */
-export function buildReceiptRequest(images: readonly string[], categories?: readonly string[]) {
+export function buildReceiptRequest(
+  images: readonly string[],
+  categories?: readonly string[],
+  model: string = DEFAULT_GEMINI_MODEL,
+) {
+  const thinkingConfig = receiptThinkingConfig(model);
   return {
     contents: [
       {
@@ -265,6 +279,7 @@ export function buildReceiptRequest(images: readonly string[], categories?: read
       temperature: 0.1,
       responseMimeType: 'application/json',
       responseSchema: RECEIPT_RESPONSE_SCHEMA,
+      ...(thinkingConfig ? { thinkingConfig } : {}),
     },
   };
 }
@@ -318,11 +333,11 @@ export function answerText(body: unknown): GeminiResult<{ text: string; truncate
   return { ok: true, value: { text, truncated: finish === 'MAX_TOKENS' } };
 }
 
-const RETRYABLE: ReadonlySet<GeminiErrorKind> = new Set(['rate_limited', 'server']);
+const RETRYABLE: ReadonlySet<GeminiErrorKind> = new Set(['rate_limited', 'server', 'timeout']);
 
 /**
- * Reads a receipt: one request, one automatic retry on 429 / 5xx (after `retryDelayMs`), then the
- * answer is parsed and validated with zod. Network failures and timeouts are not retried (the
+ * Reads a receipt: one request, one automatic retry on 429 / 5xx / timeout (after `retryDelayMs`,
+ * D88), then the answer is parsed and validated with zod. Network failures are not retried (the
  * user can tap Retry). Never throws.
  */
 export async function extractReceipt({
@@ -347,7 +362,7 @@ export async function extractReceipt({
     return { ok: false, error: { kind: 'bad_request', message: 'No receipt image to read.' } };
   }
 
-  const body = buildReceiptRequest(images, categories);
+  const body = buildReceiptRequest(images, categories, modelName);
   const opts = { apiKey: key, model: modelName, fetchImpl, timeoutMs };
   let response = await postGenerateContent(body, opts);
   if (!response.ok && RETRYABLE.has(response.error.kind)) {

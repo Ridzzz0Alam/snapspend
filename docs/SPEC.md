@@ -121,7 +121,7 @@ Indexes: `receipts(date)`, `items(receiptId)`, `items(normalizedKey)`, `items(ca
 Header `x-goog-api-key: <key>`, `Content-Type: application/json`.
 Body: one user turn with the text prompt plus one `inline_data` part per page (`mime_type: image/jpeg`, base64).
 `generationConfig`: `temperature: 0.1`, `responseMimeType: "application/json"`, `responseSchema` (below).
-Timeout 60s, one automatic retry on 5xx/429 with backoff. Show friendly errors for 400 (bad key) and network loss.
+Timeout 90s per attempt, one automatic retry on 5xx/429/timeout with backoff. Gemini 3 models are asked for low thinking (`generationConfig.thinkingConfig = { thinkingLevel: "low" }`) (DECISIONS D88). Show friendly errors for 400 (bad key) and network loss.
 
 **Prompt text:**
 ```

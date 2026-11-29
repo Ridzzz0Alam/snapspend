@@ -8,6 +8,8 @@ import {
   RECEIPT_TIMEOUT_MS,
   type ExtractReceiptOptions,
   type FetchLike,
+  buildReceiptRequest,
+  receiptThinkingConfig,
 } from '@/lib/gemini';
 import { buildReceiptPrompt, RECEIPT_RESPONSE_SCHEMA } from '@/lib/receiptPrompt';
 
@@ -81,8 +83,18 @@ describe('extractReceipt — request', () => {
         temperature: 0.1,
         responseMimeType: 'application/json',
         responseSchema: RECEIPT_RESPONSE_SCHEMA,
+        thinkingConfig: { thinkingLevel: 'low' },
       },
     });
+  });
+
+  it('asks Gemini 3 models for low thinking, and older models for nothing (D88)', () => {
+    expect(receiptThinkingConfig('gemini-3.8-flash')).toEqual({ thinkingLevel: 'low' });
+    expect(receiptThinkingConfig(' gemini-3.6-flash ')).toEqual({ thinkingLevel: 'low' });
+    expect(receiptThinkingConfig('gemini-2.5-flash')).toBeUndefined();
+    expect(
+      buildReceiptRequest(['x'], undefined, 'gemini-2.5-flash').generationConfig,
+    ).not.toHaveProperty('thinkingConfig');
   });
 
   it('uses the default categories when none are given', async () => {
@@ -105,8 +117,8 @@ describe('extractReceipt — request', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('defaults to the 60 s timeout from SPEC §5', () => {
-    expect(RECEIPT_TIMEOUT_MS).toBe(60_000);
+  it('defaults to the 90 s timeout from SPEC §5 (D88)', () => {
+    expect(RECEIPT_TIMEOUT_MS).toBe(90_000);
   });
 });
 
@@ -265,7 +277,7 @@ describe('extractReceipt — HTTP errors and retry', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('timeout → timeout, no retry', async () => {
+  it('timeout twice → timeout after one retry (D88)', async () => {
     const fetchImpl: MockFetch = jest.fn(
       (_url, init) =>
         new Promise((_resolve, reject) => {
@@ -278,7 +290,25 @@ describe('extractReceipt — HTTP errors and retry', () => {
       ok: false,
       error: { kind: 'timeout' },
     });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('timeout then success → retries once', async () => {
+    const hang: MockFetch = jest.fn(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })),
+          );
+        }),
+    );
+    const good = fetchSequence(ok);
+    let calls = 0;
+    const fetchImpl: MockFetch = jest.fn((url, init) =>
+      calls++ === 0 ? hang(url, init) : good(url, init),
+    );
+    expect((await run(fetchImpl, { timeoutMs: 20 })).ok).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it('never puts the API key in an error', async () => {
