@@ -208,6 +208,26 @@ describe('sync between two phones', () => {
     expect(again.requests).toBeGreaterThanOrEqual(1);
   });
 
+  it('a backup imported while a sync is in flight is still pushed (found on the phones)', async () => {
+    // Returning from the file picker starts a sync; the import lands while its request is out.
+    const backupPhone = await createTestDb();
+    const old = testDeps(10);
+    for (const r of seedReceipts) createReceiptWithItems(backupPhone, r, old);
+    const backup = buildBackup(backupPhone);
+    await syncA();
+
+    const importDuringRequest: SendSync = async (req) => {
+      mergeBackup(a, backup);
+      return send(req);
+    };
+    await runSync(a, importDuringRequest, { now: clockA.now });
+    expect(getSyncNumber(a, 'push_mark')).toBe(0);
+
+    await syncA();
+    await syncB();
+    expect(everything(b)).toHaveLength(seedReceipts.length);
+  });
+
   it('adds categories that pulled receipts use but the local list lacks', async () => {
     const [id] = seedA();
     const r = getReceipt(a, id!)!;

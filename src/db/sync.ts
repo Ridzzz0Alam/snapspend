@@ -133,6 +133,7 @@ export async function runSync(
   { now = Date.now }: { now?: () => number } = {},
 ): Promise<SyncResult> {
   const startedAt = now();
+  const markAtStart = getSyncNumber(db, 'push_mark');
   const outgoing = collectOutgoing(db);
   const result: SyncResult = { pushed: 0, applied: 0, requests: 0 };
 
@@ -148,6 +149,10 @@ export async function runSync(
     setSyncNumber(db, 'cursor', response.cursor);
     more = response.more;
   }
-  if (offset >= outgoing.length) setSyncNumber(db, 'push_mark', startedAt);
+  // Only advance the mark if nobody moved it meanwhile: a backup import resets it to 0 to
+  // re-send everything, and that reset must survive a sync that was already in flight.
+  if (offset >= outgoing.length && getSyncNumber(db, 'push_mark') === markAtStart) {
+    setSyncNumber(db, 'push_mark', startedAt);
+  }
   return result;
 }

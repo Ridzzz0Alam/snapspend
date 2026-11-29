@@ -12,6 +12,7 @@ import { listByDateRange } from '@/db/repository';
 import { isoFromDate } from '@/lib/dates';
 import { buildExportSheets, exportFileName } from '@/lib/exportWorkbook';
 import { buildXlsx } from '@/lib/xlsx';
+import { syncNow } from '@/sync/syncService';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -69,6 +70,8 @@ export async function importBackup(): Promise<(FileResult & { merge?: MergeResul
     const parsed = parseBackup(await picked.result.text());
     if (!parsed.ok) return { ok: false, message: parsed.error };
     const merge = mergeBackup(db, parsed.backup);
+    // Upload the imported receipts to the other phone now (no-op when not signed in), D83.
+    void syncNow();
     return {
       ok: true,
       merge,
