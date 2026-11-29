@@ -19,6 +19,7 @@ import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
+import { listNeedsReceipt } from '@/db/wallet';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { useScanQueue } from '@/hooks/useScanQueue';
 import { dateFromIso, isoFromDate } from '@/lib/dates';
@@ -133,6 +134,11 @@ export default function HomeScreen() {
     setTimeout(() => setCopied((d) => (d === day.date ? null : d)), 2000);
   }
 
+  const needsReceipt = useMemo(() => {
+    void version;
+    return listNeedsReceipt(db).length;
+  }, [version]);
+
   const waiting = jobs.filter((j) => j.status === 'ready').length;
   const busy = jobs.filter((j) => j.status !== 'ready' && j.status !== 'failed').length;
   const atCurrent = month >= thisMonth;
@@ -207,6 +213,19 @@ export default function HomeScreen() {
             {waiting > 0
               ? `${waiting} receipt${waiting === 1 ? '' : 's'} ready to review →`
               : `${busy} receipt${busy === 1 ? '' : 's'} being read…`}
+          </Text>
+        </Pressable>
+      )}
+
+      {needsReceipt > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/settings/wallet')}
+          style={[styles.queue, { borderColor: c.border, backgroundColor: c.card }]}
+        >
+          <Text style={{ color: c.link }}>
+            {needsReceipt} Google Wallet payment{needsReceipt === 1 ? '' : 's'}{' '}
+            {needsReceipt === 1 ? 'needs' : 'need'} a receipt →
           </Text>
         </Pressable>
       )}
@@ -303,6 +322,11 @@ export default function HomeScreen() {
                         {body ? <Text>{body}</Text> : null}
                         {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
                         <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
+                        {receipt.walletKey ? (
+                          <Text style={{ color: c.muted, fontSize: 12 }}>
+                            {receipt.kind === 'manual' ? '  · Wallet, no receipt' : '  · Wallet'}
+                          </Text>
+                        ) : null}
                       </Text>
                     </Pressable>
                   </Glow>

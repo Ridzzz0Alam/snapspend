@@ -1,0 +1,7 @@
+{
+  "name": "wallet-listener",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snap Spend: reads Google Wallet payment notifications into an on-device queue (DECISIONS D78, D94)",
+  "main": "src/index.ts"
+}

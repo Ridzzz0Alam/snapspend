@@ -17,6 +17,7 @@ import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
 import { applyRetention } from '@/media/photoRetention';
 import { startSync } from '@/sync/syncService';
+import { startWalletImport } from '@/wallet/walletService';
 
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -105,6 +106,11 @@ function RootLayoutNav() {
     startSync();
   }, []);
 
+  // Google Wallet payments (D78, D94): import what the notification listener queued.
+  useEffect(() => {
+    startWalletImport();
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={colorScheme === 'dark' ? darkTheme : lightTheme}>
@@ -121,6 +127,7 @@ function RootLayoutNav() {
           <Stack.Screen name="settings/backup" options={{ title: 'Backup & export' }} />
           <Stack.Screen name="settings/developer" options={{ title: 'Developer tools' }} />
           <Stack.Screen name="settings/sync" options={{ title: 'Sync' }} />
+          <Stack.Screen name="settings/wallet" options={{ title: 'Google Wallet' }} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>

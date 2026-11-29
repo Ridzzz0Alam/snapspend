@@ -11,6 +11,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
+import { db } from '@/db/client';
+import { listNeedsReceipt } from '@/db/wallet';
 import { getGeminiConfig } from '@/hooks/useGeminiSettings';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { useNow } from '@/hooks/useNow';
@@ -20,9 +22,12 @@ import { formatLastSynced } from '@/lib/syncApi';
 import { getRetention, photoStorageBytes } from '@/media/photoRetention';
 import { useSyncState } from '@/sync/syncService';
 
+import { hasNotificationAccess, walletListenerAvailable } from '../../modules/wallet-listener/src';
+
 type Summary = {
   gemini: { text: string; ok: boolean } | null;
   photos: string;
+  wallet: { text: string; tone: 'ok' | 'warn' | 'muted' };
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -31,7 +36,11 @@ export default function SettingsScreen() {
   const c = usePalette();
   const categories = useCategories();
   const aliases = useStoreAliases();
-  const [summary, setSummary] = useState<Summary>({ gemini: null, photos: '' });
+  const [summary, setSummary] = useState<Summary>({
+    gemini: null,
+    photos: '',
+    wallet: { text: '', tone: 'muted' },
+  });
   const sync = useSyncState();
   const now = useNow();
   const syncSummary = !sync.signedIn
@@ -50,7 +59,15 @@ export default function SettingsScreen() {
       const photos = `${
         retention === 'never' ? 'Keep forever' : `Delete after ${RETENTION_LABELS[retention]}`
       } · ${formatBytes(photoStorageBytes())}`;
-      setSummary((s) => ({ ...s, photos }));
+      const needs = listNeedsReceipt(db).length;
+      const wallet: Summary['wallet'] = !walletListenerAvailable
+        ? { text: 'Not in this build', tone: 'muted' }
+        : !hasNotificationAccess()
+          ? { text: 'Off. Tap to switch on', tone: 'warn' }
+          : needs
+            ? { text: `On · ${plural(needs, 'payment')} need a receipt`, tone: 'warn' }
+            : { text: 'On · every payment has its receipt', tone: 'ok' };
+      setSummary((s) => ({ ...s, photos, wallet }));
       getGeminiConfig()
         .then((cfg) => {
           if (cancelled) return;
@@ -104,6 +121,16 @@ export default function SettingsScreen() {
           subtitle={syncSummary}
           subtitleTone={sync.signedIn && sync.lastError ? 'warn' : 'muted'}
           onPress={open('/settings/sync')}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Payments">
+        <SettingsRow
+          icon="contactless"
+          title="Google Wallet"
+          subtitle={summary.wallet.text || ' '}
+          subtitleTone={summary.wallet.tone}
+          onPress={open('/settings/wallet')}
         />
       </SettingsGroup>
 

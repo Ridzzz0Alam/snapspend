@@ -93,8 +93,12 @@ async function step(job: ScanJob): Promise<void> {
 // ---- Public API ------------------------------------------------------------------
 
 /** Adds receipts to the queue: each inner array is one receipt's pages. */
-export function enqueueReceipts(pageSets: string[][], source: ScanJob['source']): void {
-  state = addJobs(state, pageSets, source, { newId: randomUUID, now: Date.now });
+export function enqueueReceipts(
+  pageSets: string[][],
+  source: ScanJob['source'],
+  attachTo?: string,
+): void {
+  state = addJobs(state, pageSets, source, { newId: randomUUID, now: Date.now, attachTo });
   emit();
   void pump();
 }

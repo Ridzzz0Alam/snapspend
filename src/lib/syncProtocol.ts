@@ -51,6 +51,9 @@ export const receiptDocSchema = z.object({
   imagePaths: nullableText,
   /** Photo names JSON (D93); missing in backups and documents from before photo sync. */
   photos: nullableText.optional(),
+  /** Google Wallet link (D94); missing in documents from before Wallet support. */
+  walletKey: nullableText.optional(),
+  walletDescriptor: nullableText.optional(),
   rawGeminiJson: nullableText,
   note: nullableText,
   category: nullableText,

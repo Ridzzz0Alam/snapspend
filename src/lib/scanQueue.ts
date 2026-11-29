@@ -26,6 +26,8 @@ export interface ScanJob {
   extracted?: ExtractedReceipt;
   error?: JobError;
   createdAt: number;
+  /** Scanned for this Google Wallet expense ("Attach receipt", D94): saving attaches to it. */
+  attachTo?: string;
 }
 
 export interface QueueState {
@@ -47,7 +49,7 @@ export function addJobs(
   state: QueueState,
   pageSets: readonly (readonly string[])[],
   source: ScanJob['source'],
-  { newId, now }: { newId: () => string; now: () => number },
+  { newId, now, attachTo }: { newId: () => string; now: () => number; attachTo?: string },
 ): QueueState {
   const added = pageSets
     .filter((uris) => uris.length > 0)
@@ -58,6 +60,7 @@ export function addJobs(
       pages: [],
       status: 'queued',
       createdAt: now(),
+      ...(attachTo ? { attachTo } : {}),
     }));
   return added.length ? { jobs: [...state.jobs, ...added] } : state;
 }

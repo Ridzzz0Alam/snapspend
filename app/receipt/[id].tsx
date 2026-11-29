@@ -27,6 +27,7 @@ import { File } from 'expo-file-system';
 import { db } from '@/db/client';
 import { useNormalizeOptions } from '@/hooks/useLists';
 import { deleteReceipt, getReceipt, updateReceipt, type StoredReceipt } from '@/db/repository';
+import { saveStoreAlias } from '@/db/lists';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import {
@@ -36,6 +37,7 @@ import {
   type ReceiptDraft,
 } from '@/lib/reviewDraft';
 import { receiptTotal, sanityCheck } from '@/lib/totals';
+import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 
 function fileExists(uri: string): boolean {
   try {
@@ -100,6 +102,23 @@ function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => 
   const payment = stored.cardLast4
     ? `${method ?? 'Card'} •••• ${stored.cardLast4}`
     : (method ?? '');
+  // A Wallet payment still waiting for its receipt (D78, D94).
+  const needsReceipt = !!stored.walletKey && stored.kind === 'manual';
+  const [attachError, setAttachError] = useState<string | null>(null);
+
+  async function attachScan() {
+    setAttachError(null);
+    try {
+      if (await scanReceipt(stored.id)) router.navigate('/scan');
+    } catch (e) {
+      setAttachError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function attachGallery() {
+    setAttachError(null);
+    if (await importReceiptsFromGallery(stored.id)) router.navigate('/scan');
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -117,7 +136,32 @@ function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => 
           <Text style={styles.viewTotal}>{formatFt(total)}</Text>
           {payment ? <Text style={{ color: c.muted }}>{payment}</Text> : null}
           {stored.category ? <Text style={{ color: c.muted }}>{stored.category}</Text> : null}
+          {stored.walletKey ? (
+            <Text style={{ color: c.muted }}>
+              Paid with Google Wallet
+              {stored.walletDescriptor ? ` · ${stored.walletDescriptor}` : ''}
+            </Text>
+          ) : null}
         </View>
+
+        {needsReceipt && (
+          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.warn }]}>
+            <Text>
+              This Google Wallet payment has no receipt yet. Scan it to add the items and photo; the
+              payment time is kept.
+            </Text>
+            {attachError ? <Text style={{ color: c.error }}>{attachError}</Text> : null}
+            <View style={[styles.attachRow, { backgroundColor: 'transparent' }]}>
+              <Button label="Attach receipt" onPress={attachScan} style={{ flex: 1 }} />
+              <Button
+                label="From gallery"
+                kind="secondary"
+                onPress={attachGallery}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        )}
 
         {check && !check.ok && (
           <Banner tone="warn">
@@ -253,6 +297,11 @@ function DetailForm({
         ...result.input,
         imagePaths: images.length ? images : null,
       });
+      // Renaming a Wallet expense's store teaches the card descriptor that name (D78, D94).
+      const newStore = result.input.store.trim();
+      if (ok && stored.walletDescriptor && newStore && newStore !== stored.store) {
+        saveStoreAlias(db, { raw: stored.walletDescriptor, canonical: newStore });
+      }
       const fresh = ok ? getReceipt(db, stored.id) : null;
       if (!fresh) {
         setMessage({
@@ -349,6 +398,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   container: { padding: 16, gap: 12, paddingBottom: 48 },
   pages: { gap: 8 },
+  attachRow: { flexDirection: 'row', gap: 10 },
   page: { width: 150, height: 200, borderRadius: 6, backgroundColor: '#888' },
   hint: { fontSize: 12 },
   save: { minHeight: 52, marginTop: 8 },

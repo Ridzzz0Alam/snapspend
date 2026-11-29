@@ -18,10 +18,13 @@ import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
-import { saveReceipt } from '@/hooks/saveReceipt';
+import { db } from '@/db/client';
+import { walletCandidatesFor, type WalletExpense } from '@/db/wallet';
+import { attachReceipt, saveReceipt, type SaveResult } from '@/hooks/saveReceipt';
 import { useNormalizeOptions } from '@/hooks/useLists';
 import { removeJob, retryJob, useScanJob } from '@/hooks/useScanQueue';
 import { isoFromDate } from '@/lib/dates';
+import { formatFt } from '@/lib/money';
 import { normalizeReceipt, type NormalizeOptions } from '@/lib/normalize';
 import {
   draftFromExtracted,
@@ -31,6 +34,7 @@ import {
   type ReceiptDraft,
 } from '@/lib/reviewDraft';
 import type { ScanJob } from '@/lib/scanQueue';
+import { daysApart, describeWalletMatch } from '@/lib/wallet';
 
 export default function ReviewScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
@@ -95,15 +99,77 @@ function ReviewForm({ job }: { job: ScanJob }) {
       return;
     }
     setErrors({});
-    const saved = saveReceipt(result.input, job.pages);
-    if (!saved.ok) {
-      setSaveError(saved.message);
+    const input = result.input;
+
+    const finish = (saved: SaveResult) => {
+      if (!saved.ok) {
+        setSaveError(saved.message);
+        return;
+      }
+      removeJob(job.id); // also deletes the temporary compressed copies
+      // Land on Home with the receipt highlighted (D89).
+      router.dismissAll();
+      router.navigate({ pathname: '/', params: { saved: saved.id, date: input.date } });
+    };
+    const separate = () => finish(saveReceipt(input, job.pages));
+    const attachTo = (walletId: string) => finish(attachReceipt(walletId, input, job.pages));
+
+    // "Attach receipt" on a Wallet expense: no question, that's what it was scanned for (D94).
+    if (job.attachTo) return attachTo(job.attachTo);
+
+    // A Google Wallet payment for this purchase may already be saved (D78): never merge without asking.
+    const { exact, near } = walletCandidatesFor(db, input);
+    const line = (w: WalletExpense) => describeWalletMatch(w, formatFt);
+    if (exact.length === 1) {
+      const w = exact[0]!;
+      Alert.alert(
+        'Attach to the Google Wallet payment?',
+        `${line(w)} was paid with Google Wallet. Attach this receipt to it so it isn't counted twice?`,
+        [
+          { text: 'Save as separate', onPress: separate },
+          { text: 'Attach', onPress: () => attachTo(w.id) },
+        ],
+        { cancelable: true },
+      );
       return;
     }
-    removeJob(job.id); // also deletes the temporary compressed copies
-    // Land on Home with the new receipt highlighted (D89).
-    router.dismissAll();
-    router.navigate({ pathname: '/', params: { saved: saved.id, date: result.input.date } });
+    if (exact.length > 1) {
+      // Android shows at most three buttons: the two closest payments and "separate".
+      const two = [...exact]
+        .sort((a, b) => daysApart(a.date, input.date) - daysApart(b.date, input.date))
+        .slice(0, 2);
+      Alert.alert(
+        'Which Google Wallet payment is this?',
+        `${exact.length} payments of ${formatFt(input.printedTotal)} are waiting for a receipt:\n${two
+          .map(line)
+          .join('\n')}`,
+        [
+          ...two.map((w) => ({
+            text: `${w.time ?? w.date.slice(5).split('-').reverse().join('/')}`,
+            onPress: () => attachTo(w.id),
+          })),
+          { text: 'Separate', onPress: separate },
+        ],
+        { cancelable: true },
+      );
+      return;
+    }
+    if (near.length) {
+      const w = near[0]!;
+      Alert.alert(
+        'Possible match',
+        `Google Wallet paid ${formatFt(w.total)} at ${w.store} that day; this receipt says ${formatFt(
+          input.printedTotal,
+        )}. Attach the receipt to that payment?`,
+        [
+          { text: 'Save as separate', onPress: separate },
+          { text: 'Attach', onPress: () => attachTo(w.id) },
+        ],
+        { cancelable: true },
+      );
+      return;
+    }
+    separate();
   }
 
   function confirm(title: string, message: string, action: string, run: () => void) {
@@ -130,6 +196,9 @@ function ReviewForm({ job }: { job: ScanJob }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
       <Stack.Screen options={{ title: receipt ? `Review · ${receipt.store}` : 'Review receipt' }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {job.attachTo && (
+          <Banner tone="ok">Saving attaches this receipt to its Google Wallet payment.</Banner>
+        )}
         {job.pages.length > 0 && (
           <ScrollView horizontal contentContainerStyle={styles.pages}>
             {job.pages.map((p, i) => (

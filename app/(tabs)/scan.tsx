@@ -2,25 +2,16 @@
  * Scan tab (SPEC §2.2): ML Kit document scanner (multi-page), gallery import (multi-select = batch),
  * and the queue of receipts being compressed / read by Gemini.
  */
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
-import DocumentScanner, {
-  ResponseType,
-  ScanDocumentResponseStatus,
-} from 'react-native-document-scanner-plugin';
 
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
-import { enqueueReceipts, removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
+import { removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
 import { formatFt } from '@/lib/money';
-import { describeNativeError } from '@/lib/nativeError';
 import type { ScanJob } from '@/lib/scanQueue';
-import { toFileUri } from '@/media/receiptImages';
-
-const MAX_PAGES = 10;
-const MAX_GALLERY = 20;
+import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 
 export default function ScanScreen() {
   const { jobs } = useScanQueue();
@@ -30,39 +21,15 @@ export default function ScanScreen() {
   async function scan() {
     setMessage(null);
     try {
-      const res = await DocumentScanner.scanDocument({
-        maxNumDocuments: MAX_PAGES,
-        croppedImageQuality: 100,
-        responseType: ResponseType.ImageFilePath,
-      });
-      if (res.status !== ScanDocumentResponseStatus.Success || !res.scannedImages?.length) return;
-      enqueueReceipts([res.scannedImages.map(toFileUri)], 'scanner');
+      await scanReceipt();
     } catch (e) {
-      // e.g. Google Play services missing or outdated (D12).
-      const detail = describeNativeError(e);
-      setMessage(
-        `The document scanner couldn't start. Use "Import from gallery" instead.${
-          detail ? `\n(${detail})` : ''
-        }`,
-      );
+      setMessage(e instanceof Error ? e.message : String(e));
     }
   }
 
   async function importFromGallery() {
     setMessage(null);
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_GALLERY,
-      quality: 1,
-      exif: false,
-    });
-    if (res.canceled || !res.assets.length) return;
-    // Batch mode: each selected photo is its own receipt.
-    enqueueReceipts(
-      res.assets.map((a) => [a.uri]),
-      'gallery',
-    );
+    await importReceiptsFromGallery();
   }
 
   return (
@@ -132,7 +99,11 @@ function JobRow({ job }: { job: ScanJob }) {
             </Text>
           ) : (
             <Text style={styles.jobTitle}>
-              {job.source === 'scanner' ? 'Scanned receipt' : 'Gallery photo'}
+              {job.attachTo
+                ? 'Receipt for a Google Wallet payment'
+                : job.source === 'scanner'
+                  ? 'Scanned receipt'
+                  : 'Gallery photo'}
               {pagesLabel}
             </Text>
           )}

@@ -25,6 +25,13 @@ export const receipts = sqliteTable(
      * `imagePaths` it survives photo retention, so the photos can still be fetched from the server.
      */
     photos: text('photos'),
+    /**
+     * Google Wallet payment this expense came from or was linked to (D78, D94): the notification
+     * key, so each payment is saved once. Null for everything else.
+     */
+    walletKey: text('wallet_key'),
+    /** The card descriptor Wallet showed ("TESCO 44081 O:NKISZOLG"). */
+    walletDescriptor: text('wallet_descriptor'),
     rawGeminiJson: text('raw_gemini_json'),
     note: text('note'),
     /** Optional receipt-level category for manual / total-only entries (D55); items carry their own. */
