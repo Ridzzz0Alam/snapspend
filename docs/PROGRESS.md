@@ -10,12 +10,19 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Fixed 2026-11-29:**
 - **Scanner failed in release builds** ("Exception in HostFunction: java.lang.NullPointerException"): R8 minification stripped ML Kit. Release builds are no longer minified (D85, `plugins/withNoMinify.js`). Confirmed on the OnePlus: the ML Kit camera opens.
 - **Restored receipts never reached the server:** a sync started by returning from the file picker overwrote the import's `push_mark` reset (D83). Fixed and tested; after re-importing on the OnePlus the server holds both receipts (Tesco 25/11, Aldi 27/11).
-- **Both phones run the latest release build** (Home day list, read-only receipts, Insights month view, D86, D87). After installing it on the S23 it pulled the receipts: both phones show Nov 2026 = 6,885 Ft, 4 receipts on 3 days.
+- **Gemini timeouts** ("Gemini took too long to answer" on the S23): receipts now use low thinking (16 s → 5 s on a real receipt, same result), a 90 s timeout and one automatic retry on timeout (D88). Scanning on the S23 works since.
+- **New features today:** Home day list in the notes format with month arrows, one day open at a time, stores and "% of month" per day (D86); receipts open read-only with one Edit button (D86); Insights "12 months | Month" switch with a daily chart and stat tiles (D87); after Save the app lands on Home, scrolls to the day, pops the card and makes the new line glow (D89).
+- **Both phones run the latest release build** (`b89decc`) and sync both ways: the S23 pulled the OnePlus receipts, and the S23's SPAR scan (24/11) arrived on the OnePlus. Two test expenses made while checking D89 were deleted again.
+
+**Open items for the owner:**
+- A Tesco receipt scanned on the S23 was saved with the wrong date **30/10/2020** (4 items, 2,186 Ft; Gemini misread the year-first Tesco date). It isn't on Home but is counted in Items. Delete it (Home ‹ back to Oct 2020, or ask Claude). If a date is misread again, add a hint for Tesco's `YY/MM/DD` dates to the prompt (SPEC §5) and/or a "date far from today" warning on Review.
+- The S23 scan was saved as SPAR 24/11/2026: the owner meant to scan a 26/11 receipt, so check that date.
 
 **Next steps:**
-1. Owner tests everything on the OnePlus first (scan a real receipt end to end on the release build).
-2. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later. Then tick the Phase 9 sync items.
-3. Last item after that: photo sync via Cloudflare R2 (D80).
+1. Owner keeps testing on the OnePlus (the S23 is a work phone; install there only after things are settled on the OnePlus).
+2. Optional, discussed but not started: keep the scan queue on disk so it survives the app being closed, plus "Reading receipt…" / "Ready to review" notifications (needs a native module and a rebuild).
+3. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later. Then tick the Phase 9 sync items.
+4. Last item after that: photo sync via Cloudflare R2 (D80).
 
 **Accounts / secrets (none in the repo):** Cloudflare Worker secrets `DATABASE_URL`, `ALLOWED_EMAILS`; wrangler is logged in on this PC. Google Cloud project `snapspend-516122` (OAuth consent in Testing, owner = test user; it is linked to the owner's billing account, costs nothing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties` (and with the owner); **debug builds are signed with it too** (D82).
 
@@ -25,7 +32,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
-- `npx tsc --noEmit`, `npx eslint app src __tests__` and `npx jest` (373 tests) all pass.
+- `npx tsc --noEmit`, `npx eslint app src __tests__` and `npx jest` (387 tests) all pass.
 - The working tree is clean and pushed.
 - The OnePlus 7 has the latest debug build installed; the native modules are in sync with `package.json`.
 
