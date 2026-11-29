@@ -44,17 +44,22 @@ function formatAdjustment(adj: Adjustment): string {
   return '';
 }
 
+/** The part between `=>` and `=`: items plus adjustments, or '' for manual / total-only entries. */
+export function formatReceiptBody(receipt: ReceiptData): string {
+  if (receipt.kind !== 'scanned') return '';
+  const items = receipt.items.map(formatItemToken).join(' + ');
+  const adjustments = receipt.adjustments.map(formatAdjustment).join('');
+  return `${items}${adjustments}`;
+}
+
 export function formatReceiptLine(receipt: ReceiptData): string {
   const total = `${formatAmount(receiptTotal(receipt))} Ft`;
   if (receipt.kind !== 'scanned') return `${receipt.store} => ${total}`;
-
-  const items = receipt.items.map(formatItemToken).join(' + ');
-  const adjustments = receipt.adjustments.map(formatAdjustment).join('');
-  return `${receipt.store} => ${items}${adjustments} = ${total}`;
+  return `${receipt.store} => ${formatReceiptBody(receipt)} = ${total}`;
 }
 
 /** Within a day: time ascending, untimed last, then createdAt (DECISIONS D15). */
-function compareInDay(a: ReceiptData, b: ReceiptData): number {
+export function compareInDay(a: ReceiptData, b: ReceiptData): number {
   const ta = a.time ?? null;
   const tb = b.time ?? null;
   if (ta !== tb) {

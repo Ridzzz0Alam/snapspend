@@ -13,7 +13,7 @@ Currency is HUF (Ft). Dates are displayed `DD/MM/YYYY`. The UI is in English.
 ## 2. Screens (bottom tabs)
 
 ### 2.1 Home
-- Current-month total, today's total, last 5 receipts.
+- Current-month total (step through months), today's total, then a day list: date and day total; tap a day to see its receipts as Daily Log lines and its TOTAL (DECISIONS D86).
 - Big **Scan receipt** button and a smaller **Add expense** button (manual).
 
 ### 2.2 Scan flow
@@ -53,7 +53,7 @@ Currency is HUF (Ft). Dates are displayed `DD/MM/YYYY`. The UI is in English.
 - Per-card totals (card last 4).
 
 ### 2.7 Receipt detail (`receipt/[id]`)
-- Receipt image (zoomable), all fields editable, delete receipt.
+- Opens read-only: receipt image (zoomable), fields, items, totals. One **Edit** button opens the editable form with Save, Cancel and Delete (DECISIONS D86).
 
 ### 2.8 Settings
 - Gemini API key (secure store, masked, "Test key" button).
