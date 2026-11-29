@@ -1,5 +1,5 @@
 import { formatReceiptLine } from '@/lib/format';
-import { groupDays, shiftMonth, weekdayShort } from '@/lib/homeDays';
+import { groupDays, shareOfMonth, shiftMonth, weekdayShort } from '@/lib/homeDays';
 import type { ReceiptData } from '@/lib/types';
 
 const tesco: ReceiptData = {
@@ -51,6 +51,7 @@ describe('groupDays', () => {
     expect(line.body).toBe('Chips 368Ft + Salted Peanuts 600Ft');
     expect(`${line.receipt.store} => ${line.body} = 968 Ft`).toBe(formatReceiptLine(tesco));
     expect(oct1.receipts[0]!.body).toBe('');
+    expect(oct1.stores).toEqual(['Kashmir Bazaar', 'TESCO']);
     expect(oct1.logText).toBe(
       '01/10/2026\nKashmir Bazaar => 6,270 Ft\nTESCO => Chips 368Ft + Salted Peanuts 600Ft = 968 Ft\nTOTAL - 7,238 Ft',
     );
@@ -71,5 +72,14 @@ describe('shiftMonth / weekdayShort', () => {
   it('names the weekday', () => {
     expect(weekdayShort('2026-11-29')).toBe('Sun');
     expect(weekdayShort('2026-10-01')).toBe('Thu');
+  });
+});
+
+describe('shareOfMonth', () => {
+  it('rounds to whole percent', () => {
+    expect(shareOfMonth(3046, 6885)).toBe('44% of month');
+    expect(shareOfMonth(6885, 6885)).toBe('100% of month');
+    expect(shareOfMonth(10, 100000)).toBe('<1% of month');
+    expect(shareOfMonth(0, 0)).toBe('');
   });
 });

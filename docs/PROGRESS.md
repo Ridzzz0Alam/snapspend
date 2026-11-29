@@ -10,11 +10,11 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Fixed 2026-11-29:**
 - **Scanner failed in release builds** ("Exception in HostFunction: java.lang.NullPointerException"): R8 minification stripped ML Kit. Release builds are no longer minified (D85, `plugins/withNoMinify.js`). Confirmed on the OnePlus: the ML Kit camera opens.
 - **Restored receipts never reached the server:** a sync started by returning from the file picker overwrote the import's `push_mark` reset (D83). Fixed and tested; after re-importing on the OnePlus the server holds both receipts (Tesco 25/11, Aldi 27/11).
-- The OnePlus runs the release build with both fixes (`0095ff7`). **The S23 still runs the old build** (`7e5d436`): its scanner is still broken until it gets the new APK.
+- **Both phones run the latest release build** (Home day list, read-only receipts, Insights month view, D86, D87). After installing it on the S23 it pulled the receipts: both phones show Nov 2026 = 6,885 Ft, 4 receipts on 3 days.
 
 **Next steps:**
-1. Connect the S23 (Wireless debugging), install `android/app/build/outputs/apk/release/app-release.apk`, open the app: the two receipts should arrive. Check the scanner opens there too.
-2. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later.
+1. Owner tests everything on the OnePlus first (scan a real receipt end to end on the release build).
+2. Finish the device test: add on S23 → appears on OnePlus; delete → disappears; flight-mode edit → arrives later. Then tick the Phase 9 sync items.
 3. Last item after that: photo sync via Cloudflare R2 (D80).
 
 **Accounts / secrets (none in the repo):** Cloudflare Worker secrets `DATABASE_URL`, `ALLOWED_EMAILS`; wrangler is logged in on this PC. Google Cloud project `snapspend-516122` (OAuth consent in Testing, owner = test user; it is linked to the owner's billing account, costs nothing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties` (and with the owner); **debug builds are signed with it too** (D82).

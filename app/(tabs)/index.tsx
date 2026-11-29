@@ -18,7 +18,7 @@ import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { useScanQueue } from '@/hooks/useScanQueue';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
-import { groupDays, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
+import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
 
@@ -33,7 +33,7 @@ export default function HomeScreen() {
   const [openDate, setOpenDate] = useState<string | null | undefined>(undefined);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const { days, monthTotal, todayTotal, count, biggest } = useMemo(() => {
+  const { days, monthTotal, todayTotal, count } = useMemo(() => {
     void version;
     const list = listByDateRange(db, `${month}-01`, `${month}-31`);
     const grouped = groupDays(list);
@@ -42,7 +42,6 @@ export default function HomeScreen() {
       monthTotal: sumTotals(list),
       todayTotal: sumTotals(list.filter((r) => r.date === today)),
       count: list.length,
-      biggest: Math.max(0, ...grouped.map((d) => d.total)),
     };
   }, [version, month, today]);
 
@@ -125,7 +124,6 @@ export default function HomeScreen() {
 
       {days.map((day, index) => {
         const open = isOpen(day.date, index);
-        const share = biggest > 0 ? day.total / biggest : 0;
         return (
           <View
             key={day.date}
@@ -145,22 +143,21 @@ export default function HomeScreen() {
                 <Text style={styles.badgeDay}>{day.date.slice(8)}</Text>
                 <Text style={[styles.badgeWeek, { color: c.muted }]}>{weekdayShort(day.date)}</Text>
               </View>
-              <View style={[styles.flex, { backgroundColor: 'transparent', gap: 6 }]}>
+              <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
                 <Text style={styles.dayDate}>
                   {formatLogDate(day.date)}
                   {day.date === today ? '  · Today' : ''}
                 </Text>
-                {/* How this day compares with the month's biggest day. */}
-                <View style={[styles.track, { backgroundColor: c.field }]}>
-                  <View
-                    style={[
-                      styles.fill,
-                      { width: `${Math.max(4, share * 100)}%`, backgroundColor: c.primary },
-                    ]}
-                  />
-                </View>
+                <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                  {day.stores.join(' · ')}
+                </Text>
               </View>
-              <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
+              <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
+                <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
+                <Text style={{ color: c.muted, fontSize: 12 }}>
+                  {shareOfMonth(day.total, monthTotal)}
+                </Text>
+              </View>
               <SymbolView
                 name={
                   {
@@ -282,8 +279,7 @@ const styles = StyleSheet.create({
   badgeDay: { fontSize: 18, fontWeight: '700' },
   badgeWeek: { fontSize: 11, textTransform: 'uppercase' },
   dayDate: { fontSize: 15, fontWeight: '600' },
-  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: 2 },
+  totalCol: { alignItems: 'flex-end', gap: 2 },
   dayTotal: { fontSize: 17, fontWeight: '700' },
   dayBody: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingBottom: 10 },
   line: { paddingVertical: 8, borderRadius: 6 },

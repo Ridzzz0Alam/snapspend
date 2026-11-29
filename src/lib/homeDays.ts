@@ -18,6 +18,8 @@ export interface HomeDay<R> {
   date: string;
   total: number;
   receipts: HomeReceiptLine<R>[];
+  /** Store names in the day's order, each once ("Rossmann", "Tesco"). */
+  stores: string[];
   /** The day's Daily Log block (date, lines, TOTAL), for copying. */
   logText: string;
 }
@@ -44,6 +46,7 @@ export function groupDays<R extends ReceiptData>(receipts: readonly R[]): HomeDa
         date,
         total: lines.reduce((sum, l) => sum + l.total, 0),
         receipts: lines,
+        stores: [...new Set(list.map((r) => r.store))],
         logText: formatDailyLog(list, { grandTotal: false }),
       };
     });
@@ -63,4 +66,11 @@ export function weekdayShort(iso: string): string {
   const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
   return names[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '';
+}
+
+/** Whole-percent share of the month ("44% of month"); '' when the month total is 0. */
+export function shareOfMonth(dayTotal: number, monthTotal: number): string {
+  if (monthTotal <= 0) return '';
+  const pct = Math.round((dayTotal / monthTotal) * 100);
+  return pct < 1 && dayTotal > 0 ? '<1% of month' : `${pct}% of month`;
 }
