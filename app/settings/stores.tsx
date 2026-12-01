@@ -4,7 +4,9 @@
  * the owner can also rename saved receipts that still use the printed name.
  */
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner, Field } from '@/components/form';
 import { Text, View } from '@/components/Themed';
@@ -71,7 +73,7 @@ export default function StoreNamesScreen() {
       text: `New receipts from "${saved.raw}" show as "${saved.canonical}".`,
     });
     if (n > 0) {
-      Alert.alert(
+      showAlert(
         'Rename saved receipts too?',
         `${receiptsText(n)} still say "${saved.raw}". Change them to "${saved.canonical}"?`,
         [
@@ -92,7 +94,7 @@ export default function StoreNamesScreen() {
   }
 
   function confirmDelete(alias: StoreAlias) {
-    Alert.alert(
+    showAlert(
       `Remove "${alias.raw}"?`,
       `New receipts from "${alias.raw}" will keep the printed name. Saved receipts don't change.`,
       [

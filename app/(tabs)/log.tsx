@@ -2,10 +2,11 @@
  * Daily Log (SPEC §2.4): pick a range, see the §6 text in a monospace selectable block,
  * Copy / Share it, optionally with GRAND TOTAL.
  */
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch } from 'react-native';
+
+import { openDatePicker } from '@/components/dialogs';
 
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
@@ -13,7 +14,7 @@ import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
-import { dateFromIso, isoFromDate } from '@/lib/dates';
+import { isoFromDate } from '@/lib/dates';
 import { formatDailyLog } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import {
@@ -67,14 +68,11 @@ export default function DailyLogScreen() {
   }, [copied]);
 
   function pickDate(which: 'from' | 'to') {
-    DateTimePickerAndroid.open({
-      value: dateFromIso(custom[which]),
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: (event, date) => {
-        if (event.type !== 'set' || !date) return;
-        setCustom((r) => ({ ...r, [which]: isoFromDate(date) }));
-      },
+    openDatePicker({
+      value: custom[which],
+      max: isoFromDate(new Date()),
+      title: which === 'from' ? 'From' : 'To',
+      onPick: (iso) => setCustom((r) => ({ ...r, [which]: iso })),
     });
   }
 

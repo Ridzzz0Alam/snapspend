@@ -4,7 +4,9 @@
  * also updates saved items; "Other" is the fallback and stays.
  */
 import { useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner, Field } from '@/components/form';
 import { Text, View } from '@/components/Themed';
@@ -74,7 +76,7 @@ export default function CategoriesScreen() {
     const detail = used?.receipts
       ? `${used.items} item${used.items === 1 ? '' : 's'} on ${receiptsText(used.receipts)} will move to "${FALLBACK_CATEGORY}".`
       : 'No saved receipts use it.';
-    Alert.alert(`Delete "${name}"?`, detail, [
+    showAlert(`Delete "${name}"?`, detail, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',

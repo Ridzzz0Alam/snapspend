@@ -4,7 +4,9 @@
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner } from '@/components/form';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
@@ -51,7 +53,7 @@ export default function SyncSettingsScreen() {
   }
 
   function onSignOut() {
-    Alert.alert(
+    showAlert(
       'Sign out this phone?',
       'It stops syncing. Everything already on this phone stays here; sign in again any time to catch up.',
       [
@@ -70,7 +72,7 @@ export default function SyncSettingsScreen() {
   }
 
   function onRevoke(d: SignedInDevice) {
-    Alert.alert(
+    showAlert(
       `Sign out ${d.device}?`,
       'That phone stops syncing until it signs in again. Its data stays on it.',
       [

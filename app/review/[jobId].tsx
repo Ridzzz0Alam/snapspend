@@ -7,12 +7,13 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
 } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
@@ -122,11 +123,11 @@ function ReviewForm({ job }: { job: ScanJob }) {
     const line = (w: WalletExpense) => describeWalletMatch(w, formatFt);
     if (exact.length === 1) {
       const w = exact[0]!;
-      Alert.alert(
+      showAlert(
         'Attach to the Google Wallet payment?',
         `${line(w)} was paid with Google Wallet. Attach this receipt to it so it isn't counted twice?`,
         [
-          { text: 'Save as separate', onPress: separate },
+          { text: 'Save as separate', style: 'secondary', onPress: separate },
           { text: 'Attach', onPress: () => attachTo(w.id) },
         ],
         { cancelable: true },
@@ -134,21 +135,19 @@ function ReviewForm({ job }: { job: ScanJob }) {
       return;
     }
     if (exact.length > 1) {
-      // Android shows at most three buttons: the two closest payments and "separate".
-      const two = [...exact]
+      // The closest payments first (D97: the in-app dialog has room for more than Android's three).
+      const closest = [...exact]
         .sort((a, b) => daysApart(a.date, input.date) - daysApart(b.date, input.date))
-        .slice(0, 2);
-      Alert.alert(
+        .slice(0, 4);
+      showAlert(
         'Which Google Wallet payment is this?',
-        `${exact.length} payments of ${formatFt(input.printedTotal)} are waiting for a receipt:\n${two
-          .map(line)
-          .join('\n')}`,
+        `${exact.length} payments of ${formatFt(input.printedTotal)} are waiting for a receipt. Attach this receipt to:`,
         [
-          ...two.map((w) => ({
-            text: `${w.time ?? w.date.slice(5).split('-').reverse().join('/')}`,
+          ...closest.map((w) => ({
+            text: `${w.date.slice(5).split('-').reverse().join('/')}${w.time ? ` ${w.time}` : ''} · ${w.store}`,
             onPress: () => attachTo(w.id),
           })),
-          { text: 'Separate', onPress: separate },
+          { text: 'Save as separate', style: 'secondary' as const, onPress: separate },
         ],
         { cancelable: true },
       );
@@ -156,13 +155,13 @@ function ReviewForm({ job }: { job: ScanJob }) {
     }
     if (near.length) {
       const w = near[0]!;
-      Alert.alert(
+      showAlert(
         'Possible match',
         `Google Wallet paid ${formatFt(w.total)} at ${w.store} that day; this receipt says ${formatFt(
           input.printedTotal,
         )}. Attach the receipt to that payment?`,
         [
-          { text: 'Save as separate', onPress: separate },
+          { text: 'Save as separate', style: 'secondary', onPress: separate },
           { text: 'Attach', onPress: () => attachTo(w.id) },
         ],
         { cancelable: true },
@@ -174,7 +173,7 @@ function ReviewForm({ job }: { job: ScanJob }) {
 
   function confirm(title: string, message: string, action: string, run: () => void) {
     if (!dirty) return run();
-    Alert.alert(title, message, [
+    showAlert(title, message, [
       { text: 'Cancel', style: 'cancel' },
       { text: action, style: 'destructive', onPress: run },
     ]);

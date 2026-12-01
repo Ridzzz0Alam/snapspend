@@ -1,6 +1,8 @@
 /** Settings → Receipt photos: delete photos older than Never / 6 months / 1 year (D46, D74). */
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner } from '@/components/form';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
@@ -55,7 +57,7 @@ export default function PhotoSettingsScreen() {
     if (!isStricter(option, to)) return commit(to);
     const preview = previewRetention(to);
     if (preview.receipts === 0) return commit(to);
-    Alert.alert(
+    showAlert(
       'Delete old photos?',
       `The photos of ${receiptsText(preview.receipts)} dated before ${formatLogDate(
         preview.cutoff!,

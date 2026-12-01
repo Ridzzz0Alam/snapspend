@@ -1,6 +1,8 @@
 /** Settings → Backup & export: Excel export, JSON backup, JSON import with merge (D71, D72). */
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner } from '@/components/form';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
@@ -24,7 +26,7 @@ export default function BackupSettingsScreen() {
   }
 
   function confirmImport() {
-    Alert.alert(
+    showAlert(
       'Import a backup?',
       'Receipts in the file are merged with the ones on this phone: new ones are added, and a receipt is replaced only if the file has a newer version. Nothing on this phone is deleted unless it was deleted in the backup.',
       [

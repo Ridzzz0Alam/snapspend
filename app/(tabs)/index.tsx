@@ -7,13 +7,13 @@
  * that month, opens and scrolls to the day, pops its card and makes the new line glow.
  * Tapping the month title opens a calendar to jump to any day (D90); "Back to this month" returns.
  */
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
+import { openDatePicker } from '@/components/dialogs';
 import { Glow, Pop } from '@/components/Highlight';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
@@ -22,7 +22,7 @@ import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { listNeedsReceipt } from '@/db/wallet';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { useScanQueue } from '@/hooks/useScanQueue';
-import { dateFromIso, isoFromDate } from '@/lib/dates';
+import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
@@ -106,19 +106,22 @@ export default function HomeScreen() {
   // Jump to any day (D90): open that month; if the day has expenses, open, scroll to and pop it.
   function pickDate() {
     const current = openDate && openDate.startsWith(month) ? openDate : null;
-    DateTimePickerAndroid.open({
-      value: dateFromIso(current ?? (month === thisMonth ? today : `${month}-01`)),
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: (event, picked) => {
-        if (event.type !== 'set' || !picked) return;
-        const iso = isoFromDate(picked);
-        const hasDay = listByDateRange(db, iso, iso).length > 0;
-        setMonth(iso.slice(0, 7));
-        setOpenDate(hasDay ? iso : null);
-        setFresh((f) => (hasDay ? { id: '', date: iso, at: (f?.at ?? 0) + 1 } : null));
-      },
+    openDatePicker({
+      value: current ?? (month === thisMonth ? today : `${month}-01`),
+      max: today,
+      title: 'Go to a day',
+      // A dot under each day that has expenses.
+      markedDays: (m) => new Set(listByDateRange(db, `${m}-01`, `${m}-31`).map((r) => r.date)),
+      onPick: openDay,
     });
+  }
+
+  // Open that month; if the day has expenses, open, scroll to and pop it.
+  function openDay(iso: string) {
+    const hasDay = listByDateRange(db, iso, iso).length > 0;
+    setMonth(iso.slice(0, 7));
+    setOpenDate(hasDay ? iso : null);
+    setFresh((f) => (hasDay ? { id: '', date: iso, at: (f?.at ?? 0) + 1 } : null));
   }
 
   function backToThisMonth() {

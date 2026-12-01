@@ -3,11 +3,12 @@
  * (date range, stores, categories), text search and a footer total of the rows shown.
  * Tap an item for its price history.
  */
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+
+import { openDatePicker } from '@/components/dialogs';
 
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
@@ -16,7 +17,7 @@ import { db } from '@/db/client';
 import { listItems, listStores, type ItemListRow, type ItemSortKey } from '@/db/repository';
 import { useCategories } from '@/hooks/useLists';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
-import { dateFromIso, isoFromDate } from '@/lib/dates';
+import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import { effectiveUnitPrice, sumLineTotals } from '@/lib/priceHistory';
@@ -270,14 +271,11 @@ function FilterSheet({
   }, [visible, version]);
 
   function pickDate(which: 'from' | 'to') {
-    DateTimePickerAndroid.open({
-      value: dateFromIso(filters.custom[which]),
-      mode: 'date',
-      maximumDate: new Date(),
-      onChange: (event, date) => {
-        if (event.type !== 'set' || !date) return;
-        setFilters((f) => ({ ...f, custom: { ...f.custom, [which]: isoFromDate(date) } }));
-      },
+    openDatePicker({
+      value: filters.custom[which],
+      max: isoFromDate(new Date()),
+      title: which === 'from' ? 'From' : 'To',
+      onPick: (iso) => setFilters((f) => ({ ...f, custom: { ...f.custom, [which]: iso } })),
     });
   }
 

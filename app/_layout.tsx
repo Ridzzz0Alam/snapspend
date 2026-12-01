@@ -19,6 +19,7 @@ import { applyRetention } from '@/media/photoRetention';
 import { startSync } from '@/sync/syncService';
 import { startWalletImport } from '@/wallet/walletService';
 
+import { DialogHost } from '@/components/dialogs';
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
@@ -129,6 +130,8 @@ function RootLayoutNav() {
           <Stack.Screen name="settings/sync" options={{ title: 'Sync' }} />
           <Stack.Screen name="settings/wallet" options={{ title: 'Google Wallet' }} />
         </Stack>
+        {/* In-app popups, calendar and time picker (D97). */}
+        <DialogHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

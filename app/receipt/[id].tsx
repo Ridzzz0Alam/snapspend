@@ -8,14 +8,9 @@
 import { randomUUID } from 'expo-crypto';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
+
+import { showAlert } from '@/components/dialogs';
 
 import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
@@ -322,14 +317,14 @@ function DetailForm({
 
   function cancel() {
     if (!dirty) return onCancel();
-    Alert.alert('Discard changes?', 'Your edits to this receipt will be lost.', [
+    showAlert('Discard changes?', 'Your edits to this receipt will be lost.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Discard', style: 'destructive', onPress: onCancel },
     ]);
   }
 
   function confirmDelete() {
-    Alert.alert(
+    showAlert(
       'Delete receipt?',
       `${stored.store}, ${formatLogDate(stored.date)}, ${formatFt(receiptTotal(stored))}. It will disappear from every list and total.`,
       [
