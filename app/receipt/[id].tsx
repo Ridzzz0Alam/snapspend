@@ -130,7 +130,8 @@ function ReceiptView({
     showAlert('Add the receipt', 'How would you like to add the receipt for this payment?', [
       { text: 'Scan receipt', onPress: reopen(attachScan) },
       { text: 'From gallery', onPress: reopen(attachGallery) },
-      { text: 'Match a saved expense', onPress: reopen(matchSaved) },
+      // Matching removes this payment, so the mark only clears if a match is really made.
+      { text: 'Match a saved expense', onPress: matchSaved },
       { text: 'Cancel', style: 'cancel' },
     ]);
   }
