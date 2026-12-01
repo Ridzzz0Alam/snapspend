@@ -1,7 +1,7 @@
 # Snap Spend
 
-A personal Android expense tracker. Scan a receipt, let Gemini read it, check it, save it.
-The app keeps every receipt, item and photo on the phone and makes a plain-text **Daily Log** you can copy or share.
+A personal Android expense tracker that uses receipts to record spending in detail. Scan a receipt, let an AI model read it, check it, save it.
+The app keeps every expense, item and receipt photo on the phone and makes a plain-text **Daily Log** you can copy or share.
 
 Android only, sideloaded as an APK (not on the Play Store). Built and tested on a OnePlus 7 (Android 12);
 the Samsung Galaxy S23 Ultra is the second target phone.
@@ -9,6 +9,22 @@ the Samsung Galaxy S23 Ultra is the second target phone.
 - What the app does, the data model, the Gemini prompt and the exact Daily Log format: [`docs/SPEC.md`](docs/SPEC.md)
 - Build checklist and how each phase was verified: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 - Why things are the way they are (numbered D1, D2, …): [`docs/DECISIONS.md`](docs/DECISIONS.md)
+
+## Install on a phone (no cable)
+
+Each release APK is attached to a GitHub Release: **https://github.com/Ridzzz0Alam/snapspend/releases/latest**
+
+1. On the phone, sign in to GitHub in the browser (or the GitHub app). The repo is private, so the download
+   only works for an account with access to it.
+2. Open the link above and tap the `snapspend-<date>.apk` file under **Assets**.
+3. Open the download. If Android asks, allow "Install unknown apps" for the browser or Files app (once).
+   It installs over the existing app and keeps all data, because every release is signed with the same key (D79).
+4. After the first install of a new build:
+   - Android 13+ (the S23): allow notifications when Snap Spend asks, for the daily total (D98).
+   - Settings → Google Wallet → turn on notification access (D94). On Samsung, if it says the setting is
+     restricted: App info → ⋮ → Allow restricted settings, then try again.
+
+No API keys are inside the APK (the `.env` Gemini key is development builds only, D52); keys are entered in the app's Settings.
 
 ## Stack
 
@@ -104,6 +120,21 @@ cd android && ./gradlew assembleRelease
 
 The APK is `android/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it to install
 (allow "Install unknown apps" for your file manager once), or run `adb install -r <apk>`.
+
+### Publish a release
+
+After building, attach the APK to a GitHub Release so the phones can download it (see "Install on a phone"):
+
+```sh
+cp android/app/build/outputs/apk/release/app-release.apk snapspend-2026-12-01.apk
+gh release create v2026.12.01 snapspend-2026-12-01.apk --target main \
+  --title "Snap Spend 2026-12-01" --notes "What changed"
+rm snapspend-2026-12-01.apk
+```
+
+Use the build date in the tag and file name. If the sync document gained fields (`src/lib/syncProtocol.ts`),
+deploy the Worker first (`cd server && npx wrangler deploy`), then publish. To fetch an APK on a PC:
+`gh release download --repo Ridzzz0Alam/snapspend --pattern '*.apk'`.
 
 ### Signing (DECISIONS D79)
 
