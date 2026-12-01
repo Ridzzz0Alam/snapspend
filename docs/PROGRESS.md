@@ -18,7 +18,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Open checks for the owner:**
 - The first real 23:30 notification (with sound) tonight; then tick "Daily total at 23:30" in the Backlog.
 - Install `v2026.12.01.4` on the S23 (GitHub, signed in) and give it notification + Wallet access.
-- SPAR receipt dated 24/11 should be 26/11 (not changed yet).
+- SPAR 24/11 date: checked 2026-12-01 and **left as 24/11**. The receipt photo says 2026.11.24 14:25 and the linked Wallet payment is 24/11 14:25 (card 3588, 1,957 Ft); nothing is saved on 26/11. Ask the owner whether they meant another SPAR expense (29/11 or 30/11) or a 26/11 purchase that was never saved, before changing anything.
 - Earlier items still open: OpenRouter / LLM API real-key check.
 
 **Phone state:** OnePlus 7 has the release build of `v2026.12.01.4` (new Home). S23 still has the old build `eb4ce71` until the owner installs `v2026.12.01.4` from GitHub.
