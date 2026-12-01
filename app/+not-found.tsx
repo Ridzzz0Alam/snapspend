@@ -10,7 +10,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: 'Not found' }} />
       <ErrorScreen
         title="This page doesn't exist"
-        message="The link may be out of date. Your receipts are not affected."
+        message="The link may be out of date. Your expenses are not affected."
         actions={<Button label="Go to Home" onPress={() => router.replace('/')} />}
       />
     </>

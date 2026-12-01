@@ -41,7 +41,7 @@ export async function exportExcel(): Promise<FileResult> {
     const file = writeCacheFile(exportFileName(isoFromDate(new Date()), 'xlsx'), bytes);
     await share(file, XLSX_MIME, 'Export Snap Spend to Excel');
     const itemCount = all.reduce((n, r) => n + r.items.length, 0);
-    return { ok: true, message: `Exported ${all.length} receipts and ${itemCount} items.` };
+    return { ok: true, message: `Exported ${all.length} expenses and ${itemCount} items.` };
   } catch (e) {
     return { ok: false, message: `Export failed. ${e instanceof Error ? e.message : ''}`.trim() };
   }
@@ -56,7 +56,7 @@ export async function exportBackup(): Promise<FileResult> {
       JSON.stringify(backup),
     );
     await share(file, 'application/json', 'Save Snap Spend backup');
-    return { ok: true, message: `Backup of ${backup.receipts.length} receipts ready.` };
+    return { ok: true, message: `Backup of ${backup.receipts.length} expenses ready.` };
   } catch (e) {
     return { ok: false, message: `Backup failed. ${e instanceof Error ? e.message : ''}`.trim() };
   }

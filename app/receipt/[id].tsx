@@ -375,7 +375,7 @@ function DetailForm({
 
   function cancel() {
     if (!dirty) return onCancel();
-    showAlert('Discard changes?', 'Your edits to this receipt will be lost.', [
+    showAlert('Discard changes?', 'Your edits to this expense will be lost.', [
       { text: 'Keep editing', style: 'cancel' },
       { text: 'Discard', style: 'destructive', onPress: onCancel },
     ]);
@@ -383,7 +383,7 @@ function DetailForm({
 
   function confirmDelete() {
     showAlert(
-      'Delete receipt?',
+      'Delete expense?',
       `${stored.store}, ${formatLogDate(stored.date)}, ${formatFt(receiptTotal(stored))}. It will disappear from every list and total.`,
       [
         { text: 'Cancel', style: 'cancel' },

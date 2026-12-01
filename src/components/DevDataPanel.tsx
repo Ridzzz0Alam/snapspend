@@ -23,7 +23,7 @@ export function DevDataPanel() {
     >
       <SettingsRow
         icon="receipt_long"
-        title={`${total} receipts stored`}
+        title={`${total} expenses stored`}
         subtitle="Live, not deleted"
       />
       <SettingsRow

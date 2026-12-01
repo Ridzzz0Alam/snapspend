@@ -95,7 +95,7 @@ export default function SyncSettingsScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <SettingsGroup
           title="Sync between phones"
-          footer="Sign in with the same Google account on both phones. Receipts, items, categories and store names then stay the same on both. Receipt photos stay on the phone that took them."
+          footer="Sign in with the same Google account on both phones. Expenses, items, receipt photos, categories and store names then stay the same on both."
         >
           <SettingsRow
             icon="login"

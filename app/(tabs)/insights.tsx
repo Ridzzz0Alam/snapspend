@@ -171,7 +171,7 @@ export default function InsightsScreen() {
             rows={cards.map((k) => ({
               label: k.card ? `•••• ${k.card}` : 'No card (cash / unknown)',
               total: k.total,
-              note: `${k.count} receipt${k.count === 1 ? '' : 's'}`,
+              note: `${k.count} expense${k.count === 1 ? '' : 's'}`,
             }))}
             c={c}
           />

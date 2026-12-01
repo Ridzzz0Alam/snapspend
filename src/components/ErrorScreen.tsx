@@ -53,7 +53,7 @@ export function AppErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <ErrorScreen
       title="Something went wrong"
-      message="This screen hit an error. Your saved receipts are not affected. Try again, or go back to Home."
+      message="This screen hit an error. Your saved expenses are not affected. Try again, or go back to Home."
       detail={error.message}
       actions={
         <>

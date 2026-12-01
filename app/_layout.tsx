@@ -126,7 +126,7 @@ function RootLayoutNav() {
           <Stack.Screen name="review/[jobId]" options={{ title: 'Review receipt' }} />
           <Stack.Screen name="expense/new" options={{ title: 'Add expense' }} />
           <Stack.Screen name="item/[key]" options={{ title: 'Price history' }} />
-          <Stack.Screen name="receipt/[id]" options={{ title: 'Receipt' }} />
+          <Stack.Screen name="receipt/[id]" options={{ title: 'Expense' }} />
           <Stack.Screen name="settings/categories" options={{ title: 'Categories' }} />
           <Stack.Screen name="settings/stores" options={{ title: 'Store names' }} />
           <Stack.Screen name="settings/llm" options={{ title: 'LLM API' }} />

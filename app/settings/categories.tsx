@@ -25,7 +25,7 @@ import { checkCategoryName, cleanName, FALLBACK_CATEGORY } from '@/lib/categorie
 
 type Message = { tone: 'ok' | 'error'; text: string } | null;
 
-const receiptsText = (n: number) => `${n} saved receipt${n === 1 ? '' : 's'}`;
+const receiptsText = (n: number) => `${n} saved expense${n === 1 ? '' : 's'}`;
 
 export default function CategoriesScreen() {
   const c = usePalette();
@@ -75,7 +75,7 @@ export default function CategoriesScreen() {
     const used = usage.get(name);
     const detail = used?.receipts
       ? `${used.items} item${used.items === 1 ? '' : 's'} on ${receiptsText(used.receipts)} will move to "${FALLBACK_CATEGORY}".`
-      : 'No saved receipts use it.';
+      : 'No saved expenses use it.';
     showAlert(`Delete "${name}"?`, detail, [
       { text: 'Cancel', style: 'cancel' },
       {

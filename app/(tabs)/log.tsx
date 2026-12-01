@@ -154,7 +154,7 @@ export default function DailyLogScreen() {
             {text}
           </Text>
         ) : (
-          <Text style={{ color: c.muted }}>No receipts in this range.</Text>
+          <Text style={{ color: c.muted }}>No expenses in this range.</Text>
         )}
       </View>
 

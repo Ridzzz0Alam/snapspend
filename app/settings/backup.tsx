@@ -28,7 +28,7 @@ export default function BackupSettingsScreen() {
   function confirmImport() {
     showAlert(
       'Import a backup?',
-      'Receipts in the file are merged with the ones on this phone: new ones are added, and a receipt is replaced only if the file has a newer version. Nothing on this phone is deleted unless it was deleted in the backup.',
+      'Expenses in the file are merged with the ones on this phone: new ones are added, and an expense is replaced only if the file has a newer version. Nothing on this phone is deleted unless it was deleted in the backup.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Choose file', onPress: () => run('import', importBackup) },

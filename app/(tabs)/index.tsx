@@ -209,7 +209,7 @@ export default function HomeScreen() {
         </View>
         <Text style={styles.big}>{formatFt(monthTotal)}</Text>
         <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
-          {count} receipt{count === 1 ? '' : 's'} on {days.length} day
+          {count} expense{count === 1 ? '' : 's'} on {days.length} day
           {days.length === 1 ? '' : 's'}
           {month === thisMonth ? ` · Today ${formatFt(todayTotal)}` : ''}
         </Text>

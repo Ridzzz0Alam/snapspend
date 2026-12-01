@@ -26,7 +26,7 @@ import { checkStoreAlias, type StoreAlias } from '@/lib/normalize';
 type Message = { tone: 'ok' | 'error'; text: string } | null;
 type Form = { raw: string; canonical: string; editing?: string };
 
-const receiptsText = (n: number) => `${n} saved receipt${n === 1 ? '' : 's'}`;
+const receiptsText = (n: number) => `${n} saved expense${n === 1 ? '' : 's'}`;
 
 export default function StoreNamesScreen() {
   const c = usePalette();
@@ -70,11 +70,11 @@ export default function StoreNamesScreen() {
     const n = countReceiptsWithStore(db, saved.raw);
     setMessage({
       tone: 'ok',
-      text: `New receipts from "${saved.raw}" show as "${saved.canonical}".`,
+      text: `New expenses from "${saved.raw}" show as "${saved.canonical}".`,
     });
     if (n > 0) {
       showAlert(
-        'Rename saved receipts too?',
+        'Rename saved expenses too?',
         `${receiptsText(n)} still say "${saved.raw}". Change them to "${saved.canonical}"?`,
         [
           { text: 'Leave them', style: 'cancel' },
@@ -96,7 +96,7 @@ export default function StoreNamesScreen() {
   function confirmDelete(alias: StoreAlias) {
     showAlert(
       `Remove "${alias.raw}"?`,
-      `New receipts from "${alias.raw}" will keep the printed name. Saved receipts don't change.`,
+      `New expenses from "${alias.raw}" will keep the printed name. Saved expenses don't change.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
