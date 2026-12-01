@@ -4,7 +4,7 @@
  * Google Wallet payments (D78, D94): parsing real and likely notification texts, store names from
  * card descriptors, matching, and the database side (save once, link, attach, needs receipt).
  */
-import { saveStoreAlias } from '@/db/lists';
+import { listStoreAliases, saveStoreAlias } from '@/db/lists';
 import {
   createReceiptWithItems,
   deleteReceipt,
@@ -13,12 +13,19 @@ import {
 } from '@/db/repository';
 import {
   attachReceiptToWallet,
+  findWalletDuplicates,
   importWalletPayment,
   importWalletQueue,
   lastCategoryForStore,
   listNeedsReceipt,
+  matchCandidates,
+  mergeWalletIntoReceipt,
+  setWalletNoReceipt,
   walletCandidatesFor,
 } from '@/db/wallet';
+import { receiptDocs } from '@/db/backup';
+import { receipts } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import type { AppDatabase } from '@/db/types';
 import { formatDailyLog } from '@/lib/format';
 import {
@@ -337,5 +344,134 @@ describe('Wallet payments in the database', () => {
   it('will not attach to something that is not a Wallet expense', () => {
     const id = createReceiptWithItems(db, scanned(), deps);
     expect(attachReceiptToWallet(db, id, scanned(), deps)).toBe(false);
+  });
+});
+
+describe('No receipt and duplicates (D100)', () => {
+  let db: AppDatabase;
+  let deps: ReturnType<typeof testDeps>;
+  beforeEach(async () => {
+    db = await createTestDb();
+    deps = testDeps();
+  });
+
+  /** The Kohinoor case: the payment was saved first, the receipt arrived later by sync. */
+  function paymentThenReceipt() {
+    const w = importWalletPayment(
+      db,
+      { ...TESCO, key: 'k550', title: 'Kohinoor Debrecen', text: 'HUF 550.00 with VISA ••8061' },
+      deps,
+    ) as { kind: string; id: string };
+    expect(w.kind).toBe('added');
+    const receiptId = createReceiptWithItems(
+      db,
+      scanned({
+        store: 'Kohinoor Bazár Kft.',
+        time: '11:19',
+        printedTotal: 550,
+        items: [
+          {
+            nameEn: 'Apna baba orange',
+            nameOriginal: null,
+            quantity: 1,
+            unit: 'pcs',
+            unitPrice: 550,
+            lineTotal: 550,
+            category: 'Drinks',
+          },
+        ],
+      }),
+      deps,
+    );
+    return { walletId: w.id, receiptId };
+  }
+
+  it('No receipt takes a payment off Needs receipt, syncs, and can be undone', () => {
+    const w = importWalletPayment(db, TESCO, deps) as { id: string };
+    const before = getReceipt(db, w.id)!.updatedAt;
+    expect(setWalletNoReceipt(db, w.id, true, deps)).toBe(true);
+    expect(listNeedsReceipt(db)).toEqual([]);
+    const r = getReceipt(db, w.id)!;
+    expect(r.walletNoReceipt).toBe(true);
+    expect(r.updatedAt).toBeGreaterThan(before);
+    expect(receiptDocs(db, eq(receipts.id, w.id))[0]).toMatchObject({ walletNoReceipt: true });
+    expect(setWalletNoReceipt(db, w.id, false, deps)).toBe(true);
+    expect(listNeedsReceipt(db)).toHaveLength(1);
+  });
+
+  it('No receipt only applies to Wallet expenses without a receipt', () => {
+    const id = createReceiptWithItems(db, scanned(), deps);
+    expect(setWalletNoReceipt(db, id, true, deps)).toBe(false);
+  });
+
+  it('finds a payment whose receipt was saved without being linked', () => {
+    const { walletId, receiptId } = paymentThenReceipt();
+    const dups = findWalletDuplicates(db);
+    expect(dups).toHaveLength(1);
+    expect(dups[0]!.wallet.id).toBe(walletId);
+    expect(dups[0]!.receipts.map((r) => r.id)).toEqual([receiptId]);
+    // "Keep both" pairs are skipped; marked No receipt ones aren't offered.
+    expect(findWalletDuplicates(db, new Set([`${walletId}|${receiptId}`]))).toEqual([]);
+    setWalletNoReceipt(db, walletId, true, deps);
+    expect(findWalletDuplicates(db)).toEqual([]);
+  });
+
+  it('ignores receipts with another amount or more than a day away', () => {
+    importWalletPayment(db, TESCO, deps); // 958 Ft on 28/11
+    createReceiptWithItems(db, scanned({ printedTotal: 959 }), deps);
+    createReceiptWithItems(db, scanned({ date: '2026-11-26' }), deps);
+    expect(findWalletDuplicates(db)).toEqual([]);
+  });
+
+  it('merging keeps the receipt, adds the Wallet link and time, deletes the copy once', () => {
+    const { walletId, receiptId } = paymentThenReceipt();
+    expect(mergeWalletIntoReceipt(db, walletId, receiptId, deps)).toBe(true);
+    const r = getReceipt(db, receiptId)!;
+    expect(r).toMatchObject({
+      kind: 'scanned',
+      store: 'Kohinoor Bazár Kft.',
+      time: '17:43',
+      walletKey: 'k550',
+      walletDescriptor: 'Kohinoor Debrecen',
+      printedTotal: 550,
+    });
+    expect(r.items).toHaveLength(1);
+    expect(getReceipt(db, walletId)).toBeNull();
+    expect(listNeedsReceipt(db)).toEqual([]);
+    expect(findWalletDuplicates(db)).toEqual([]);
+    // The card name now maps to the receipt's store, so the next payment there gets that name.
+    expect(listStoreAliases(db)).toContainEqual({
+      raw: 'Kohinoor Debrecen',
+      canonical: 'Kohinoor Bazár Kft.',
+    });
+    // The payment is not saved again from the queue.
+    expect(
+      importWalletPayment(
+        db,
+        { ...TESCO, key: 'k550', title: 'Kohinoor Debrecen', text: 'HUF 550.00 with VISA ••8061' },
+        deps,
+      ).kind,
+    ).toBe('duplicate');
+    // A second merge does nothing.
+    expect(mergeWalletIntoReceipt(db, walletId, receiptId, deps)).toBe(false);
+  });
+
+  it('will not merge into a receipt that already has a Wallet payment', () => {
+    const linkedId = createReceiptWithItems(db, scanned(), deps);
+    importWalletPayment(db, TESCO, deps); // links to it
+    const w = importWalletPayment(
+      db,
+      { ...TESCO, key: 'other', text: 'HUF 958.00 with VISA ••8061' },
+      deps,
+    ) as { kind: string; id: string };
+    expect(w.kind).toBe('added');
+    expect(mergeWalletIntoReceipt(db, w.id, linkedId, deps)).toBe(false);
+  });
+
+  it('match candidates: ±1 day, same amount first', () => {
+    const { walletId, receiptId } = paymentThenReceipt();
+    const other = createReceiptWithItems(db, scanned({ store: 'SPAR', printedTotal: 1985 }), deps);
+    createReceiptWithItems(db, scanned({ date: '2026-11-20' }), deps);
+    expect(matchCandidates(db, walletId).map((c) => c.id)).toEqual([receiptId, other]);
   });
 });

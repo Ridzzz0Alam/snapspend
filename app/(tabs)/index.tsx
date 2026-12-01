@@ -27,6 +27,7 @@ import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
+import { listWalletDuplicates, reviewWalletDuplicates } from '@/wallet/walletReview';
 
 export default function HomeScreen() {
   const c = usePalette();
@@ -165,6 +166,14 @@ export default function HomeScreen() {
     void version;
     return listNeedsReceipt(db).length;
   }, [version]);
+  // Wallet payments that look like a receipt already saved (D100). `reviewed` re-reads after a
+  // review, since "Keep both" answers aren't in the database.
+  const [reviewed, setReviewed] = useState(0);
+  const duplicates = useMemo(() => {
+    void version;
+    void reviewed;
+    return listWalletDuplicates().length;
+  }, [version, reviewed]);
 
   const waiting = jobs.filter((j) => j.status === 'ready').length;
   const busy = jobs.filter((j) => j.status !== 'ready' && j.status !== 'failed').length;
@@ -240,6 +249,20 @@ export default function HomeScreen() {
             {waiting > 0
               ? `${waiting} receipt${waiting === 1 ? '' : 's'} ready to review →`
               : `${busy} receipt${busy === 1 ? '' : 's'} being read…`}
+          </Text>
+        </Pressable>
+      )}
+
+      {duplicates > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
+          style={[styles.queue, { borderColor: c.warn, backgroundColor: c.warnBg }]}
+        >
+          <Text style={{ color: c.warn }}>
+            {duplicates === 1
+              ? '1 Google Wallet payment looks like a receipt you already saved, so it may be counted twice. Review →'
+              : `${duplicates} Google Wallet payments look like receipts you already saved, so they may be counted twice. Review →`}
           </Text>
         </Pressable>
       )}
@@ -351,7 +374,9 @@ export default function HomeScreen() {
                         <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
                         {receipt.walletKey ? (
                           <Text style={{ color: c.muted, fontSize: 12 }}>
-                            {receipt.kind === 'manual' ? '  · Wallet, no receipt' : '  · Wallet'}
+                            {receipt.kind === 'manual' && !receipt.walletNoReceipt
+                              ? '  · Wallet, no receipt'
+                              : '  · Wallet'}
                           </Text>
                         ) : null}
                       </Text>

@@ -23,6 +23,7 @@ import { db } from '@/db/client';
 import { useNormalizeOptions } from '@/hooks/useLists';
 import { deleteReceipt, getReceipt, updateReceipt, type StoredReceipt } from '@/db/repository';
 import { saveStoreAlias } from '@/db/lists';
+import { setWalletNoReceipt } from '@/db/wallet';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
 import {
@@ -33,6 +34,7 @@ import {
 } from '@/lib/reviewDraft';
 import { receiptTotal, sanityCheck } from '@/lib/totals';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
+import { matchWalletToReceipt } from '@/wallet/walletReview';
 
 function fileExists(uri: string): boolean {
   try {
@@ -70,7 +72,13 @@ export default function ReceiptDetailScreen() {
     );
   }
   if (!editing) {
-    return <ReceiptView stored={stored} onEdit={() => setEditing(true)} />;
+    return (
+      <ReceiptView
+        stored={stored}
+        onEdit={() => setEditing(true)}
+        onChanged={() => setStored(getReceipt(db, stored.id))}
+      />
+    );
   }
   return (
     <DetailForm
@@ -85,7 +93,16 @@ export default function ReceiptDetailScreen() {
   );
 }
 
-function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => void }) {
+function ReceiptView({
+  stored,
+  onEdit,
+  onChanged,
+}: {
+  stored: StoredReceipt;
+  onEdit: () => void;
+  /** Read the receipt again after a change made on this screen (No receipt). */
+  onChanged: () => void;
+}) {
   const c = usePalette();
   const images = useMemo(() => parseImagePaths(stored.imagePaths), [stored.imagePaths]);
   const [viewer, setViewer] = useState<number | null>(null);
@@ -97,8 +114,10 @@ function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => 
   const payment = stored.cardLast4
     ? `${method ?? 'Card'} •••• ${stored.cardLast4}`
     : (method ?? '');
-  // A Wallet payment still waiting for its receipt (D78, D94).
-  const needsReceipt = !!stored.walletKey && stored.kind === 'manual';
+  // A Wallet payment without a receipt (D78, D94): still waiting, or marked "No receipt" (D100).
+  const walletOnly = !!stored.walletKey && stored.kind === 'manual';
+  const needsReceipt = walletOnly && !stored.walletNoReceipt;
+  const markedNoReceipt = walletOnly && !!stored.walletNoReceipt;
   const [attachError, setAttachError] = useState<string | null>(null);
 
   async function attachScan() {
@@ -155,6 +174,45 @@ function ReceiptView({ stored, onEdit }: { stored: StoredReceipt; onEdit: () => 
                 style={{ flex: 1 }}
               />
             </View>
+            <Text style={{ color: c.muted }}>
+              Already saved its receipt? Match it so the purchase is counted once. No receipt at all
+              (a vending machine, a ticket)? Mark it so it stops asking.
+            </Text>
+            <View style={[styles.attachRow, { backgroundColor: 'transparent' }]}>
+              <Button
+                label="Match a saved receipt"
+                kind="secondary"
+                onPress={() =>
+                  matchWalletToReceipt(stored.id, (receiptId) =>
+                    router.replace({ pathname: '/receipt/[id]', params: { id: receiptId } }),
+                  )
+                }
+                style={{ flex: 1 }}
+              />
+              <Button
+                label="No receipt"
+                kind="secondary"
+                onPress={() => {
+                  setWalletNoReceipt(db, stored.id, true);
+                  onChanged();
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        )}
+
+        {markedNoReceipt && (
+          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Text>You marked this Google Wallet payment as having no receipt.</Text>
+            <Button
+              label="It has a receipt after all"
+              kind="secondary"
+              onPress={() => {
+                setWalletNoReceipt(db, stored.id, false);
+                onChanged();
+              }}
+            />
           </View>
         )}
 

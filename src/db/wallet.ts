@@ -2,7 +2,7 @@
  * Google Wallet payments in the database (D78, D94). Parsing and matching are pure
  * (`src/lib/wallet.ts`); this file saves payments, links them to receipts and attaches receipts.
  */
-import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 import { FALLBACK_CATEGORY } from '@/lib/categories';
 import {
@@ -10,15 +10,17 @@ import {
   nearMatches,
   parseWalletNotification,
   storeFromDescriptor,
+  daysApart,
   type MatchableExpense,
   type RawWalletNotification,
   type WalletPayment,
 } from '@/lib/wallet';
 
-import { listStoreAliases } from './lists';
+import { listStoreAliases, saveStoreAlias } from './lists';
 import {
   bumpedUpdatedAt,
   createReceiptWithItems,
+  deleteReceipt,
   getReceipt,
   listStores,
   notDeleted,
@@ -175,6 +177,14 @@ export interface WalletExpense extends MatchableExpense {
   walletDescriptor: string | null;
 }
 
+/** A Wallet expense with no receipt that the owner hasn't marked "No receipt" (D100). */
+const waitingForReceipt = and(
+  notDeleted,
+  isNotNull(receipts.walletKey),
+  eq(receipts.kind, 'manual'),
+  or(isNull(receipts.walletNoReceipt), eq(receipts.walletNoReceipt, false)),
+);
+
 /** Wallet expenses still waiting for their receipt (D78 "Needs receipt"), newest first. */
 export function listNeedsReceipt(db: AppDatabase): WalletExpense[] {
   return db
@@ -187,9 +197,125 @@ export function listNeedsReceipt(db: AppDatabase): WalletExpense[] {
       walletDescriptor: receipts.walletDescriptor,
     })
     .from(receipts)
-    .where(and(notDeleted, isNotNull(receipts.walletKey), eq(receipts.kind, 'manual')))
+    .where(waitingForReceipt)
     .orderBy(desc(receipts.date), desc(receipts.time))
     .all();
+}
+
+/**
+ * "No receipt" on a Wallet payment (D100): it stays an expense but leaves Needs receipt and the
+ * Home banner. `false` undoes it. Syncs like any edit. Returns false if it isn't a live Wallet
+ * expense without a receipt.
+ */
+export function setWalletNoReceipt(
+  db: AppDatabase,
+  id: string,
+  noReceipt: boolean,
+  { now = Date.now }: Pick<RepoDeps, 'now'> = {},
+): boolean {
+  const changed = db
+    .update(receipts)
+    .set({ walletNoReceipt: noReceipt, updatedAt: bumpedUpdatedAt(now()) })
+    .where(
+      and(
+        eq(receipts.id, id),
+        notDeleted,
+        isNotNull(receipts.walletKey),
+        eq(receipts.kind, 'manual'),
+      ),
+    )
+    .returning({ id: receipts.id })
+    .all();
+  return changed.length > 0;
+}
+
+/** A Wallet payment waiting for its receipt, and saved receipts that look like the same purchase. */
+export interface WalletDuplicate {
+  wallet: WalletExpense;
+  /** Unlinked receipts with the same amount within ±1 day, closest day first. */
+  receipts: MatchableExpense[];
+}
+
+/**
+ * Wallet payments that were saved as their own expense although a receipt for the same purchase
+ * is saved too (D100): e.g. the receipt was scanned on the other phone and arrived by sync, so the
+ * "Attach?" question never came. Same amount within ±1 day, the receipt not linked to any payment.
+ * `skip` holds `walletId|receiptId` pairs the owner answered "Keep both" for.
+ */
+export function findWalletDuplicates(
+  db: AppDatabase,
+  skip: ReadonlySet<string> = new Set(),
+): WalletDuplicate[] {
+  const out: WalletDuplicate[] = [];
+  for (const wallet of listNeedsReceipt(db)) {
+    if (wallet.total <= 0) continue;
+    const near = unlinkedReceipts(db, shiftDay(wallet.date, -1), shiftDay(wallet.date, 1)).filter(
+      (r) => r.id !== wallet.id && !skip.has(`${wallet.id}|${r.id}`),
+    );
+    const matches = exactMatches(wallet.total, wallet.date, near).sort(
+      (a, b) => daysApart(a.date, wallet.date) - daysApart(b.date, wallet.date),
+    );
+    if (matches.length) out.push({ wallet, receipts: matches });
+  }
+  return out;
+}
+
+/** Saved receipts a Wallet payment could be matched to by hand: ±1 day, same amount first. */
+export function matchCandidates(db: AppDatabase, walletId: string): MatchableExpense[] {
+  const wallet = getReceipt(db, walletId);
+  if (!wallet) return [];
+  return unlinkedReceipts(db, shiftDay(wallet.date, -1), shiftDay(wallet.date, 1))
+    .filter((r) => r.id !== walletId)
+    .sort(
+      (a, b) =>
+        Number(b.total === wallet.printedTotal) - Number(a.total === wallet.printedTotal) ||
+        daysApart(a.date, wallet.date) - daysApart(b.date, wallet.date) ||
+        (a.time ?? '').localeCompare(b.time ?? ''),
+    );
+}
+
+/**
+ * Merges a Wallet-only expense into a saved receipt for the same purchase (D100): the receipt keeps
+ * its store, items and photos, gains the Wallet link and the payment time (the card time is
+ * exact), and the Wallet-only expense is deleted (soft delete, so the delete syncs). The card
+ * descriptor is saved as a store name for the receipt's store unless one exists, so later payments
+ * there get the same name. Returns false if either is gone or the receipt is already linked.
+ */
+export function mergeWalletIntoReceipt(
+  db: AppDatabase,
+  walletId: string,
+  receiptId: string,
+  deps: Pick<RepoDeps, 'now'> = {},
+): boolean {
+  const wallet = getReceipt(db, walletId);
+  const receipt = getReceipt(db, receiptId);
+  if (!wallet?.walletKey || wallet.kind !== 'manual' || !receipt || receipt.walletKey) return false;
+  const ts = (deps.now ?? Date.now)();
+  const merged = db.transaction((tx) => {
+    const linked = tx
+      .update(receipts)
+      .set({
+        walletKey: wallet.walletKey,
+        walletDescriptor: wallet.walletDescriptor,
+        time: wallet.time ?? receipt.time,
+        updatedAt: bumpedUpdatedAt(ts),
+      })
+      .where(and(eq(receipts.id, receiptId), notDeleted, isNull(receipts.walletKey)))
+      .returning({ id: receipts.id })
+      .all();
+    if (!linked.length) return false;
+    return deleteReceipt(tx as unknown as AppDatabase, walletId, { now: () => ts });
+  });
+  if (!merged) return false;
+  const descriptor = wallet.walletDescriptor?.trim();
+  if (
+    descriptor &&
+    descriptor.toLowerCase() !== receipt.store.trim().toLowerCase() &&
+    !listStoreAliases(db).some((a) => a.raw.toLowerCase() === descriptor.toLowerCase())
+  ) {
+    saveStoreAlias(db, { raw: descriptor, canonical: receipt.store });
+  }
+  return true;
 }
 
 export interface WalletCandidates {

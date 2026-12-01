@@ -50,6 +50,13 @@
       "when": 1795973253361,
       "tag": "0006_wallet",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796136921081,
+      "tag": "0007_wallet_no_receipt",
+      "breakpoints": true
     }
   ]
 }

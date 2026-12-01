@@ -13,6 +13,7 @@ import { listNeedsReceipt } from '@/db/wallet';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
+import { listWalletDuplicates, reviewWalletDuplicates } from '@/wallet/walletReview';
 import { importWalletNow } from '@/wallet/walletService';
 
 import {
@@ -39,6 +40,13 @@ export default function WalletSettingsScreen() {
     void version;
     return listNeedsReceipt(db);
   }, [version]);
+  // Payments that look like a receipt already saved (D100); `reviewed` re-reads after a review.
+  const [reviewed, setReviewed] = useState(0);
+  const duplicates = useMemo(() => {
+    void version;
+    void reviewed;
+    return listWalletDuplicates().length;
+  }, [version, reviewed]);
 
   function checkNow() {
     const out = importWalletNow();
@@ -97,11 +105,26 @@ export default function WalletSettingsScreen() {
 
       {message && <Banner tone={message.tone}>{message.text}</Banner>}
 
+      {duplicates > 0 && (
+        <SettingsGroup
+          title="Counted twice?"
+          footer="A receipt for the same amount within a day was saved separately (for example on the other phone). Merge keeps the receipt and marks it paid with Google Wallet."
+        >
+          <SettingsRow
+            icon="content_copy"
+            title={`${duplicates} payment${duplicates === 1 ? '' : 's'} may be counted twice`}
+            subtitle="Tap to review"
+            subtitleTone="warn"
+            onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
+          />
+        </SettingsGroup>
+      )}
+
       <SettingsGroup
         title="Needs receipt"
         footer={
           needs.length
-            ? 'Open one and tap Attach receipt to scan its receipt into it.'
+            ? 'Open one to scan its receipt (Attach receipt), match a receipt you already saved, or mark it No receipt.'
             : 'Every Wallet payment has its receipt.'
         }
       >

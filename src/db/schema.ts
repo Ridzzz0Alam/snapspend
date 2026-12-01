@@ -32,6 +32,11 @@ export const receipts = sqliteTable(
     walletKey: text('wallet_key'),
     /** The card descriptor Wallet showed ("TESCO 44081 O:NKISZOLG"). */
     walletDescriptor: text('wallet_descriptor'),
+    /**
+     * True when the owner said this Wallet payment has no receipt (D100): it stays an expense but
+     * leaves "Needs receipt". Null / false for everything else.
+     */
+    walletNoReceipt: integer('wallet_no_receipt', { mode: 'boolean' }),
     rawGeminiJson: text('raw_gemini_json'),
     note: text('note'),
     /** Optional receipt-level category for manual / total-only entries (D55); items carry their own. */

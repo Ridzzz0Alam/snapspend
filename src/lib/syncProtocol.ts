@@ -54,6 +54,8 @@ export const receiptDocSchema = z.object({
   /** Google Wallet link (D94); missing in documents from before Wallet support. */
   walletKey: nullableText.optional(),
   walletDescriptor: nullableText.optional(),
+  /** "No receipt" for a Wallet payment (D100); missing in older documents. */
+  walletNoReceipt: z.boolean().nullable().optional(),
   rawGeminiJson: nullableText,
   note: nullableText,
   category: nullableText,

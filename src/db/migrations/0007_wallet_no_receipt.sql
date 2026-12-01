@@ -1,0 +1,1 @@
+ALTER TABLE `receipts` ADD `wallet_no_receipt` integer;
