@@ -1,0 +1,7 @@
+{
+  "name": "daily-total",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snap Spend: the day's total as a notification at a set time, even when the app is closed (DECISIONS D98)",
+  "main": "src/index.ts"
+}

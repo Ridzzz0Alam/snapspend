@@ -5,7 +5,7 @@
  */
 import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch } from 'react-native';
 
 import { Text, View } from './Themed';
 import { usePalette } from './ui';
@@ -71,6 +71,7 @@ export function SettingsRow({
   busy,
   disabled,
   selected,
+  switchValue,
   danger,
 }: {
   icon?: IconName;
@@ -84,18 +85,22 @@ export function SettingsRow({
   disabled?: boolean;
   /** Radio-style choice rows: shows ✓ instead of a chevron. */
   selected?: boolean;
+  /** On/off rows: shows a switch; tapping the row flips it (`onPress`). */
+  switchValue?: boolean;
   danger?: boolean;
 }) {
   const c = usePalette();
   const subColor = { muted: c.muted, warn: c.warn, ok: c.ok }[subtitleTone ?? 'muted'];
   const tint = danger ? c.error : c.primary;
   const radio = selected !== undefined;
+  const toggle = switchValue !== undefined;
   return (
     <Pressable
-      accessibilityRole={radio ? 'radio' : 'button'}
+      accessibilityRole={toggle ? 'switch' : radio ? 'radio' : 'button'}
       accessibilityState={{
         disabled: !!(disabled || busy),
         selected: radio ? selected : undefined,
+        checked: toggle ? switchValue : undefined,
       }}
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       disabled={!onPress || disabled || busy}
@@ -126,6 +131,15 @@ export function SettingsRow({
       </View>
       {busy ? (
         <ActivityIndicator />
+      ) : toggle ? (
+        <Switch
+          value={switchValue}
+          onValueChange={onPress}
+          disabled={disabled}
+          trackColor={{ true: c.primary, false: c.border }}
+          thumbColor="#fff"
+          importantForAccessibility="no"
+        />
       ) : radio ? (
         <Text style={[styles.check, { color: c.primary, opacity: selected ? 1 : 0 }]}>✓</Text>
       ) : chevron ? (

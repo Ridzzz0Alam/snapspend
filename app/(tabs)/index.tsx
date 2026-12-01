@@ -40,7 +40,7 @@ export default function HomeScreen() {
   const [copied, setCopied] = useState<string | null>(null);
   // The receipt that was just saved (D89); `at` re-triggers the animation for repeat saves.
   const [fresh, setFresh] = useState<{ id: string; date: string; at: number } | null>(null);
-  const params = useLocalSearchParams<{ saved?: string; date?: string }>();
+  const params = useLocalSearchParams<{ saved?: string; date?: string; day?: string }>();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { height: screenHeight } = useWindowDimensions();
   const dayY = useRef(new Map<string, number>());
@@ -55,6 +55,19 @@ export default function HomeScreen() {
     setOpenDate(savedDate);
     setFresh((f) => ({ id: saved, date: savedDate, at: (f?.at ?? 0) + 1 }));
   }
+  // The daily total notification opens Home with `?day=<iso>` (D98): open that day, like a calendar
+  // pick. The param is cleared below, so the same day can be opened again from a later tap.
+  const [handledDay, setHandledDay] = useState<string | null>(null);
+  const { day: linkedDay } = params;
+  if (linkedDay && linkedDay !== handledDay && /^\d{4}-\d{2}-\d{2}$/.test(linkedDay)) {
+    setHandledDay(linkedDay);
+    openDay(linkedDay);
+  } else if (!linkedDay && handledDay) {
+    setHandledDay(null);
+  }
+  useEffect(() => {
+    if (linkedDay) router.setParams({ day: undefined });
+  }, [linkedDay]);
   // The highlight (amber border, glow) ends after a few seconds.
   const freshAt = fresh?.at;
   useEffect(() => {

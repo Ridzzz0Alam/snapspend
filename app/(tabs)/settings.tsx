@@ -14,6 +14,7 @@ import { usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
 import { getReaderConfig } from '@/hooks/useLlmSettings';
+import { formatClock } from '@/lib/calendar';
 import { providerInfo } from '@/lib/llmProviders';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { useNow } from '@/hooks/useNow';
@@ -22,12 +23,14 @@ import { formatLastSynced } from '@/lib/syncApi';
 import { getRetention, photoStorageBytes } from '@/media/photoRetention';
 import { useSyncState } from '@/sync/syncService';
 
+import { dailyTotalAvailable, getDailyTotalSettings } from '../../modules/daily-total/src';
 import { hasNotificationAccess, walletListenerAvailable } from '../../modules/wallet-listener/src';
 
 type Summary = {
   gemini: { text: string; ok: boolean } | null;
   photos: string;
   wallet: { text: string; tone: 'ok' | 'warn' | 'muted' };
+  dailyTotal: string;
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -40,6 +43,7 @@ export default function SettingsScreen() {
     gemini: null,
     photos: '',
     wallet: { text: '', tone: 'muted' },
+    dailyTotal: '',
   });
   const sync = useSyncState();
   const now = useNow();
@@ -67,7 +71,13 @@ export default function SettingsScreen() {
           : needs
             ? { text: `On · ${plural(needs, 'payment')} need a receipt`, tone: 'warn' }
             : { text: 'On · every payment has its receipt', tone: 'ok' };
-      setSummary((s) => ({ ...s, photos, wallet }));
+      const daily = getDailyTotalSettings();
+      const dailyTotal = !dailyTotalAvailable
+        ? 'Not in this build'
+        : daily.enabled
+          ? `On, every day at ${formatClock(daily.hour, daily.minute)}`
+          : 'Off';
+      setSummary((s) => ({ ...s, photos, wallet, dailyTotal }));
       getReaderConfig()
         .then((cfg) => {
           if (cancelled) return;
@@ -133,6 +143,15 @@ export default function SettingsScreen() {
           subtitle={summary.wallet.text || ' '}
           subtitleTone={summary.wallet.tone}
           onPress={open('/settings/wallet')}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Notifications">
+        <SettingsRow
+          icon="notifications"
+          title="Daily total"
+          subtitle={summary.dailyTotal || ' '}
+          onPress={open('/settings/dailyTotal')}
         />
       </SettingsGroup>
 
