@@ -134,17 +134,40 @@ function ReceiptView({
     if (await importReceiptsFromGallery(stored.id)) router.navigate('/scan');
   }
 
+  function matchSaved() {
+    matchWalletToReceipt(stored.id, (receiptId) =>
+      router.replace({ pathname: '/receipt/[id]', params: { id: receiptId } }),
+    );
+  }
+
+  // "Receipt available" on a payment marked No receipt (D100): clear the mark, then add it.
+  function receiptAvailable() {
+    const reopen = (then: () => void) => () => {
+      if (markedNoReceipt) {
+        setWalletNoReceipt(db, stored.id, false);
+        onChanged();
+      }
+      then();
+    };
+    showAlert('Add the receipt', 'How would you like to add the receipt for this payment?', [
+      { text: 'Scan receipt', onPress: reopen(attachScan) },
+      { text: 'From gallery', onPress: reopen(attachGallery) },
+      { text: 'Match a saved expense', onPress: reopen(matchSaved) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: `${stored.store} · ${formatLogDate(stored.date)}` }} />
+      <Stack.Screen options={{ title: 'Expense' }} />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.border }]}>
           <Text style={styles.viewStore}>{stored.store}</Text>
           <Text style={{ color: c.muted }}>
             {formatLogDate(stored.date)}
-            {stored.time ? ` · ${stored.time}` : ''}
+            {stored.time ? ` at ${stored.time}` : ''}
             {stored.kind !== 'scanned'
-              ? ` · ${stored.kind === 'manual' ? 'manual entry' : 'total only'}`
+              ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
               : ''}
           </Text>
           <Text style={styles.viewTotal}>{formatFt(total)}</Text>
@@ -153,68 +176,10 @@ function ReceiptView({
           {stored.walletKey ? (
             <Text style={{ color: c.muted }}>
               Paid with Google Wallet
-              {stored.walletDescriptor ? ` · ${stored.walletDescriptor}` : ''}
+              {stored.walletDescriptor ? `\n${stored.walletDescriptor}` : ''}
             </Text>
           ) : null}
         </View>
-
-        {needsReceipt && (
-          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.warn }]}>
-            <Text>
-              This Google Wallet payment has no receipt yet. Scan it to add the items and photo; the
-              payment time is kept.
-            </Text>
-            {attachError ? <Text style={{ color: c.error }}>{attachError}</Text> : null}
-            <View style={[styles.attachRow, { backgroundColor: 'transparent' }]}>
-              <Button label="Attach receipt" onPress={attachScan} style={{ flex: 1 }} />
-              <Button
-                label="From gallery"
-                kind="secondary"
-                onPress={attachGallery}
-                style={{ flex: 1 }}
-              />
-            </View>
-            <Text style={{ color: c.muted }}>
-              Already saved its receipt? Match it so the purchase is counted once. No receipt at all
-              (a vending machine, a ticket)? Mark it so it stops asking.
-            </Text>
-            <View style={[styles.attachRow, { backgroundColor: 'transparent' }]}>
-              <Button
-                label="Match a saved receipt"
-                kind="secondary"
-                onPress={() =>
-                  matchWalletToReceipt(stored.id, (receiptId) =>
-                    router.replace({ pathname: '/receipt/[id]', params: { id: receiptId } }),
-                  )
-                }
-                style={{ flex: 1 }}
-              />
-              <Button
-                label="No receipt"
-                kind="secondary"
-                onPress={() => {
-                  setWalletNoReceipt(db, stored.id, true);
-                  onChanged();
-                }}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        )}
-
-        {markedNoReceipt && (
-          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
-            <Text>You marked this Google Wallet payment as having no receipt.</Text>
-            <Button
-              label="It has a receipt after all"
-              kind="secondary"
-              onPress={() => {
-                setWalletNoReceipt(db, stored.id, false);
-                onChanged();
-              }}
-            />
-          </View>
-        )}
 
         {check && !check.ok && (
           <Banner tone="warn">
@@ -239,7 +204,7 @@ function ReceiptView({
                   </Text>
                   <Text style={{ color: c.muted, fontSize: 13 }}>
                     {quantityText(it)}
-                    {it.nameOriginal ? ` · ${it.nameOriginal}` : ''}
+                    {it.nameOriginal ? `, ${it.nameOriginal}` : ''}
                   </Text>
                   <Text style={{ color: c.muted, fontSize: 12 }}>{it.category}</Text>
                 </View>
@@ -293,7 +258,30 @@ function ReceiptView({
           </>
         )}
 
-        <Button label="Edit receipt" kind="secondary" onPress={onEdit} style={styles.save} />
+        {attachError ? <Text style={{ color: c.error }}>{attachError}</Text> : null}
+        {walletOnly ? (
+          // A Google Wallet payment without items (D100, owner's layout 2026-12-01): three buttons;
+          // the filled one shows whether a receipt is expected.
+          <View style={[styles.walletButtons, { backgroundColor: 'transparent' }]}>
+            <Button
+              label="Receipt available"
+              kind={needsReceipt ? 'primary' : 'secondary'}
+              onPress={receiptAvailable}
+            />
+            <Button
+              label="Receipt not available"
+              kind={markedNoReceipt ? 'primary' : 'secondary'}
+              onPress={() => {
+                if (markedNoReceipt) return;
+                setWalletNoReceipt(db, stored.id, true);
+                onChanged();
+              }}
+            />
+            <Button label="Edit expense" kind="secondary" onPress={onEdit} />
+          </View>
+        ) : (
+          <Button label="Edit expense" kind="secondary" onPress={onEdit} style={styles.save} />
+        )}
       </ScrollView>
       <ImageViewer uris={images} index={viewer} onClose={() => setViewer(null)} />
     </View>
@@ -401,7 +389,7 @@ function DetailForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
-      <Stack.Screen options={{ title: `Edit · ${stored.store}` }} />
+      <Stack.Screen options={{ title: 'Edit expense' }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {images.length > 0 ? (
           <ScrollView horizontal contentContainerStyle={styles.pages}>
@@ -452,6 +440,7 @@ const styles = StyleSheet.create({
   container: { padding: 16, gap: 12, paddingBottom: 48 },
   pages: { gap: 8 },
   attachRow: { flexDirection: 'row', gap: 10 },
+  walletButtons: { gap: 10, marginTop: 8 },
   page: { width: 150, height: 200, borderRadius: 6, backgroundColor: '#888' },
   hint: { fontSize: 12 },
   save: { minHeight: 52, marginTop: 8 },

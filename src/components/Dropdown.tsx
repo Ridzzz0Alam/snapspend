@@ -132,9 +132,13 @@ export function Dropdown({
                         <Text style={[styles.subtitle, { color: c.muted }]}>{item.subtitle}</Text>
                       ) : null}
                     </View>
-                    <Text style={[styles.check, { color: c.primary, opacity: selected ? 1 : 0 }]}>
-                      ✓
-                    </Text>
+                    <View style={{ opacity: selected ? 1 : 0, backgroundColor: 'transparent' }}>
+                      <SymbolView
+                        name={{ android: 'check', ios: 'checkmark', web: 'check' } as never}
+                        tintColor={c.primary}
+                        size={22}
+                      />
+                    </View>
                   </Pressable>
                 );
               }}

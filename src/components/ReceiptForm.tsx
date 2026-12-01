@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'expo-crypto';
 import { memo, useMemo, useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { db } from '@/db/client';
@@ -95,14 +96,14 @@ export function ReceiptForm({
     <View style={[styles.form, { backgroundColor: 'transparent' }]}>
       {duplicates.length > 0 && (
         <Banner tone="warn">
-          {`Possible duplicate: a receipt from ${duplicates[0]!.store} on this date with the same total is already saved. You can still save.`}
+          {`This may be a duplicate. An expense from ${duplicates[0]!.store} on this date with the same total is already saved. You can still save.`}
         </Banner>
       )}
 
       {showItems && hasItems && (
         <Banner tone={totals.ok ? 'ok' : 'warn'}>
           {totals.ok
-            ? `✓ Items add up to the printed total (${formatFt(totals.printed)}).`
+            ? `Items add up to the printed total (${formatFt(totals.printed)}).`
             : `Items add up to ${formatFt(totals.computed)}, receipt says ${formatFt(
                 totals.printed,
               )} (difference ${formatFt(totals.diff)}). Check the rows below.`}
@@ -276,7 +277,7 @@ const ItemRow = memo(function ItemRow({
       {item.nameOriginal ? (
         <Text style={[styles.original, { color: c.muted }]} numberOfLines={2}>
           {item.nameOriginal}
-          {item.sizeLabel ? ` · ${item.sizeLabel}` : ''}
+          {item.sizeLabel ? `, ${item.sizeLabel}` : ''}
         </Text>
       ) : null}
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
@@ -366,7 +367,11 @@ function RemoveButton({ label, onPress }: { label: string; onPress: () => void }
       hitSlop={6}
       style={styles.remove}
     >
-      <Text style={{ color: c.error, fontSize: 20, fontWeight: '700' }}>✕</Text>
+      <SymbolView
+        name={{ android: 'close', ios: 'xmark', web: 'close' } as never}
+        tintColor={c.error}
+        size={22}
+      />
     </Pressable>
   );
 }

@@ -86,11 +86,11 @@ export default function DailyTotalSettingsScreen() {
       setMessage({
         tone: 'ok',
         text: r
-          ? `Sent: today's total is ${formatAmount(r.total)} Ft. Check the notification shade.`
+          ? `Sent. Today's total is ${formatAmount(r.total)} Ft. Check the notification shade.`
           : 'Sent.',
       });
     } catch (e) {
-      setMessage({ tone: 'error', text: `Could not send it: ${(e as Error).message}` });
+      setMessage({ tone: 'error', text: `Could not send it. ${(e as Error).message}` });
     }
   }
 

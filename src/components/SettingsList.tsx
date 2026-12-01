@@ -83,7 +83,7 @@ export function SettingsRow({
   chevron?: boolean;
   busy?: boolean;
   disabled?: boolean;
-  /** Radio-style choice rows: shows ✓ instead of a chevron. */
+  /** Radio-style choice rows: shows a check mark instead of a chevron. */
   selected?: boolean;
   /** On/off rows: shows a switch; tapping the row flips it (`onPress`). */
   switchValue?: boolean;
@@ -141,7 +141,13 @@ export function SettingsRow({
           importantForAccessibility="no"
         />
       ) : radio ? (
-        <Text style={[styles.check, { color: c.primary, opacity: selected ? 1 : 0 }]}>✓</Text>
+        <View style={{ opacity: selected ? 1 : 0, backgroundColor: 'transparent' }}>
+          <SymbolView
+            name={{ android: 'check', ios: 'checkmark', web: 'check' } as never}
+            tintColor={c.primary}
+            size={22}
+          />
+        </View>
       ) : chevron ? (
         <SymbolView
           name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}

@@ -117,10 +117,10 @@ function ProviderForm({
               title: m.id,
               subtitle: [
                 m.free ? 'free' : m.inputPerMillion != null ? `$${m.inputPerMillion}` : '',
-                m.structured ? 'JSON ✓' : 'JSON by prompt',
+                m.structured ? 'structured output' : 'JSON by prompt',
               ]
                 .filter(Boolean)
-                .join(' · '),
+                .join(', '),
             })),
           );
         })
@@ -293,7 +293,7 @@ function ProviderForm({
 
       <SettingsGroup
         title="Model"
-        footer={`It must read images. Default: ${info.defaultModel}. Prices are USD per million input tokens.`}
+        footer={`It must read images. The default is ${info.defaultModel}. Prices are USD per million input tokens.`}
       >
         <View style={styles.pad}>
           <Dropdown
@@ -365,7 +365,7 @@ function ProviderForm({
 function TestResult({ result }: { result: GeminiResult<{ model: string }> }) {
   const c = usePalette();
   if (result.ok) {
-    return <Banner tone="ok">{`✓ Works. Receipts will be read by ${result.value.model}.`}</Banner>;
+    return <Banner tone="ok">{`Works. Receipts will be read by ${result.value.model}.`}</Banner>;
   }
   return (
     <Banner tone="error">

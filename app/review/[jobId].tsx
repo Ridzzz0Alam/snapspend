@@ -144,7 +144,7 @@ function ReviewForm({ job }: { job: ScanJob }) {
         `${exact.length} payments of ${formatFt(input.printedTotal)} are waiting for a receipt. Attach this receipt to:`,
         [
           ...closest.map((w) => ({
-            text: `${w.date.slice(5).split('-').reverse().join('/')}${w.time ? ` ${w.time}` : ''} · ${w.store}`,
+            text: `${w.date.slice(5).split('-').reverse().join('/')}${w.time ? ` ${w.time}` : ''}, ${w.store}`,
             onPress: () => attachTo(w.id),
           })),
           { text: 'Save as separate', style: 'secondary' as const, onPress: separate },
@@ -193,7 +193,7 @@ function ReviewForm({ job }: { job: ScanJob }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
-      <Stack.Screen options={{ title: receipt ? `Review · ${receipt.store}` : 'Review receipt' }} />
+      <Stack.Screen options={{ title: 'Review receipt' }} />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {job.attachTo && (
           <Banner tone="ok">Saving attaches this receipt to its Google Wallet payment.</Banner>
@@ -224,7 +224,7 @@ function ReviewForm({ job }: { job: ScanJob }) {
         )}
 
         {receipt?.notes.length ? (
-          <Banner tone="warn">{`Gemini notes: ${receipt.notes.join('; ')}`}</Banner>
+          <Banner tone="warn">{`Notes from the AI. ${receipt.notes.join('. ')}`}</Banner>
         ) : null}
 
         <ReceiptForm draft={draft} setDraft={setDraft} errors={errors} />

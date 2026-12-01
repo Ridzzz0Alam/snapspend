@@ -117,7 +117,7 @@ export default function StoreNamesScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={[styles.hint, { color: c.muted }]}>
           When a receipt&apos;s store matches a printed name (ignoring capitals and spaces), it is
-          saved under the display name, e.g. INTERSPAR → SPAR (Interspar).
+          saved under the display name. For example INTERSPAR becomes SPAR (Interspar).
         </Text>
 
         <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
@@ -177,10 +177,10 @@ export default function StoreNamesScreen() {
               <View key={a.raw} style={[styles.row, { borderColor: c.border }]}>
                 <View style={[styles.flex, { backgroundColor: 'transparent' }]}>
                   <Text style={[styles.meta, { color: c.muted }]}>{a.raw}</Text>
-                  <Text style={styles.name}>→ {a.canonical}</Text>
+                  <Text style={styles.name}>Shows as {a.canonical}</Text>
                 </View>
                 <IconButton
-                  label="✎"
+                  label="edit"
                   accessibilityLabel={`Edit ${a.raw}`}
                   onPress={() => {
                     setMessage(null);
@@ -189,7 +189,7 @@ export default function StoreNamesScreen() {
                   }}
                 />
                 <IconButton
-                  label="✕"
+                  label="remove"
                   accessibilityLabel={`Remove ${a.raw}`}
                   danger
                   onPress={() => confirmDelete(a)}

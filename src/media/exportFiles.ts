@@ -75,7 +75,7 @@ export async function importBackup(): Promise<(FileResult & { merge?: MergeResul
     return {
       ok: true,
       merge,
-      message: `Imported: ${merge.added} added, ${merge.updated} updated, ${merge.unchanged} already up to date.`,
+      message: `Imported. ${merge.added} added, ${merge.updated} updated, ${merge.unchanged} already up to date.`,
     };
   } catch (e) {
     return { ok: false, message: `Import failed. ${e instanceof Error ? e.message : ''}`.trim() };

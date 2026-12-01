@@ -78,7 +78,7 @@ function JobRow({ job }: { job: ScanJob }) {
   const busy = job.status !== 'ready' && job.status !== 'failed';
   const receipt = job.extracted?.receipt;
   const canOpen = job.status === 'ready' || job.error?.kind === 'invalid_receipt';
-  const pagesLabel = job.originalUris.length > 1 ? ` · ${job.originalUris.length} pages` : '';
+  const pagesLabel = job.originalUris.length > 1 ? `, ${job.originalUris.length} pages` : '';
 
   const open = () => router.push({ pathname: '/review/[jobId]', params: { jobId: job.id } });
 
@@ -95,7 +95,7 @@ function JobRow({ job }: { job: ScanJob }) {
         <View style={[styles.jobText, { backgroundColor: 'transparent' }]}>
           {receipt ? (
             <Text style={styles.jobTitle} numberOfLines={1}>
-              {receipt.store} · {formatFt(receipt.printedTotal)}
+              {receipt.store}, {formatFt(receipt.printedTotal)}
             </Text>
           ) : (
             <Text style={styles.jobTitle}>

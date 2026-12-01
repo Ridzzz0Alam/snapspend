@@ -144,17 +144,17 @@ export default function CategoriesScreen() {
                   <Text style={styles.name}>{name}</Text>
                   <Text style={[styles.meta, { color: c.muted }]}>
                     {items} item{items === 1 ? '' : 's'}
-                    {isFallback ? ' · fallback, always kept' : ''}
+                    {isFallback ? ' (always kept)' : ''}
                   </Text>
                 </View>
                 <IconButton
-                  label="↑"
+                  label="up"
                   accessibilityLabel={`Move ${name} up`}
                   disabled={i === 0}
                   onPress={() => moveCategory(db, name, -1)}
                 />
                 <IconButton
-                  label="↓"
+                  label="down"
                   accessibilityLabel={`Move ${name} down`}
                   disabled={i === list.length - 1}
                   onPress={() => moveCategory(db, name, 1)}
@@ -162,7 +162,7 @@ export default function CategoriesScreen() {
                 {!isFallback && (
                   <>
                     <IconButton
-                      label="✎"
+                      label="edit"
                       accessibilityLabel={`Rename ${name}`}
                       onPress={() => {
                         setMessage(null);
@@ -170,7 +170,7 @@ export default function CategoriesScreen() {
                       }}
                     />
                     <IconButton
-                      label="✕"
+                      label="remove"
                       accessibilityLabel={`Delete ${name}`}
                       danger
                       onPress={() => confirmDelete(name)}

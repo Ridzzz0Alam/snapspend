@@ -1,4 +1,5 @@
 /** Small shared UI pieces: theme palette and a 44dp+ button (SPEC §7 accessibility). */
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from './Themed';
@@ -65,7 +66,15 @@ export function Button({
   );
 }
 
-/** A compact 44dp-tall symbol button (↑ ↓ ✎ ✕) for list rows; always give it a spoken label. */
+/** Material icons for the list-row buttons (D102: icons, not text symbols). */
+const ICONS = {
+  up: 'arrow_upward',
+  down: 'arrow_downward',
+  edit: 'edit',
+  remove: 'close',
+} as const;
+
+/** A compact 44dp-tall icon button (up, down, edit, remove) for list rows; give it a spoken label. */
 export function IconButton({
   label,
   accessibilityLabel,
@@ -73,7 +82,7 @@ export function IconButton({
   disabled,
   danger,
 }: {
-  label: string;
+  label: keyof typeof ICONS;
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -89,9 +98,11 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [styles.icon, (pressed || disabled) && styles.faint]}
     >
-      <Text style={{ fontSize: 18, fontWeight: '700', color: danger ? c.error : c.text }}>
-        {label}
-      </Text>
+      <SymbolView
+        name={{ android: ICONS[label], ios: ICONS[label], web: ICONS[label] } as never}
+        tintColor={danger ? c.error : c.text}
+        size={22}
+      />
     </Pressable>
   );
 }

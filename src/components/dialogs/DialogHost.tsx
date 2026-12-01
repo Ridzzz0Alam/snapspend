@@ -112,6 +112,8 @@ function AlertBody({
   const stacked = buttons.length > 2 || buttons.some((b) => b.text.length > 14);
   // Side by side the cancel button goes left; stacked, the main action goes on top.
   const quiet = (b: AlertButton) => b.style === 'cancel' || b.style === 'secondary';
+  // Several equal options (pick one): quiet buttons with blue text instead of a stack of blue ones.
+  const choices = buttons.filter((b) => !quiet(b) && b.style !== 'destructive').length > 1;
   const ordered = stacked
     ? [...buttons.filter((b) => !quiet(b)), ...buttons.filter(quiet)]
     : [...buttons.filter(quiet), ...buttons.filter((b) => !quiet(b))];
@@ -131,7 +133,9 @@ function AlertBody({
                 ? 'plain'
                 : b.style === 'destructive'
                   ? 'danger'
-                  : 'primary'
+                  : choices
+                    ? 'choice'
+                    : 'primary'
             }
             grow={stacked}
             c={c}
@@ -155,14 +159,14 @@ function DialogButton({
   c,
 }: {
   label: string;
-  tone: 'primary' | 'danger' | 'plain';
+  tone: 'primary' | 'danger' | 'plain' | 'choice';
   onPress: () => void;
   grow?: boolean;
   disabled?: boolean;
   c: Palette;
 }) {
   const bg = tone === 'primary' ? c.primary : tone === 'danger' ? c.error : c.field;
-  const fg = tone === 'plain' ? c.text : '#fff';
+  const fg = tone === 'plain' ? c.text : tone === 'choice' ? c.link : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
@@ -534,7 +538,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     backgroundColor: 'transparent',
   },
-  actionsStacked: { flexDirection: 'column-reverse', alignItems: 'stretch' },
+  actionsStacked: { flexDirection: 'column', alignItems: 'stretch' },
   button: {
     minHeight: 46,
     minWidth: 88,

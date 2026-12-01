@@ -3,6 +3,7 @@
  * in / reset. Swipe between pages with the arrows. Built on gesture-handler + reanimated.
  */
 import { useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Image, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -110,7 +111,7 @@ export function ImageViewer({
             onPress={onClose}
             style={styles.barButton}
           >
-            <Text style={styles.barText}>✕ Close</Text>
+            <Text style={styles.barText}>Close</Text>
           </Pressable>
           {uris.length > 1 && (
             <View style={styles.pager}>
@@ -121,7 +122,13 @@ export function ImageViewer({
                 onPress={() => setPage((p) => p - 1)}
                 style={[styles.barButton, page === 0 && styles.dim]}
               >
-                <Text style={styles.barText}>‹</Text>
+                <SymbolView
+                  name={
+                    { android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never
+                  }
+                  tintColor="#fff"
+                  size={28}
+                />
               </Pressable>
               <Text style={styles.barText}>
                 {page + 1} / {uris.length}
@@ -133,13 +140,23 @@ export function ImageViewer({
                 onPress={() => setPage((p) => p + 1)}
                 style={[styles.barButton, page === uris.length - 1 && styles.dim]}
               >
-                <Text style={styles.barText}>›</Text>
+                <SymbolView
+                  name={
+                    {
+                      android: 'chevron_right',
+                      ios: 'chevron.right',
+                      web: 'chevron_right',
+                    } as never
+                  }
+                  tintColor="#fff"
+                  size={28}
+                />
               </Pressable>
             </View>
           )}
         </View>
         {uri ? <ZoomableImage key={uri} uri={uri} label={`Receipt page ${page + 1}`} /> : null}
-        <Text style={styles.hint}>Pinch to zoom · double-tap to zoom in or reset</Text>
+        <Text style={styles.hint}>Pinch or double-tap to zoom</Text>
       </GestureHandlerRootView>
     </Modal>
   );

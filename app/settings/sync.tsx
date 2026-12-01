@@ -151,7 +151,7 @@ export default function SyncSettingsScreen() {
               key={d.id}
               icon="smartphone"
               title={d.current ? `${d.device} (this phone)` : d.device}
-              subtitle={`Signed in ${shortDate(d.createdAt)} · last sync ${shortDate(d.lastUsed)}`}
+              subtitle={`Signed in ${shortDate(d.createdAt)}, last sync ${shortDate(d.lastUsed)}`}
               chevron={false}
               onPress={d.current ? undefined : () => onRevoke(d)}
             />

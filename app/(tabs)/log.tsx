@@ -134,8 +134,9 @@ export default function DailyLogScreen() {
       )}
 
       <Text style={[styles.summary, { color: c.muted }]}>
-        {formatRange(range)} · {receiptCount} receipt{receiptCount === 1 ? '' : 's'} ·{' '}
-        {formatFt(total)}
+        {formatRange(range)}
+        {'\n'}
+        {receiptCount} expense{receiptCount === 1 ? '' : 's'}, {formatFt(total)}
       </Text>
 
       <View style={[styles.switchRow, { backgroundColor: 'transparent' }]}>
@@ -160,7 +161,7 @@ export default function DailyLogScreen() {
 
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Button
-          label={copied ? 'Copied ✓' : 'Copy'}
+          label={copied ? 'Copied' : 'Copy'}
           onPress={copy}
           disabled={!text}
           style={styles.flex}

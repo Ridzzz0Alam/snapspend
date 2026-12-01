@@ -5,6 +5,7 @@
  */
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
@@ -137,12 +138,16 @@ export default function InsightsScreen() {
           onPress={() => setSelected(months[index - 1]!)}
           style={[styles.arrow, { backgroundColor: c.field }, index <= 0 && styles.dim]}
         >
-          <Text style={styles.arrowText}>‹</Text>
+          <SymbolView
+            name={{ android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never}
+            tintColor={c.text}
+            size={26}
+          />
         </Pressable>
         <View style={{ alignItems: 'center', backgroundColor: 'transparent' }}>
           <Text style={styles.monthTitle}>{monthLabel(selected)}</Text>
           <Text style={{ color: c.muted }}>
-            {formatFt(monthTotal)} · {inMonth.length} receipt{inMonth.length === 1 ? '' : 's'}
+            {formatFt(monthTotal)}, {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
           </Text>
         </View>
         <Pressable
@@ -156,7 +161,11 @@ export default function InsightsScreen() {
             index >= months.length - 1 && styles.dim,
           ]}
         >
-          <Text style={styles.arrowText}>›</Text>
+          <SymbolView
+            name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
+            tintColor={c.text}
+            size={26}
+          />
         </Pressable>
       </View>
 
@@ -197,7 +206,7 @@ export default function InsightsScreen() {
               {t.name}
             </Text>
             <Text style={{ color: c.muted, fontSize: 13 }}>
-              {t.count}× · avg {formatFt(t.averagePrice)}
+              Bought {t.count} time{t.count === 1 ? '' : 's'}, average {formatFt(t.averagePrice)}
               {t.unit === 'kg' ? '/kg' : ''}
             </Text>
           </View>
@@ -237,7 +246,7 @@ function MonthChart({
       <View style={[styles.chartBox, { borderColor: c.border, backgroundColor: c.card }]}>
         <Text style={[styles.picked, { color: pickedDate ? c.text : c.muted }]}>
           {pickedDate
-            ? `${weekdayShort(pickedDate)} ${formatLogDate(pickedDate)} · ${formatFt(days[picked!] ?? 0)}`
+            ? `${weekdayShort(pickedDate)} ${formatLogDate(pickedDate)}, ${formatFt(days[picked!] ?? 0)}`
             : 'Tap a day to see its total'}
         </Text>
         <BarChart
@@ -374,7 +383,7 @@ function Section({
             <View style={[styles.barLabels, { backgroundColor: 'transparent' }]}>
               <Text style={styles.barLabel} numberOfLines={1}>
                 {r.label}
-                {r.note ? <Text style={{ color: c.muted }}> · {r.note}</Text> : null}
+                {r.note ? <Text style={{ color: c.muted }}>{`  ${r.note}`}</Text> : null}
               </Text>
               <Text style={[styles.barAmount, negative && { color: c.ok }]}>
                 {formatFt(r.total)}

@@ -55,7 +55,7 @@ const line = (e: MatchableExpense) => describeWalletMatch(e, formatFt);
 /** `30/11 11:19 · Kohinoor Bazár Kft.` for a button. */
 function shortLabel(e: MatchableExpense): string {
   const [, m, d] = e.date.split('-');
-  return `${d}/${m}${e.time ? ` ${e.time}` : ''} · ${e.store}`;
+  return `${d}/${m}${e.time ? ` ${e.time}` : ''}, ${e.store}`;
 }
 
 /**
@@ -85,14 +85,14 @@ export function reviewWalletDuplicates(onDone?: (merged: number) => void): void 
       const r = dup.receipts[0]!;
       showAlert(
         'Same purchase?',
-        `Google Wallet: ${line(dup.wallet)}\nReceipt: ${line(r)}\n\nMerge them so it's counted once? The receipt stays and is marked paid with Google Wallet.`,
+        `Google Wallet payment\n${line(dup.wallet)}\n\nSaved expense\n${line(r)}\n\nMerge them so it's counted once? The expense stays and is marked paid with Google Wallet.`,
         [keepBoth, { text: 'Merge', onPress: () => merge(r.id) }],
         { onDismiss: done },
       );
     } else {
       showAlert(
-        'Which receipt is this payment?',
-        `Google Wallet: ${line(dup.wallet)}\n\n${dup.receipts.length} saved receipts have the same amount. Merge the payment with:`,
+        'Which expense is this payment?',
+        `Google Wallet payment\n${line(dup.wallet)}\n\n${dup.receipts.length} saved expenses have the same amount. Merge the payment with one of them?`,
         [
           ...dup.receipts.slice(0, MAX_CHOICES).map((r) => ({
             text: shortLabel(r),
@@ -115,20 +115,20 @@ export function matchWalletToReceipt(walletId: string, onMerged: (receiptId: str
   const candidates = matchCandidates(db, walletId).slice(0, 4);
   if (!candidates.length) {
     showAlert(
-      'No receipt to match',
-      "There is no saved receipt within a day of this payment that isn't already linked to one. Scan the receipt with Attach receipt instead.",
+      'Nothing to match',
+      'No saved expense within a day of this payment is free to match. Scan its receipt with Attach receipt instead.',
     );
     return;
   }
   showAlert(
-    'Match a saved receipt',
-    'Pick the receipt for this payment. It stays and is marked paid with Google Wallet, and this payment is removed so the purchase is counted once.',
+    'Match a saved expense',
+    'Pick the expense this payment belongs to. It stays and is marked paid with Google Wallet, and this payment is removed so the purchase is counted once.',
     [
       ...candidates.map((r) => ({
-        text: `${shortLabel(r)} · ${formatFt(r.total)}`,
+        text: `${shortLabel(r)}, ${formatFt(r.total)}`,
         onPress: () => {
           if (mergeWalletIntoReceipt(db, walletId, r.id)) onMerged(r.id);
-          else showAlert('Could not match', 'The payment or the receipt has changed. Try again.');
+          else showAlert('Could not match', 'The payment or the expense has changed. Try again.');
         },
       })),
       { text: 'Cancel', style: 'cancel' as const },

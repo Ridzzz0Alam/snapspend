@@ -267,7 +267,7 @@ export function syncNow(): Promise<void> {
         const now = Date.now();
         Storage.setItemSync(LAST_SYNC_KEY, String(now));
         setState({ lastSyncedAt: now });
-        recordError(photoError ? `Photos: ${photoError}` : null);
+        recordError(photoError ? `Photo sync problem. ${photoError}` : null);
       } catch (e) {
         if (e instanceof SyncApiError && e.kind === 'signed_out') {
           await forgetSignIn();

@@ -68,7 +68,7 @@ export default function PriceHistoryScreen() {
       </View>
       <Text style={{ color: c.muted }}>
         Average {formatFt(history.average)}
-        {per} · bought {history.timesBought} time{history.timesBought === 1 ? '' : 's'} · spent{' '}
+        {per}, bought {history.timesBought} time{history.timesBought === 1 ? '' : 's'}, spent{' '}
         {formatFt(history.totalSpent)}
       </Text>
 
@@ -114,7 +114,7 @@ export default function PriceHistoryScreen() {
             <Text style={styles.purchaseStore}>{p.store}</Text>
             <Text style={{ color: c.muted, fontSize: 13 }}>
               {formatLogDate(p.date)}
-              {p.time ? ` ${p.time}` : ''} ·{' '}
+              {p.time ? ` ${p.time}` : ''},{' '}
               {history.unit === 'kg' ? `${p.quantity.toFixed(3)} kg` : `${p.quantity} pcs`}
             </Text>
           </View>

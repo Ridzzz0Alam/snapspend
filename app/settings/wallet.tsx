@@ -83,7 +83,7 @@ export default function WalletSettingsScreen() {
         <SettingsRow
           icon="notifications"
           title="Notification access"
-          subtitle={access ? 'On: payments are saved automatically' : 'Off: tap to switch it on'}
+          subtitle={access ? 'On, payments are saved automatically' : 'Off, tap to switch it on'}
           subtitleTone={access ? 'ok' : 'warn'}
           onPress={openNotificationAccessSettings}
         />
@@ -133,10 +133,8 @@ export default function WalletSettingsScreen() {
           <SettingsRow
             key={w.id}
             icon="contactless"
-            title={`${w.store} · ${formatFt(w.total)}`}
-            subtitle={`${formatLogDate(w.date)}${w.time ? ` ${w.time}` : ''}${
-              w.walletDescriptor ? ` · ${w.walletDescriptor}` : ''
-            }`}
+            title={`${w.store}, ${formatFt(w.total)}`}
+            subtitle={`${formatLogDate(w.date)}${w.time ? ` at ${w.time}` : ''}`}
             onPress={() => router.push({ pathname: '/receipt/[id]', params: { id: w.id } })}
           />
         ))}

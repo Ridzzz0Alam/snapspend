@@ -24,6 +24,13 @@ import { effectiveUnitPrice, sumLineTotals } from '@/lib/priceHistory';
 import { formatRange, normalizeRange, presetRange, type DateRange } from '@/lib/ranges';
 import { matchesSearch } from '@/lib/search';
 
+/** The sort direction in words (D102: no arrow symbols). */
+function sortDirection(key: ItemSortKey, dir: 'asc' | 'desc'): string {
+  if (key === 'date') return dir === 'asc' ? 'oldest first' : 'newest first';
+  if (key === 'amount') return dir === 'asc' ? 'lowest first' : 'highest first';
+  return dir === 'asc' ? 'A to Z' : 'Z to A';
+}
+
 const SORTS: readonly { key: ItemSortKey; label: string }[] = [
   { key: 'date', label: 'Date' },
   { key: 'amount', label: 'Amount' },
@@ -141,7 +148,7 @@ export default function ItemsScreen() {
           {SORTS.map((s) => (
             <Chip
               key={s.key}
-              label={s.key === sortBy ? `${s.label} ${dir === 'asc' ? '↑' : '↓'}` : s.label}
+              label={s.key === sortBy ? `${s.label}, ${sortDirection(s.key, dir)}` : s.label}
               selected={s.key === sortBy}
               onPress={() => chooseSort(s.key)}
               accessibilityLabel={`Sort by ${s.label}`}
@@ -211,8 +218,8 @@ const ItemRow = memo(function ItemRow({ row }: { row: ItemListRow }) {
         <Text style={styles.itemAmount}>{formatFt(row.lineTotal)}</Text>
       </View>
       <Text style={[styles.itemMeta, { color: c.muted }]} numberOfLines={1}>
-        {formatLogDate(row.date)} · {row.store} · {row.category}
-        {qty ? ` · ${qty}` : ''}
+        {formatLogDate(row.date)}, {row.store}, {row.category}
+        {qty ? `, ${qty}` : ''}
       </Text>
     </Pressable>
   );

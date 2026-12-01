@@ -52,7 +52,7 @@ export default function SettingsScreen() {
     : sync.running
       ? 'Syncing…'
       : sync.lastError
-        ? `Problem: ${sync.lastError}`
+        ? `Problem. ${sync.lastError}`
         : formatLastSynced(sync.lastSyncedAt, now);
 
   // Refresh the one-line summaries whenever Settings comes back into view.
@@ -62,15 +62,15 @@ export default function SettingsScreen() {
       const retention = getRetention();
       const photos = `${
         retention === 'never' ? 'Keep forever' : `Delete after ${RETENTION_LABELS[retention]}`
-      } · ${formatBytes(photoStorageBytes())}`;
+      }, ${formatBytes(photoStorageBytes())} used`;
       const needs = listNeedsReceipt(db).length;
       const wallet: Summary['wallet'] = !walletListenerAvailable
         ? { text: 'Not in this build', tone: 'muted' }
         : !hasNotificationAccess()
           ? { text: 'Off. Tap to switch on', tone: 'warn' }
           : needs
-            ? { text: `On · ${plural(needs, 'payment')} need a receipt`, tone: 'warn' }
-            : { text: 'On · every payment has its receipt', tone: 'ok' };
+            ? { text: `On, ${plural(needs, 'payment')} need a receipt`, tone: 'warn' }
+            : { text: 'On, every payment has its receipt', tone: 'ok' };
       const daily = getDailyTotalSettings();
       const dailyTotal = !dailyTotalAvailable
         ? 'Not in this build'
@@ -86,8 +86,8 @@ export default function SettingsScreen() {
             ...s,
             gemini:
               cfg.apiKey || cfg.provider === 'ollama'
-                ? { text: `${who} · ${cfg.model}`, ok: true }
-                : { text: `${who}: no API key. Needed to scan receipts`, ok: false },
+                ? { text: `${who}, ${cfg.model}`, ok: true }
+                : { text: `${who} has no API key yet. Needed to scan receipts`, ok: false },
           }));
         })
         .catch(() => undefined);

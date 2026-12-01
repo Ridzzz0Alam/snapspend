@@ -192,7 +192,7 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.monthTitleButton, pressed && { opacity: 0.6 }]}
           >
             <Text style={[styles.monthTitle, { color: c.muted }]}>
-              Expenses · {monthLabel(month)}
+              Expenses in {monthLabel(month)}
             </Text>
             <SymbolView
               name={{ android: 'calendar_month', ios: 'calendar', web: 'calendar_month' } as never}
@@ -211,8 +211,12 @@ export default function HomeScreen() {
         <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
           {count} expense{count === 1 ? '' : 's'} on {days.length} day
           {days.length === 1 ? '' : 's'}
-          {month === thisMonth ? ` · Today ${formatFt(todayTotal)}` : ''}
         </Text>
+        {month === thisMonth ? (
+          <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
+            Today {formatFt(todayTotal)}
+          </Text>
+        ) : null}
         {month !== thisMonth && (
           <Pressable
             accessibilityRole="button"
@@ -240,44 +244,37 @@ export default function HomeScreen() {
       </View>
 
       {(waiting > 0 || busy > 0) && (
-        <Pressable
-          accessibilityRole="button"
+        <BannerLink
+          tone="warn"
           onPress={() => router.navigate('/scan')}
-          style={[styles.queue, { borderColor: c.warn, backgroundColor: c.warnBg }]}
-        >
-          <Text style={{ color: c.warn }}>
-            {waiting > 0
-              ? `${waiting} receipt${waiting === 1 ? '' : 's'} ready to review →`
-              : `${busy} receipt${busy === 1 ? '' : 's'} being read…`}
-          </Text>
-        </Pressable>
+          text={
+            waiting > 0
+              ? `${waiting} receipt${waiting === 1 ? '' : 's'} ready to review`
+              : `${busy} receipt${busy === 1 ? '' : 's'} being read…`
+          }
+        />
       )}
 
       {duplicates > 0 && (
-        <Pressable
-          accessibilityRole="button"
+        <BannerLink
+          tone="warn"
           onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
-          style={[styles.queue, { borderColor: c.warn, backgroundColor: c.warnBg }]}
-        >
-          <Text style={{ color: c.warn }}>
-            {duplicates === 1
-              ? '1 Google Wallet payment looks like a receipt you already saved, so it may be counted twice. Review →'
-              : `${duplicates} Google Wallet payments look like receipts you already saved, so they may be counted twice. Review →`}
-          </Text>
-        </Pressable>
+          text={
+            duplicates === 1
+              ? '1 Google Wallet payment looks like an expense you already saved, so it may be counted twice. Tap to review.'
+              : `${duplicates} Google Wallet payments look like expenses you already saved, so they may be counted twice. Tap to review.`
+          }
+        />
       )}
 
       {needsReceipt > 0 && (
-        <Pressable
-          accessibilityRole="button"
+        <BannerLink
+          tone="link"
           onPress={() => router.push('/settings/wallet')}
-          style={[styles.queue, { borderColor: c.border, backgroundColor: c.card }]}
-        >
-          <Text style={{ color: c.link }}>
-            {needsReceipt} Google Wallet payment{needsReceipt === 1 ? '' : 's'}{' '}
-            {needsReceipt === 1 ? 'needs' : 'need'} a receipt →
-          </Text>
-        </Pressable>
+          text={`${needsReceipt} Google Wallet payment${needsReceipt === 1 ? '' : 's'} ${
+            needsReceipt === 1 ? 'needs' : 'need'
+          } a receipt`}
+        />
       )}
 
       {days.length === 0 && (
@@ -320,11 +317,11 @@ export default function HomeScreen() {
               </View>
               <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
                 <Text style={styles.dayDate}>
+                  {day.date === today ? 'Today, ' : ''}
                   {formatLogDate(day.date)}
-                  {day.date === today ? '  · Today' : ''}
                 </Text>
                 <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
-                  {day.stores.join(' · ')}
+                  {day.stores.join(', ')}
                 </Text>
               </View>
               <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
@@ -357,7 +354,7 @@ export default function HomeScreen() {
                   >
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open receipt`}
+                      accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
                       onPress={() =>
                         router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
                       }
@@ -375,8 +372,8 @@ export default function HomeScreen() {
                         {receipt.walletKey ? (
                           <Text style={{ color: c.muted, fontSize: 12 }}>
                             {receipt.kind === 'manual' && !receipt.walletNoReceipt
-                              ? '  · Wallet, no receipt'
-                              : '  · Wallet'}
+                              ? '   Wallet, no receipt yet'
+                              : '   Wallet'}
                           </Text>
                         ) : null}
                       </Text>
@@ -391,7 +388,7 @@ export default function HomeScreen() {
                     hitSlop={10}
                   >
                     <Text style={{ color: c.link }}>
-                      {copied === day.date ? 'Copied ✓' : 'Copy day'}
+                      {copied === day.date ? 'Copied' : 'Copy day'}
                     </Text>
                   </Pressable>
                 </View>
@@ -442,6 +439,42 @@ function ArrowButton({
   );
 }
 
+/** A tappable notice on Home: text on the left, a chevron on the right. */
+function BannerLink({
+  text,
+  tone,
+  onPress,
+}: {
+  text: string;
+  tone: 'warn' | 'link';
+  onPress: () => void;
+}) {
+  const c = usePalette();
+  const color = tone === 'warn' ? c.warn : c.link;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={text}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.queue,
+        styles.bannerRow,
+        tone === 'warn'
+          ? { borderColor: c.warn, backgroundColor: c.warnBg }
+          : { borderColor: c.border, backgroundColor: c.card },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Text style={{ color, flex: 1 }}>{text}</Text>
+      <SymbolView
+        name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
+        tintColor={color}
+        size={22}
+      />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12, paddingBottom: 40 },
   flex: { flex: 1 },
@@ -462,6 +495,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10 },
   scan: { minHeight: 56 },
   queue: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 44, justifyContent: 'center' },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   empty: { textAlign: 'center', marginTop: 24 },
   day: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   dayHead: {
