@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-01, evening)
 
-**Where we stopped:** Main balance (D105, D106: balance on top of Home, expenses below it) is **finished**: Neon constraint updated, Worker deployed, on the OnePlus (owner set the balance), and in GitHub Release `v2026.12.01.3` for the S23.
+**Where we stopped:** Main balance (D105, D106) is finished and on the OnePlus. Then the **UI refresh** started (D107): the new Home (colour band, balance, month pill, round buttons) is in GitHub Release `v2026.12.01.4` and on the OnePlus. Next time: carry that style to the other screens, one at a time, with the owner checking each on the phone (Backlog "UI refresh").
 
 **Done on 2026-12-01 (all pushed):**
 - In-app popups, calendar and time picker (D97); daily total notification at 23:30 with a ka-ching sound, stepped alarm for OxygenOS (D98); Home scrolls to the picked day.
@@ -17,11 +17,11 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Open checks for the owner:**
 - The first real 23:30 notification (with sound) tonight; then tick "Daily total at 23:30" in the Backlog.
-- Install `v2026.12.01.3` on the S23 (GitHub, signed in) and give it notification + Wallet access.
+- Install `v2026.12.01.4` on the S23 (GitHub, signed in) and give it notification + Wallet access.
 - SPAR receipt dated 24/11 should be 26/11 (not changed yet).
 - Earlier items still open: OpenRouter / LLM API real-key check.
 
-**Phone state:** OnePlus 7 has the release build with Main balance on top (D106). S23 still has the old build `eb4ce71` until the owner installs `v2026.12.01.3`.
+**Phone state:** OnePlus 7 has the release build of `v2026.12.01.4` (new Home). S23 still has the old build `eb4ce71` until the owner installs `v2026.12.01.4` from GitHub.
 
 **Next ideas** (Backlog, "Owner's ideas for later"): second account in EUR with a toggle on Home (owner asked, then chose one balance for now), expenses that aren't shop purchases, "payment without a receipt" notification with the Wallet listener writing straight to the database, CI/CD, Docker.
 
@@ -226,6 +226,7 @@ Work on these one at a time, in any order the owner picks. Each needs a short de
 - [x] **Main balance.** Built 2026-12-01 (D105, D106): balance on top of Home, Set balance / Add money, synced and in backups; Neon constraint updated and Worker deployed the same day. Enter the current account balance; every expense lowers it, so the app shows what is left alongside what was spent. To decide: one balance or several (card / cash), adding income or top-ups (salary, transfers), correcting it to match the bank, whether Wallet payments and manual expenses both count, and where it shows (Home card, Insights). Data model change: money stays integer forints; must sync between the phones (syncProtocol) and be in backups.
   - Built 2026-12-01 (D105): one balance in Ft, Set balance / Add money, Home card, 23:30 notification line, synced and backed up. Not installed yet: see the handoff steps. A second EUR account with a Home toggle is for later.
 - [ ] **UI refresh.** Make the app look more modern and appealing: colours and theme, Home cards, charts, spacing, icons, animations, empty states. Start from screenshots of every screen and agree a direction with the owner first (keep SPEC §7 accessibility, no em dashes in app text).
+  - Started 2026-12-01 (D107): the owner chose a banking-app style (screenshot `SS01.jpeg`, kept out of git). **Home done:** colour band with the balance, month pill, four round buttons (`src/components/HomeHero.tsx`), in release `v2026.12.01.4`. **Next:** carry the style to Daily Log, Items, Insights, Settings, the expense and balance screens, and the tab bar; show the owner each one on the OnePlus first.
 - [x] **Latest APK on GitHub.** Publish each release APK on GitHub (a GitHub Release per version, with the APK attached), so the owner can download and install it on any phone without a cable or adb. To decide: build it locally and upload with `gh release create`, or build it in GitHub Actions (then the release keystore and its passwords become repository secrets). Note: the repo's visibility decides who can download it; the APK contains no API keys (keys are entered in Settings; the `.env` key is dev-builds only, D52), but check again before publishing.
   - Done 2026-12-01: built here (`cd android && ./gradlew :app:assembleRelease`) and published with `gh release create v<date> <apk> --target main`; first release `v2026.12.01` (https://github.com/Ridzzz0Alam/snapspend/releases). The owner made the repo private the same day, so downloading needs a signed-in GitHub account with access (README "Install on a phone"); the APK holds no keys (checked: the `.env` Gemini key is not in the release bundle, D52). Building in GitHub Actions instead stays with the CI/CD idea.
 - [ ] **Docker.** A Docker image with the full Android build setup (JDK 17, Android SDK, Node) so the APK can be built the same way on any machine or in CI, without the manual setup in the handoff (D51). The phone app itself can't run in Docker; the sync Worker already runs on Cloudflare. To decide: whether the Worker also gets a local Docker setup for testing.

@@ -6,6 +6,7 @@
  * After saving a receipt the app lands here with `?saved=<id>&date=<iso>` (D89): Home jumps to
  * that month, opens and scrolls to the day, pops its card and makes the new line glow.
  * Tapping the month title opens a calendar to jump to any day (D90); "Back to this month" returns.
+ * The top is a colour band (D107, `HomeHero`): main balance, the month's expenses, round buttons.
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -15,10 +16,10 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-na
 
 import { openDatePicker } from '@/components/dialogs';
 import { Glow, Pop } from '@/components/Highlight';
+import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
-import { useBalance } from '@/hooks/useBalance';
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { listNeedsReceipt } from '@/db/wallet';
@@ -26,7 +27,7 @@ import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
-import { monthLabel, sumTotals } from '@/lib/insights';
+import { sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 import { listWalletDuplicates, reviewWalletDuplicates } from '@/wallet/walletReview';
@@ -197,292 +198,172 @@ export default function HomeScreen() {
 
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
-      <View style={[styles.monthCard, { backgroundColor: c.card, borderColor: c.border }]}>
-        <BalanceHeader />
-        <View style={[styles.divider, { backgroundColor: c.border }]} />
-        <View style={[styles.monthRow, { backgroundColor: 'transparent' }]}>
-          <ArrowButton direction="left" label="Previous month" onPress={() => changeMonth(-1)} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Expenses, ${monthLabel(month)}. Choose a date`}
-            onPress={pickDate}
-            hitSlop={8}
-            style={({ pressed }) => [styles.monthTitleButton, pressed && { opacity: 0.6 }]}
-          >
-            <Text style={[styles.monthTitle, { color: c.muted }]}>
-              Expenses in {monthLabel(month)}
-            </Text>
-            <SymbolView
-              name={{ android: 'calendar_month', ios: 'calendar', web: 'calendar_month' } as never}
-              tintColor={c.muted}
-              size={18}
-            />
-          </Pressable>
-          <ArrowButton
-            direction="right"
-            label="Next month"
-            onPress={() => changeMonth(1)}
-            disabled={atCurrent}
-          />
-        </View>
-        <Text style={styles.monthTotal}>{formatFt(monthTotal)}</Text>
-        <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
-          {count} expense{count === 1 ? '' : 's'} on {days.length} day
-          {days.length === 1 ? '' : 's'}
-        </Text>
-        {month === thisMonth ? (
-          <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
-            Today {formatFt(todayTotal)}
-          </Text>
-        ) : null}
-        {month !== thisMonth && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={backToThisMonth}
-            hitSlop={10}
-            style={styles.backLink}
-          >
-            <Text style={{ color: c.link, fontSize: 14 }}>Back to this month</Text>
-          </Pressable>
-        )}
-      </View>
+      <HomeHero
+        month={month}
+        isThisMonth={month === thisMonth}
+        atCurrent={atCurrent}
+        monthTotal={monthTotal}
+        todayTotal={todayTotal}
+        count={count}
+        dayCount={days.length}
+        onPrev={() => changeMonth(-1)}
+        onNext={() => changeMonth(1)}
+        onPickDate={pickDate}
+        onBackToThisMonth={backToThisMonth}
+        onScan={scan}
+        onGallery={fromGallery}
+      />
+      <View style={[styles.body, { backgroundColor: 'transparent' }]}>
+        {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
 
-      {/* Adding expenses lives on Home (D104, the Scan tab was removed). */}
-      <Button label="Scan receipt" onPress={scan} style={styles.scan} />
-      <View style={[styles.actions, { backgroundColor: 'transparent' }]}>
-        <Button
-          label="From gallery"
-          kind="secondary"
-          onPress={fromGallery}
-          style={[styles.flex, styles.scan]}
-        />
-        <Button
-          label="Add expense"
-          kind="secondary"
-          onPress={() => router.push('/expense/new')}
-          style={[styles.flex, styles.scan]}
-        />
-      </View>
-      {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
+        <ScanQueueList />
 
-      <ScanQueueList />
-
-      {duplicates > 0 && (
-        <BannerLink
-          tone="warn"
-          onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
-          text={
-            duplicates === 1
-              ? '1 Google Wallet payment looks like an expense you already saved, so it may be counted twice. Tap to review.'
-              : `${duplicates} Google Wallet payments look like expenses you already saved, so they may be counted twice. Tap to review.`
-          }
-        />
-      )}
-
-      {needsReceipt > 0 && (
-        <BannerLink
-          tone="link"
-          onPress={() => router.push('/settings/wallet')}
-          text={`${needsReceipt} Google Wallet payment${needsReceipt === 1 ? '' : 's'} ${
-            needsReceipt === 1 ? 'needs' : 'need'
-          } a receipt`}
-        />
-      )}
-
-      {days.length === 0 && (
-        <Text style={[styles.empty, { color: c.muted }]}>
-          {month === thisMonth
-            ? 'No expenses this month yet. Scan a receipt to get started.'
-            : 'No expenses in this month.'}
-        </Text>
-      )}
-
-      {days.map((day) => {
-        const open = isOpen(day.date);
-        const isFreshDay = fresh?.date === day.date;
-        return (
-          <Pop
-            key={day.date}
-            trigger={isFreshDay ? fresh.at : null}
-            onLayout={(y) => onDayLayout(day.date, y)}
-            enter={
-              isFreshDay && day.receipts.length === 1 && day.receipts[0]?.receipt.id === fresh.id
+        {duplicates > 0 && (
+          <BannerLink
+            tone="warn"
+            onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
+            text={
+              duplicates === 1
+                ? '1 Google Wallet payment looks like an expense you already saved, so it may be counted twice. Tap to review.'
+                : `${duplicates} Google Wallet payments look like expenses you already saved, so they may be counted twice. Tap to review.`
             }
-            style={[
-              styles.day,
-              {
-                backgroundColor: c.card,
-                borderColor: isFreshDay ? c.warn : open ? c.primary : c.border,
-              },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
-              onPress={() => toggle(day.date, open)}
-              style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
-            >
-              <View style={[styles.badge, { backgroundColor: c.field }]}>
-                <Text style={styles.badgeDay}>{day.date.slice(8)}</Text>
-                <Text style={[styles.badgeWeek, { color: c.muted }]}>{weekdayShort(day.date)}</Text>
-              </View>
-              <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
-                <Text style={styles.dayDate}>
-                  {day.date === today ? 'Today, ' : ''}
-                  {formatLogDate(day.date)}
-                </Text>
-                <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
-                  {day.stores.join(', ')}
-                </Text>
-              </View>
-              <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
-                <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
-                <Text style={{ color: c.muted, fontSize: 12 }}>
-                  {shareOfMonth(day.total, monthTotal)}
-                </Text>
-              </View>
-              <SymbolView
-                name={
-                  {
-                    android: open ? 'expand_less' : 'expand_more',
-                    ios: open ? 'chevron.up' : 'chevron.down',
-                    web: open ? 'expand_less' : 'expand_more',
-                  } as never
-                }
-                tintColor={c.muted}
-                size={22}
-              />
-            </Pressable>
+          />
+        )}
 
-            {open && (
-              <View style={[styles.dayBody, { borderColor: c.border }]}>
-                {day.receipts.map(({ receipt, body, total }) => (
-                  <Glow
-                    key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
-                    active={fresh?.id === receipt.id}
-                    color={c.warnBg}
-                    style={styles.glow}
-                  >
+        {needsReceipt > 0 && (
+          <BannerLink
+            tone="link"
+            onPress={() => router.push('/settings/wallet')}
+            text={`${needsReceipt} Google Wallet payment${needsReceipt === 1 ? '' : 's'} ${
+              needsReceipt === 1 ? 'needs' : 'need'
+            } a receipt`}
+          />
+        )}
+
+        {days.length === 0 && (
+          <Text style={[styles.empty, { color: c.muted }]}>
+            {month === thisMonth
+              ? 'No expenses this month yet. Scan a receipt to get started.'
+              : 'No expenses in this month.'}
+          </Text>
+        )}
+
+        {days.map((day) => {
+          const open = isOpen(day.date);
+          const isFreshDay = fresh?.date === day.date;
+          return (
+            <Pop
+              key={day.date}
+              trigger={isFreshDay ? fresh.at : null}
+              onLayout={(y) => onDayLayout(day.date, y)}
+              enter={
+                isFreshDay && day.receipts.length === 1 && day.receipts[0]?.receipt.id === fresh.id
+              }
+              style={[
+                styles.day,
+                {
+                  backgroundColor: c.card,
+                  borderColor: isFreshDay ? c.warn : open ? c.primary : c.border,
+                },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
+                onPress={() => toggle(day.date, open)}
+                style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
+              >
+                <View style={[styles.badge, { backgroundColor: c.field }]}>
+                  <Text style={styles.badgeDay}>{day.date.slice(8)}</Text>
+                  <Text style={[styles.badgeWeek, { color: c.muted }]}>
+                    {weekdayShort(day.date)}
+                  </Text>
+                </View>
+                <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
+                  <Text style={styles.dayDate}>
+                    {day.date === today ? 'Today, ' : ''}
+                    {formatLogDate(day.date)}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                    {day.stores.join(', ')}
+                  </Text>
+                </View>
+                <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
+                  <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
+                  <Text style={{ color: c.muted, fontSize: 12 }}>
+                    {shareOfMonth(day.total, monthTotal)}
+                  </Text>
+                </View>
+                <SymbolView
+                  name={
+                    {
+                      android: open ? 'expand_less' : 'expand_more',
+                      ios: open ? 'chevron.up' : 'chevron.down',
+                      web: open ? 'expand_less' : 'expand_more',
+                    } as never
+                  }
+                  tintColor={c.muted}
+                  size={22}
+                />
+              </Pressable>
+
+              {open && (
+                <View style={[styles.dayBody, { borderColor: c.border }]}>
+                  {day.receipts.map(({ receipt, body, total }) => (
+                    <Glow
+                      key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
+                      active={fresh?.id === receipt.id}
+                      color={c.warnBg}
+                      style={styles.glow}
+                    >
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
+                        onPress={() =>
+                          router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
+                        }
+                        style={({ pressed }) => [
+                          styles.line,
+                          { backgroundColor: pressed ? c.field : 'transparent' },
+                        ]}
+                      >
+                        <Text style={styles.lineText}>
+                          <Text style={styles.store}>{receipt.store}</Text>
+                          <Text style={{ color: c.muted }}>{' => '}</Text>
+                          {body ? <Text>{body}</Text> : null}
+                          {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
+                          <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
+                          {receipt.walletKey ? (
+                            <Text style={{ color: c.muted, fontSize: 12 }}>
+                              {receipt.kind === 'manual' && !receipt.walletNoReceipt
+                                ? '   Wallet, no receipt yet'
+                                : '   Wallet'}
+                            </Text>
+                          ) : null}
+                        </Text>
+                      </Pressable>
+                    </Glow>
+                  ))}
+                  <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
+                    <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
-                      onPress={() =>
-                        router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
-                      }
-                      style={({ pressed }) => [
-                        styles.line,
-                        { backgroundColor: pressed ? c.field : 'transparent' },
-                      ]}
+                      onPress={() => void copyDay(day)}
+                      hitSlop={10}
                     >
-                      <Text style={styles.lineText}>
-                        <Text style={styles.store}>{receipt.store}</Text>
-                        <Text style={{ color: c.muted }}>{' => '}</Text>
-                        {body ? <Text>{body}</Text> : null}
-                        {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
-                        <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
-                        {receipt.walletKey ? (
-                          <Text style={{ color: c.muted, fontSize: 12 }}>
-                            {receipt.kind === 'manual' && !receipt.walletNoReceipt
-                              ? '   Wallet, no receipt yet'
-                              : '   Wallet'}
-                          </Text>
-                        ) : null}
+                      <Text style={{ color: c.link }}>
+                        {copied === day.date ? 'Copied' : 'Copy day'}
                       </Text>
                     </Pressable>
-                  </Glow>
-                ))}
-                <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
-                  <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void copyDay(day)}
-                    hitSlop={10}
-                  >
-                    <Text style={{ color: c.link }}>
-                      {copied === day.date ? 'Copied' : 'Copy day'}
-                    </Text>
-                  </Pressable>
+                  </View>
                 </View>
-              </View>
-            )}
-          </Pop>
-        );
-      })}
-    </ScrollView>
-  );
-}
-
-function ArrowButton({
-  direction,
-  label,
-  onPress,
-  disabled,
-}: {
-  direction: 'left' | 'right';
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  const c = usePalette();
-  const android = direction === 'left' ? 'chevron_left' : 'chevron_right';
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={12}
-      style={[styles.arrow, { opacity: disabled ? 0.25 : 1 }]}
-    >
-      <SymbolView
-        name={
-          {
-            android,
-            ios: direction === 'left' ? 'chevron.left' : 'chevron.right',
-            web: android,
-          } as never
-        }
-        tintColor={c.text}
-        size={26}
-      />
-    </Pressable>
-  );
-}
-
-/**
- * Main balance at the top of Home's first card (D105, D106), above the month's expenses.
- * Tap for the details, Add money and Set balance.
- */
-function BalanceHeader() {
-  const c = usePalette();
-  const summary = useBalance();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        summary ? `Main balance ${formatFt(summary.balance)}. Open` : 'Set your main balance'
-      }
-      onPress={() => router.push('/balance')}
-      style={({ pressed }) => [styles.balance, pressed && { opacity: 0.7 }]}
-    >
-      <View style={[styles.balanceTitleRow, { backgroundColor: 'transparent' }]}>
-        <Text style={[styles.monthTitle, { color: c.muted }]}>Main balance</Text>
-        <SymbolView
-          name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
-          tintColor={c.muted}
-          size={18}
-        />
+              )}
+            </Pop>
+          );
+        })}
       </View>
-      {summary ? (
-        <Text style={[styles.big, summary.balance < 0 && { color: c.error }]}>
-          {formatFt(summary.balance)}
-        </Text>
-      ) : (
-        <Text style={{ color: c.link, fontSize: 20, textAlign: 'center' }}>Set your balance</Text>
-      )}
-    </Pressable>
+    </ScrollView>
   );
 }
 
@@ -523,30 +404,11 @@ function BannerLink({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12, paddingBottom: 40 },
+  container: { paddingBottom: 40 },
+  body: { padding: 16, gap: 12 },
   flex: { flex: 1 },
-  monthCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 4 },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthTitleButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 40,
-  },
-  monthTitle: { fontSize: 15, textAlign: 'center' },
-  backLink: { alignSelf: 'center', paddingTop: 6 },
-  arrow: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  big: { fontSize: 32, fontWeight: '700', textAlign: 'center' },
-  actions: { flexDirection: 'row', gap: 10 },
-  scan: { minHeight: 56 },
   queue: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 44, justifyContent: 'center' },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  balance: { alignItems: 'center', gap: 2, paddingVertical: 6, minHeight: 44 },
-  balanceTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: 6 },
-  monthTotal: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   empty: { textAlign: 'center', marginTop: 24 },
   day: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   dayHead: {
