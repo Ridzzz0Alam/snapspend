@@ -15,24 +15,24 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-na
 
 import { openDatePicker } from '@/components/dialogs';
 import { Glow, Pop } from '@/components/Highlight';
+import { ScanQueueList } from '@/components/ScanQueueList';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { listNeedsReceipt } from '@/db/wallet';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
-import { useScanQueue } from '@/hooks/useScanQueue';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
+import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 import { listWalletDuplicates, reviewWalletDuplicates } from '@/wallet/walletReview';
 
 export default function HomeScreen() {
   const c = usePalette();
   const version = useReceiptsVersion();
-  const { jobs } = useScanQueue();
   const today = isoFromDate(new Date());
   const thisMonth = today.slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
@@ -175,8 +175,23 @@ export default function HomeScreen() {
     return listWalletDuplicates().length;
   }, [version, reviewed]);
 
-  const waiting = jobs.filter((j) => j.status === 'ready').length;
-  const busy = jobs.filter((j) => j.status !== 'ready' && j.status !== 'failed').length;
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  // Long receipt: several pages in one scan. Several receipts: pick them all from the gallery,
+  // each photo becomes its own expense. Both join the queue shown below the buttons.
+  async function scan() {
+    setScanError(null);
+    try {
+      await scanReceipt();
+    } catch (e) {
+      setScanError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function fromGallery() {
+    setScanError(null);
+    await importReceiptsFromGallery();
+  }
   const atCurrent = month >= thisMonth;
 
   return (
@@ -229,10 +244,13 @@ export default function HomeScreen() {
         )}
       </View>
 
+      {/* Adding expenses lives on Home (D104, the Scan tab was removed). */}
+      <Button label="Scan receipt" onPress={scan} style={styles.scan} />
       <View style={[styles.actions, { backgroundColor: 'transparent' }]}>
         <Button
-          label="Scan receipt"
-          onPress={() => router.navigate('/scan')}
+          label="From gallery"
+          kind="secondary"
+          onPress={fromGallery}
           style={[styles.flex, styles.scan]}
         />
         <Button
@@ -242,18 +260,9 @@ export default function HomeScreen() {
           style={[styles.flex, styles.scan]}
         />
       </View>
+      {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
 
-      {(waiting > 0 || busy > 0) && (
-        <BannerLink
-          tone="warn"
-          onPress={() => router.navigate('/scan')}
-          text={
-            waiting > 0
-              ? `${waiting} receipt${waiting === 1 ? '' : 's'} ready to review`
-              : `${busy} receipt${busy === 1 ? '' : 's'} being read…`
-          }
-        />
-      )}
+      <ScanQueueList />
 
       {duplicates > 0 && (
         <BannerLink

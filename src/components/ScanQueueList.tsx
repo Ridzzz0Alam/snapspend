@@ -1,73 +1,34 @@
 /**
- * Scan tab (SPEC §2.2): ML Kit document scanner (multi-page), gallery import (multi-select = batch),
- * and the queue of receipts being compressed / read by Gemini.
+ * The scan queue on Home (D104, was the Scan tab, SPEC §2.2): receipts being prepared and read by
+ * the AI, ready to review, or failed, each with Review / Retry / Edit by hand / Discard.
  */
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
 import { formatFt } from '@/lib/money';
 import type { ScanJob } from '@/lib/scanQueue';
-import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 
-export default function ScanScreen() {
+/** Every queued receipt, newest scans included; renders nothing when the queue is empty. */
+export function ScanQueueList() {
   const { jobs } = useScanQueue();
-  const c = usePalette();
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function scan() {
-    setMessage(null);
-    try {
-      await scanReceipt();
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  async function importFromGallery() {
-    setMessage(null);
-    await importReceiptsFromGallery();
-  }
-
+  if (!jobs.length) return null;
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Button label="Scan receipt" onPress={scan} style={styles.big} />
-      <View style={styles.row}>
-        <Button
-          label="Import from gallery"
-          kind="secondary"
-          onPress={importFromGallery}
-          style={styles.flex}
-        />
-        <Button
-          label="Add expense"
-          kind="secondary"
-          onPress={() => router.push('/expense/new')}
-          style={styles.flex}
-        />
-      </View>
-      <Text style={[styles.hint, { color: c.muted }]}>
-        Long receipt? Add several pages in one scan. Several receipts? Pick them all from the
-        gallery. Each photo becomes its own receipt.
-      </Text>
-      {message && <Text style={[styles.hint, { color: c.error }]}>{message}</Text>}
-
-      {jobs.length > 0 && <Text style={styles.heading}>Queue</Text>}
+    <View style={styles.list}>
       {jobs.map((job) => (
         <JobRow key={job.id} job={job} />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const STATUS_TEXT: Record<ScanJob['status'], string> = {
   queued: 'Waiting…',
   compressing: 'Preparing image…',
-  compressed: 'Waiting for Gemini…',
-  reading: 'Reading with Gemini…',
+  compressed: 'Waiting to be read…',
+  reading: 'Reading the receipt…',
   ready: 'Ready to review',
   failed: 'Failed',
 };
@@ -136,12 +97,8 @@ function JobRow({ job }: { job: ScanJob }) {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12 },
-  big: { minHeight: 64 },
+  list: { gap: 10, backgroundColor: 'transparent' },
   row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  flex: { flex: 1 },
-  hint: { fontSize: 13, lineHeight: 18 },
-  heading: { fontSize: 17, fontWeight: '600', marginTop: 12 },
   job: { borderWidth: 1, borderRadius: 10, padding: 12, gap: 10 },
   jobMain: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   thumb: { width: 48, height: 64, borderRadius: 4, backgroundColor: '#888' },

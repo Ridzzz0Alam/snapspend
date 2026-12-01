@@ -44,7 +44,7 @@ Read these before doing anything, every session:
 
 ## Folder layout
 ```
-app/                 Expo Router screens: (tabs)/index, scan, log, insights, settings; receipt/[id]
+app/                 Expo Router screens: (tabs)/index, log, items, insights, settings; receipt/[id]
 src/db/              schema.ts, client.ts, migrations/
 src/lib/             money.ts, format.ts (daily log), gemini.ts, receiptSchema.ts, totals.ts, categories.ts
 src/components/      shared UI

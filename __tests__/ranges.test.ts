@@ -17,9 +17,12 @@ describe('presetRange', () => {
     expect(presetRange('thisWeek', '2026-11-29')).toEqual({ from: '2026-11-23', to: '2026-11-29' }); // Sunday
   });
 
-  it('this week can start in the previous month or year', () => {
-    expect(presetRange('thisWeek', '2026-12-02')).toEqual({ from: '2026-11-30', to: '2026-12-02' });
-    expect(presetRange('thisWeek', '2027-01-01')).toEqual({ from: '2026-12-28', to: '2027-01-01' });
+  it('this week stays inside the month: it starts on the 1st when Monday was last month (D104)', () => {
+    expect(presetRange('thisWeek', '2026-12-01')).toEqual({ from: '2026-12-01', to: '2026-12-01' });
+    expect(presetRange('thisWeek', '2026-12-02')).toEqual({ from: '2026-12-01', to: '2026-12-02' });
+    expect(presetRange('thisWeek', '2027-01-01')).toEqual({ from: '2027-01-01', to: '2027-01-01' });
+    // From the first Monday of the month on, a normal Monday-to-today week.
+    expect(presetRange('thisWeek', '2026-12-08')).toEqual({ from: '2026-12-07', to: '2026-12-08' });
   });
 
   it('this month = 1st up to today', () => {

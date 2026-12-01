@@ -1,6 +1,7 @@
 /**
  * Starting a scan (SPEC §2.2): the ML Kit document scanner or a gallery import, straight into the
- * scan queue. Shared by the Scan tab and "Attach receipt" on a Google Wallet expense (D94).
+ * scan queue. Shared by Home (Scan receipt, From gallery, D104) and "Attach receipt" on a Google
+ * Wallet expense (D94).
  */
 import * as ImagePicker from 'expo-image-picker';
 

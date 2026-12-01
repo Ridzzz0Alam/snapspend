@@ -36,7 +36,8 @@ export function addDays(iso: string, days: number): string {
 
 /**
  * Preset ranges relative to `today` (ISO, device-local date). Current periods end today;
- * weeks start on Monday (D62).
+ * weeks start on Monday (D62) but never before the 1st of the month: the owner keeps things month
+ * by month, so on Tue 1 Dec "this week" is just 1 Dec, not Mon 30 Nov – 1 Dec (D104).
  */
 export function presetRange(preset: RangePreset, today: string): DateRange {
   const t = toUtc(today);
@@ -45,7 +46,9 @@ export function presetRange(preset: RangePreset, today: string): DateRange {
       return { from: today, to: today };
     case 'thisWeek': {
       const sinceMonday = (t.getUTCDay() + 6) % 7; // Mon=0 … Sun=6
-      return { from: addDays(today, -sinceMonday), to: today };
+      const monday = addDays(today, -sinceMonday);
+      const firstOfMonth = `${today.slice(0, 7)}-01`;
+      return { from: monday < firstOfMonth ? firstOfMonth : monday, to: today };
     }
     case 'thisMonth':
       return { from: `${today.slice(0, 7)}-01`, to: today };

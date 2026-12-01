@@ -102,7 +102,7 @@ function ReceiptView({
   async function attachScan() {
     setAttachError(null);
     try {
-      if (await scanReceipt(stored.id)) router.navigate('/scan');
+      if (await scanReceipt(stored.id)) router.navigate('/');
     } catch (e) {
       setAttachError(e instanceof Error ? e.message : String(e));
     }
@@ -110,7 +110,7 @@ function ReceiptView({
 
   async function attachGallery() {
     setAttachError(null);
-    if (await importReceiptsFromGallery(stored.id)) router.navigate('/scan');
+    if (await importReceiptsFromGallery(stored.id)) router.navigate('/');
   }
 
   // Pick the saved expense this payment belongs to, comparing receipt photos (D103).
