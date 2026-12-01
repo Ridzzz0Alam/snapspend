@@ -468,10 +468,15 @@ describe('No receipt and duplicates (D100)', () => {
     expect(mergeWalletIntoReceipt(db, w.id, linkedId, deps)).toBe(false);
   });
 
-  it('match candidates: ±1 day, same amount first', () => {
+  it('match candidates: within the chosen days, same amount first, with items and photos', () => {
     const { walletId, receiptId } = paymentThenReceipt();
     const other = createReceiptWithItems(db, scanned({ store: 'SPAR', printedTotal: 1985 }), deps);
-    createReceiptWithItems(db, scanned({ date: '2026-11-20' }), deps);
+    const weekAgo = createReceiptWithItems(db, scanned({ date: '2026-11-22' }), deps);
     expect(matchCandidates(db, walletId).map((c) => c.id)).toEqual([receiptId, other]);
+    const week = matchCandidates(db, walletId, 7);
+    expect(week.map((c) => c.id)).toEqual([receiptId, other, weekAgo]);
+    expect(week[0]!.items).toHaveLength(1);
+    // Wallet expenses (other payments) are never offered.
+    expect(week.some((c) => c.walletKey != null)).toBe(false);
   });
 });

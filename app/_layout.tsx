@@ -136,6 +136,7 @@ function RootLayoutNav() {
           <Stack.Screen name="settings/sync" options={{ title: 'Sync' }} />
           <Stack.Screen name="settings/wallet" options={{ title: 'Google Wallet' }} />
           <Stack.Screen name="settings/dailyTotal" options={{ title: 'Daily total' }} />
+          <Stack.Screen name="wallet-match/[id]" options={{ title: 'Match a saved expense' }} />
         </Stack>
         {/* In-app popups, calendar and time picker (D97). */}
         <DialogHost />

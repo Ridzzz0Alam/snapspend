@@ -1,18 +1,14 @@
 /**
  * Fixing Wallet payments by hand (D100): review payments that look like a receipt already saved
- * (Merge / Keep both), match one payment to a saved receipt, and remember "Keep both" answers.
+ * (Merge / Keep both) and remember "Keep both" answers. Matching one payment by hand is the
+ * screen `app/wallet-match/[id].tsx` (D103).
  * The questions use the in-app popup (D97); the database work is in `src/db/wallet.ts`.
  */
 import Storage from 'expo-sqlite/kv-store';
 
 import { showAlert } from '@/components/dialogs';
 import { db } from '@/db/client';
-import {
-  findWalletDuplicates,
-  matchCandidates,
-  mergeWalletIntoReceipt,
-  type WalletDuplicate,
-} from '@/db/wallet';
+import { findWalletDuplicates, mergeWalletIntoReceipt, type WalletDuplicate } from '@/db/wallet';
 import { formatFt } from '@/lib/money';
 import { describeWalletMatch, type MatchableExpense } from '@/lib/wallet';
 
@@ -105,33 +101,4 @@ export function reviewWalletDuplicates(onDone?: (merged: number) => void): void 
     }
   };
   next();
-}
-
-/**
- * "Match a saved receipt" on a Wallet payment: lists saved receipts within a day (same amount
- * first) and merges the payment into the one picked. `onMerged` gets the receipt's id.
- */
-export function matchWalletToReceipt(walletId: string, onMerged: (receiptId: string) => void) {
-  const candidates = matchCandidates(db, walletId).slice(0, 4);
-  if (!candidates.length) {
-    showAlert(
-      'Nothing to match',
-      'No saved expense within a day of this payment is free to match. Scan its receipt with Attach receipt instead.',
-    );
-    return;
-  }
-  showAlert(
-    'Match a saved expense',
-    'Pick the expense this payment belongs to. It stays and is marked paid with Google Wallet, and this payment is removed so the purchase is counted once.',
-    [
-      ...candidates.map((r) => ({
-        text: `${shortLabel(r)}, ${formatFt(r.total)}`,
-        onPress: () => {
-          if (mergeWalletIntoReceipt(db, walletId, r.id)) onMerged(r.id);
-          else showAlert('Could not match', 'The payment or the expense has changed. Try again.');
-        },
-      })),
-      { text: 'Cancel', style: 'cancel' as const },
-    ],
-  );
 }

@@ -17,7 +17,6 @@ import { ReceiptForm } from '@/components/ReceiptForm';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { ImageViewer } from '@/components/ZoomableImage';
-import { File } from 'expo-file-system';
 
 import { db } from '@/db/client';
 import { useNormalizeOptions } from '@/hooks/useLists';
@@ -34,27 +33,7 @@ import {
 } from '@/lib/reviewDraft';
 import { receiptTotal, sanityCheck } from '@/lib/totals';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
-import { matchWalletToReceipt } from '@/wallet/walletReview';
-
-function fileExists(uri: string): boolean {
-  try {
-    return new File(uri).exists;
-  } catch {
-    return false;
-  }
-}
-
-function parseImagePaths(json: string | null): string[] {
-  if (!json) return [];
-  try {
-    const v: unknown = JSON.parse(json);
-    if (!Array.isArray(v)) return [];
-    // A receipt restored from a backup on another phone has paths to photos that aren't here (D72).
-    return v.filter((x): x is string => typeof x === 'string' && fileExists(x));
-  } catch {
-    return [];
-  }
-}
+import { localPhotoUris } from '@/media/receiptPhotos';
 
 export default function ReceiptDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,7 +45,7 @@ export default function ReceiptDetailScreen() {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: 'Receipt' }} />
-        <Text>This receipt no longer exists.</Text>
+        <Text>This expense no longer exists.</Text>
         <Button label="Back" onPress={() => router.back()} />
       </View>
     );
@@ -104,7 +83,7 @@ function ReceiptView({
   onChanged: () => void;
 }) {
   const c = usePalette();
-  const images = useMemo(() => parseImagePaths(stored.imagePaths), [stored.imagePaths]);
+  const images = useMemo(() => localPhotoUris(stored.imagePaths), [stored.imagePaths]);
   const [viewer, setViewer] = useState<number | null>(null);
   const total = receiptTotal(stored);
   const check = stored.kind === 'scanned' ? sanityCheck(stored) : null;
@@ -134,10 +113,9 @@ function ReceiptView({
     if (await importReceiptsFromGallery(stored.id)) router.navigate('/scan');
   }
 
+  // Pick the saved expense this payment belongs to, comparing receipt photos (D103).
   function matchSaved() {
-    matchWalletToReceipt(stored.id, (receiptId) =>
-      router.replace({ pathname: '/receipt/[id]', params: { id: receiptId } }),
-    );
+    router.push({ pathname: '/wallet-match/[id]', params: { id: stored.id } });
   }
 
   // "Receipt available" on a payment marked No receipt (D100): clear the mark, then add it.
@@ -308,7 +286,7 @@ function DetailForm({
 }) {
   const c = usePalette();
   const lists = useNormalizeOptions();
-  const images = useMemo(() => parseImagePaths(stored.imagePaths), [stored.imagePaths]);
+  const images = useMemo(() => localPhotoUris(stored.imagePaths), [stored.imagePaths]);
   const [viewer, setViewer] = useState<number | null>(null);
   const [draft, setDraftState] = useState<ReceiptDraft>(() => draftFromStored(stored, randomUUID));
   const [errors, setErrors] = useState<DraftErrors>({});

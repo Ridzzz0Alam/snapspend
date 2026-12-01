@@ -22,11 +22,13 @@ import {
   createReceiptWithItems,
   deleteReceipt,
   getReceipt,
+  listByDateRange,
   listStores,
   notDeleted,
   updateReceipt,
   type ReceiptInput,
   type RepoDeps,
+  type StoredReceipt,
 } from './repository';
 import { items, receipts } from './schema';
 import type { AppDatabase } from './types';
@@ -260,15 +262,19 @@ export function findWalletDuplicates(
   return out;
 }
 
-/** Saved receipts a Wallet payment could be matched to by hand: ±1 day, same amount first. */
-export function matchCandidates(db: AppDatabase, walletId: string): MatchableExpense[] {
+/**
+ * Saved expenses a Wallet payment could be matched to by hand (D100, D103): live, not linked to a
+ * payment, within `days` of the payment. Same amount first, then the closest day, then time.
+ */
+export function matchCandidates(db: AppDatabase, walletId: string, days = 1): StoredReceipt[] {
   const wallet = getReceipt(db, walletId);
   if (!wallet) return [];
-  return unlinkedReceipts(db, shiftDay(wallet.date, -1), shiftDay(wallet.date, 1))
-    .filter((r) => r.id !== walletId)
+  return listByDateRange(db, shiftDay(wallet.date, -days), shiftDay(wallet.date, days))
+    .filter((r) => r.id !== walletId && r.walletKey == null)
     .sort(
       (a, b) =>
-        Number(b.total === wallet.printedTotal) - Number(a.total === wallet.printedTotal) ||
+        Number(b.printedTotal === wallet.printedTotal) -
+          Number(a.printedTotal === wallet.printedTotal) ||
         daysApart(a.date, wallet.date) - daysApart(b.date, wallet.date) ||
         (a.time ?? '').localeCompare(b.time ?? ''),
     );
