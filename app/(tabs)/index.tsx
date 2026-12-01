@@ -80,21 +80,32 @@ export default function HomeScreen() {
     if (saved) router.setParams({ saved: undefined, date: undefined });
   }, [saved]);
 
-  // Once the fresh day has been laid out, scroll it into view (once per save).
+  // Remember where each day card sits, so the picked / saved day can be scrolled into view.
   function onDayLayout(date: string, y: number) {
     dayY.current.set(date, y);
-    if (fresh && fresh.date === date && scrolledFor.current !== fresh.at) {
-      scrolledFor.current = fresh.at;
-      // Only scroll when the day is in the lower part of the screen; otherwise it's already in view.
-      if (y > screenHeight * 0.5) {
-        setTimeout(
-          () =>
-            scrollRef.current?.scrollTo({ y: Math.max(0, y - screenHeight * 0.2), animated: true }),
-          150,
-        );
-      }
-    }
+    if (fresh && fresh.date === date) scrollToFresh();
   }
+
+  // Scroll the fresh day (saved, picked in the calendar, or opened from the daily total
+  // notification) near the top, once per `fresh.at`. Tried when its card is laid out and again
+  // shortly after, because a card that was already laid out reports no new layout.
+  function scrollToFresh() {
+    if (!fresh || scrolledFor.current === fresh.at) return;
+    const y = dayY.current.get(fresh.date);
+    if (y == null) return;
+    scrolledFor.current = fresh.at;
+    setTimeout(
+      () =>
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - screenHeight * 0.15), animated: true }),
+      150,
+    );
+  }
+  useEffect(() => {
+    if (freshAt == null) return;
+    const timer = setTimeout(scrollToFresh, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per fresh.at
+  }, [freshAt]);
 
   const { days, monthTotal, todayTotal, count } = useMemo(() => {
     void version;
