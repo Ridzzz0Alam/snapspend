@@ -68,6 +68,20 @@ export const receiptDocSchema = z.object({
 
 export const aliasSchema = z.object({ raw: z.string(), canonical: z.string() });
 
+/** A main balance entry (D105): "set" = bank balance at `at`, "add" = money in. Whole forints. */
+export const balanceDocSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum(['set', 'add']),
+  amount: int,
+  note: nullableText,
+  at: int,
+  createdAt: int,
+  updatedAt: int,
+  deletedAt: int.nullable(),
+});
+
+export type BalanceDoc = z.infer<typeof balanceDocSchema>;
+
 export type ReceiptDoc = z.infer<typeof receiptDocSchema>;
 export type Alias = z.infer<typeof aliasSchema>;
 
@@ -95,6 +109,12 @@ export const syncDocSchema = z.discriminatedUnion('kind', [
     updatedAt,
     body: z.array(aliasSchema),
   }),
+  z.object({
+    kind: z.literal('balance'),
+    id: z.string().min(1),
+    updatedAt,
+    body: balanceDocSchema,
+  }),
 ]);
 
 export type SyncDoc = z.infer<typeof syncDocSchema>;
@@ -113,11 +133,14 @@ export const syncRequestSchema = z
   })
   .superRefine((req, ctx) => {
     req.docs.forEach((d, i) => {
-      if (d.kind === 'receipt' && (d.body.id !== d.id || d.body.updatedAt !== d.updatedAt)) {
+      if (
+        (d.kind === 'receipt' || d.kind === 'balance') &&
+        (d.body.id !== d.id || d.body.updatedAt !== d.updatedAt)
+      ) {
         ctx.addIssue({
           code: 'custom',
           path: ['docs', i],
-          message: 'receipt id/updatedAt must match its body',
+          message: `${d.kind} id/updatedAt must match its body`,
         });
       }
     });

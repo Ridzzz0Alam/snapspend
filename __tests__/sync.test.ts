@@ -17,6 +17,7 @@ import { addCategory, listCategories, listStoreAliases, saveStoreAlias } from '@
 import { receipts } from '@/db/schema';
 import { seedReceipts } from '@/db/seedData';
 import { buildBackup, mergeBackup } from '@/db/backup';
+import { addBalanceEntry, deleteBalanceEntry, listBalanceEntries } from '@/db/balance';
 import { runSync, type SendSync } from '@/db/sync';
 import { getSyncNumber } from '@/db/syncState';
 import type { AppDatabase } from '@/db/types';
@@ -241,5 +242,34 @@ describe('sync between two phones', () => {
     await syncA();
     await syncB();
     expect(listCategories(b)).toContain('Brand New');
+  });
+});
+
+describe('main balance entries sync and back up (D105)', () => {
+  it('an entry made on one phone reaches the other, and so does its delete', async () => {
+    const id = addBalanceEntry(a, { kind: 'set', amount: 78_000, at: 5_000_000 }, clockA);
+    addBalanceEntry(a, { kind: 'add', amount: 150_000, note: 'Salary', at: 6_000_000 }, clockA);
+    await syncA();
+    await syncB();
+    expect(listBalanceEntries(b).map((e) => [e.kind, e.amount, e.note])).toEqual([
+      ['add', 150_000, 'Salary'],
+      ['set', 78_000, null],
+    ]);
+    deleteBalanceEntry(b, id, clockB);
+    await syncB();
+    await syncA();
+    expect(listBalanceEntries(a).map((e) => e.kind)).toEqual(['add']);
+    // Settled: nothing new to apply.
+    expect((await syncA()).applied).toBe(0);
+  });
+
+  it('a backup carries the entries, deleted ones included', () => {
+    addBalanceEntry(a, { kind: 'set', amount: 1_000 }, clockA);
+    const gone = addBalanceEntry(a, { kind: 'add', amount: 500 }, clockA);
+    deleteBalanceEntry(a, gone, clockA);
+    const backup = buildBackup(a);
+    expect(backup.balance).toHaveLength(2);
+    mergeBackup(b, JSON.parse(JSON.stringify(backup)));
+    expect(listBalanceEntries(b).map((e) => e.amount)).toEqual([1_000]);
   });
 });

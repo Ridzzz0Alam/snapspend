@@ -3,32 +3,39 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-11-29, evening)
+## HANDOFF — read this first (2026-12-01, evening)
 
-**Where we stopped:** Phases 0–9 are **all complete** (Phase 8 smoke test and Phase 9 sync incl. photo sync verified on both phones). Both Backlog items are **built**; each waits for one real-world check by the owner before it is ticked.
+**Where we stopped:** Main balance (D105) is **built, tested and committed but not on any phone yet**. Everything else from 2026-12-01 is on the OnePlus and in GitHub Release `v2026.12.01.2`.
 
-**Done this session (all committed and pushed, last commit `a8ccead`):**
-- Home: tap the month title to jump to any date (calendar), "Back to this month" link (D90); days start closed, a day opens only when tapped (D91).
-- Sync checks the other phone's changes every 30 s while open (D92). Two-phone sync test passed (add/edit/delete both ways, offline edit).
-- **Photo sync via Cloudflare R2 (D93):** R2 enabled on the owner's Cloudflare account (free plan), bucket `snapspend-photos`, Worker redeployed with binding `PHOTOS`. Verified both ways on both phones (existing photos + a new receipt).
-- **Google Wallet payments (D78, D94):** native listener `modules/wallet-listener` (Kotlin NotificationListenerService → `files/wallet_queue.jsonl`), parsing/matching `src/lib/wallet.ts`, DB `src/db/wallet.ts`, Settings → Payments → Google Wallet, Home "needs a receipt" banner, Attach receipt, match prompts on Review. Real sample: title `TESCO 44081 O:NKISZOLG`, text `HUF 958.00 with VISA Classic ••8061`. On the OnePlus it linked that payment to the existing Tesco 28/11 receipt.
-- **Other AI providers via OpenRouter (O3, D95):** Settings → "AI for reading receipts" (screen "Receipt reading") → Google Gemini (default) or OpenRouter; image-only model picker from OpenRouter's live list; default `deepseek/deepseek-v4.1-flash`. The OnePlus is set back to **Gemini** (it has no OpenRouter key).
-- Fix: the document scanner plugin is loaded lazily (`src/media/scanner.ts`), otherwise the release JS bundle fails ("getEnforcing" in the route-manifest step).
-- Deleted the misdated Tesco receipt (30/10/2020); a correctly dated copy (30/10/2026) exists.
+**To finish Main balance (in this order):**
+1. Owner runs this once in the Neon console (SQL Editor), so the server accepts balance entries:
+   ```sql
+   alter table sync_docs drop constraint if exists sync_docs_kind_check;
+   alter table sync_docs add constraint sync_docs_kind_check
+     check (kind in ('receipt', 'categories', 'aliases', 'balance'));
+   ```
+2. Deploy the Worker: `cd server && npx wrangler deploy` (needs the owner's OK each time; auto mode blocks it).
+3. Install the APK built from the latest commit on the OnePlus (`cd android && ./gradlew :app:assembleRelease`, then `adb install -r`), check Home → Main balance, and let the owner **Set balance** to the real bank figure.
+4. Publish a new GitHub Release for the S23 (README "Publish a release").
+   Until steps 1–2 are done, don't create balance entries on a phone: the sync push would fail.
 
-**Phone state:**
-- **OnePlus 7:** release build with the LLM API screen (D96, 2026-11-29), set to Gemini. Notification access for Snap Spend granted over adb (`cmd notification allow_listener com.snapspend.app/com.snapspend.walletlistener.WalletNotificationService`); battery optimisation off (`dumpsys deviceidle whitelist +com.snapspend.app`). OxygenOS "Allow background activity" may need the owner to switch it on by hand (adb can't).
-- **S23 Ultra (work phone):** release build `eb4ce71` (photo sync) — does **not** have Wallet or OpenRouter yet. Install the latest APK only when the owner asks; it would also need notification access for Wallet.
+**Done on 2026-12-01 (all pushed):**
+- In-app popups, calendar and time picker (D97); daily total notification at 23:30 with a ka-ching sound, stepped alarm for OxygenOS (D98); Home scrolls to the picked day.
+- Photo retention 1 month / 3 months (D99).
+- Wallet: Receipt available / Receipt not available / Edit expense, duplicate check with Merge / Keep both, Match a saved expense with receipt photos (D100, D103). The two Kohinoor duplicates on 30/11 were merged; the vending machine payment is marked Receipt not available. Worker deployed for `walletNoReceipt`.
+- Wording "expenses" (D101); no separator dots, colons or symbol arrows (D102).
+- No Scan tab: Scan receipt, From gallery, Add expense and the scan queue are on Home; "This week" stays inside the month (D104).
+- APK on GitHub Releases (repo is now **private**; README "Install on a phone").
 
-**Open items for the owner:**
-1. **Wallet:** the next real tap-to-pay without a receipt should appear as an expense + Home banner; then scan its receipt and tap Attach. Tick the Backlog item after that.
-2. **OpenRouter:** create a key at openrouter.ai/settings/keys (add credits if using paid models), paste it in Settings → AI for reading receipts → OpenRouter, Test key, scan one receipt. Tick the Backlog item after that.
-3. Check the date of the SPAR receipt saved as 24/11/2026 (owner meant 26/11).
-4. Owner's ideas for later are listed at the end of the Backlog (Wallet "no receipt" notification, 23:30 daily total, main balance, UI refresh, APK on GitHub, Docker, CI/CD, non-shop expenses such as passes, online purchases and remittances). Smaller ideas, not started: keep the scan queue on disk + "Reading receipt…" notifications; make the Wallet listener write straight to the database so payments appear without opening the app; a prompt hint / "date far from today" warning for Tesco `YY/MM/DD` dates; refunds and foreign-currency conversion for Wallet.
+**Open checks for the owner:**
+- The first real 23:30 notification (with sound) tonight; then tick "Daily total at 23:30" in the Backlog.
+- Install `v2026.12.01.2` on the S23 (GitHub, signed in) and give it notification + Wallet access.
+- SPAR receipt dated 24/11 should be 26/11 (not changed yet).
+- Earlier items still open: OpenRouter / LLM API real-key check.
 
-**Accounts / secrets (none in the repo):** Cloudflare Worker `snapspend-sync` (secrets `DATABASE_URL`, `ALLOWED_EMAILS`; var `GOOGLE_CLIENT_ID`; R2 binding `PHOTOS` → bucket `snapspend-photos`); wrangler is logged in on this PC. Neon Postgres. Google Cloud project `snapspend-516122` (OAuth in Testing). Release keystore `~/keystores/snapspend-release.keystore`, password in `~/.gradle/gradle.properties`; debug builds signed with it too (D82). Gemini key in `.env` / phone Settings.
+**Phone state:** OnePlus 7 has the build from commit `a2797ed` (before Main balance). S23 still has the old build `eb4ce71` until the owner installs a release.
 
-**Deploy order rule:** when the synced receipt document gains fields (`src/lib/syncProtocol.ts`), deploy the Worker (`cd server && npx wrangler deploy`) **before** installing the app, or the old server strips the new fields.
+**Next ideas** (Backlog, "Owner's ideas for later"): second account in EUR with a toggle on Home (owner asked, then chose one balance for now), expenses that aren't shop purchases, "payment without a receipt" notification with the Wallet listener writing straight to the database, CI/CD, Docker.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
@@ -228,6 +235,7 @@ Work on these one at a time, in any order the owner picks. Each needs a short de
   - On the OnePlus (release build): test alarms at 15:30 (posted 15:30:11) and 15:45 (three steps, posted 15:45:17) with the app in the background; tapping opened Home on today; total 1,158 Ft matched Home. Reset to 23:30.
   - To tick: the owner gets the real 23:30 notification (with the ka-ching) tonight.
 - [ ] **Main balance.** Enter the current account balance; every expense lowers it, so the app shows what is left alongside what was spent. To decide: one balance or several (card / cash), adding income or top-ups (salary, transfers), correcting it to match the bank, whether Wallet payments and manual expenses both count, and where it shows (Home card, Insights). Data model change: money stays integer forints; must sync between the phones (syncProtocol) and be in backups.
+  - Built 2026-12-01 (D105): one balance in Ft, Set balance / Add money, Home card, 23:30 notification line, synced and backed up. Not installed yet: see the handoff steps. A second EUR account with a Home toggle is for later.
 - [ ] **UI refresh.** Make the app look more modern and appealing: colours and theme, Home cards, charts, spacing, icons, animations, empty states. Start from screenshots of every screen and agree a direction with the owner first (keep SPEC §7 accessibility, no em dashes in app text).
 - [x] **Latest APK on GitHub.** Publish each release APK on GitHub (a GitHub Release per version, with the APK attached), so the owner can download and install it on any phone without a cable or adb. To decide: build it locally and upload with `gh release create`, or build it in GitHub Actions (then the release keystore and its passwords become repository secrets). Note: the repo's visibility decides who can download it; the APK contains no API keys (keys are entered in Settings; the `.env` key is dev-builds only, D52), but check again before publishing.
   - Done 2026-12-01: built here (`cd android && ./gradlew :app:assembleRelease`) and published with `gh release create v<date> <apk> --target main`; first release `v2026.12.01` (https://github.com/Ridzzz0Alam/snapspend/releases). The owner made the repo private the same day, so downloading needs a signed-in GitHub account with access (README "Install on a phone"); the APK holds no keys (checked: the `.env` Gemini key is not in the release bundle, D52). Building in GitHub Actions instead stays with the CI/CD idea.

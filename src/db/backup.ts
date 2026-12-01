@@ -9,8 +9,14 @@ import { asc, eq, inArray, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { mergePhotosColumns } from '@/lib/photoSync';
-import { aliasSchema, receiptDocSchema, type ReceiptDoc } from '@/lib/syncProtocol';
+import {
+  aliasSchema,
+  balanceDocSchema,
+  receiptDocSchema,
+  type ReceiptDoc,
+} from '@/lib/syncProtocol';
 
+import { applyBalanceEntry, balanceEntriesChangedSince } from './balance';
 import { addMissingCategories, listCategories } from './lists';
 import { adjustments, items, receipts, storeAliases } from './schema';
 import { setSyncNumber } from './syncState';
@@ -27,6 +33,8 @@ const backupSchema = z.object({
   storeAliases: z.array(aliasSchema),
   /** The category list in order (D73). Optional: older v1 backups don't have it. */
   categories: z.array(z.string()).optional(),
+  /** Main balance entries, deleted ones included (D105). Optional: older backups don't have it. */
+  balance: z.array(balanceDocSchema).optional(),
 });
 
 export type Backup = z.infer<typeof backupSchema>;
@@ -73,6 +81,7 @@ export function buildBackup(db: AppDatabase, now: number = Date.now()): Backup {
     receipts: receiptDocs(db),
     storeAliases: db.select().from(storeAliases).all(),
     categories: listCategories(db),
+    balance: balanceEntriesChangedSince(db, 0),
   };
 }
 
@@ -165,6 +174,8 @@ export function mergeBackup(db: AppDatabase, backup: Backup): MergeResult {
   const result: MergeResult = { added: 0, updated: 0, unchanged: 0 };
   db.transaction((tx) => {
     for (const doc of backup.receipts) result[applyReceiptDoc(tx, doc)] += 1;
+    for (const entry of backup.balance ?? [])
+      applyBalanceEntry(tx as unknown as AppDatabase, entry);
     for (const alias of backup.storeAliases) {
       tx.insert(storeAliases).values(alias).onConflictDoNothing().run();
     }

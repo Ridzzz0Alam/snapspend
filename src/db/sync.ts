@@ -2,7 +2,8 @@
  * Two-phone sync, device side (D80, D81, D83). Pure database logic: the network call is injected
  * as `send`, so `__tests__/sync.test.ts` can run two phones against the in-memory server.
  *
- * One run: push every receipt changed since the last push (plus both list documents), pull every
+ * One run: push every receipt and balance entry changed since the last push (plus both list
+ * documents), pull every
  * document changed on the server since our cursor, apply them with last-write-wins, repeat while
  * either side has more. Photo files go separately (`src/sync/photoTransfer.ts`, D93); a receipt
  * carries only its photo names (`photos`). `imagePaths` (this phone's file URIs) is never sent, and
@@ -21,6 +22,7 @@ import {
 } from '@/lib/syncProtocol';
 
 import { applyReceiptDoc, receiptDocs } from './backup';
+import { applyBalanceEntry, balanceEntriesChangedSince } from './balance';
 import { addMissingCategories, listCategories, listStoreAliases, writeOrder } from './lists';
 import { receipts, storeAliases } from './schema';
 import { getSyncNumber, setSyncNumber, touchList } from './syncState';
@@ -63,6 +65,13 @@ export function collectOutgoing(db: AppDatabase): SyncDoc[] {
       updatedAt: getSyncNumber(db, 'aliases_updated_at'),
       body: listStoreAliases(db),
     },
+    // Main balance entries (D105), like receipts: the ones changed since the last push.
+    ...balanceEntriesChangedSince(db, mark).map((body): SyncDoc => ({
+      kind: 'balance',
+      id: body.id,
+      updatedAt: body.updatedAt,
+      body,
+    })),
   ];
 }
 
@@ -88,6 +97,8 @@ export function applyIncoming(db: AppDatabase, docs: readonly SyncDoc[]): number
           writeOrder(tx, list, doc.updatedAt);
           applied += 1;
         }
+      } else if (doc.kind === 'balance') {
+        if (applyBalanceEntry(tx as unknown as AppDatabase, doc.body)) applied += 1;
       } else if (doc.updatedAt > getSyncNumber(tx, 'aliases_updated_at')) {
         replaceAliases(tx, doc.body);
         touchList(tx, 'aliases', doc.updatedAt);

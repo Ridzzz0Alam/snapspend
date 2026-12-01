@@ -16,6 +16,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-na
 import { openDatePicker } from '@/components/dialogs';
 import { Glow, Pop } from '@/components/Highlight';
 import { ScanQueueList } from '@/components/ScanQueueList';
+import { useBalance } from '@/hooks/useBalance';
 import { Text, View } from '@/components/Themed';
 import { Button, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
@@ -244,6 +245,8 @@ export default function HomeScreen() {
         )}
       </View>
 
+      <BalanceCard />
+
       {/* Adding expenses lives on Home (D104, the Scan tab was removed). */}
       <Button label="Scan receipt" onPress={scan} style={styles.scan} />
       <View style={[styles.actions, { backgroundColor: 'transparent' }]}>
@@ -448,6 +451,42 @@ function ArrowButton({
   );
 }
 
+/** Main balance on Home (D105); tap for the details, Add money and Set balance. */
+function BalanceCard() {
+  const c = usePalette();
+  const summary = useBalance();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        summary ? `Main balance ${formatFt(summary.balance)}. Open` : 'Set your main balance'
+      }
+      onPress={() => router.push('/balance')}
+      style={({ pressed }) => [
+        styles.balance,
+        { backgroundColor: c.card, borderColor: c.border },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={[styles.flex, { backgroundColor: 'transparent' }]}>
+        <Text style={{ color: c.muted, fontSize: 13 }}>Main balance</Text>
+        {summary ? (
+          <Text style={[styles.balanceAmount, summary.balance < 0 && { color: c.error }]}>
+            {formatFt(summary.balance)}
+          </Text>
+        ) : (
+          <Text style={{ color: c.link, fontSize: 16 }}>Set your balance</Text>
+        )}
+      </View>
+      <SymbolView
+        name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
+        tintColor={c.muted}
+        size={22}
+      />
+    </Pressable>
+  );
+}
+
 /** A tappable notice on Home: text on the left, a chevron on the right. */
 function BannerLink({
   text,
@@ -505,6 +544,16 @@ const styles = StyleSheet.create({
   scan: { minHeight: 56 },
   queue: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 44, justifyContent: 'center' },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  balance: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  balanceAmount: { fontSize: 22, fontWeight: '700' },
   empty: { textAlign: 'center', marginTop: 24 },
   day: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   dayHead: {

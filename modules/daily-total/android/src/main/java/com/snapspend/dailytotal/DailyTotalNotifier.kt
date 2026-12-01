@@ -55,14 +55,68 @@ object DailyTotalNotifier {
   /** `3540` → `3,540 Ft` (the app's amount format). */
   fun formatFt(total: Long): String = String.format(Locale.US, "%,d Ft", total)
 
-  fun dayTotal(context: Context, iso: String): DayTotal {
+  private fun openDb(context: Context): SQLiteDatabase? {
     val file = File(context.filesDir, "SQLite/snapspend.db")
-    if (!file.exists()) return DayTotal(0, 0)
-    SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-      db.rawQuery(DAY_TOTAL_SQL, arrayOf(iso)).use { c ->
+    if (!file.exists()) return null
+    return SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
+  }
+
+  fun dayTotal(context: Context, iso: String): DayTotal {
+    val db = openDb(context) ?: return DayTotal(0, 0)
+    db.use {
+      it.rawQuery(DAY_TOTAL_SQL, arrayOf(iso)).use { c ->
         return if (c.moveToFirst()) DayTotal(c.getInt(0), c.getLong(1)) else DayTotal(0, 0)
       }
     }
+  }
+
+  /**
+   * The main balance (D105), same rules as `src/lib/balance.ts`: the latest "set" entry, plus money
+   * added after it, minus expenses after it (a later day; on the same day, a later time, or saved
+   * later when the expense has no time). Null when the balance was never set.
+   */
+  fun mainBalance(context: Context): Long? {
+    val db = openDb(context) ?: return null
+    db.use {
+      val (amount, at) = it.rawQuery(
+        "SELECT amount, at FROM balance_entries WHERE deleted_at IS NULL AND kind = 'set' " +
+          "ORDER BY at DESC LIMIT 1",
+        null,
+      ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getLong(1) else return null }
+      val added = it.rawQuery(
+        "SELECT COALESCE(SUM(amount), 0) FROM balance_entries " +
+          "WHERE deleted_at IS NULL AND kind = 'add' AND at > ?",
+        arrayOf(at.toString()),
+      ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+      val anchorDay = isoDate(Calendar.getInstance().apply { timeInMillis = at })
+      var spent = 0L
+      it.rawQuery(
+        "SELECT date, time, created_at, CASE WHEN kind = 'scanned' THEN computed_total " +
+          "ELSE printed_total END FROM receipts WHERE deleted_at IS NULL AND date >= ?",
+        arrayOf(anchorDay),
+      ).use { c ->
+        while (c.moveToNext()) {
+          val date = c.getString(0)
+          val time = if (c.isNull(1)) null else c.getString(1)
+          val after = when {
+            date != anchorDay -> date > anchorDay
+            time != null -> localMoment(date, time) > at
+            else -> c.getLong(2) > at
+          }
+          if (after) spent += c.getLong(3)
+        }
+      }
+      return amount + added - spent
+    }
+  }
+
+  private fun localMoment(date: String, time: String): Long {
+    val d = date.split("-").map { p -> p.toInt() }
+    val t = time.split(":").map { p -> p.toInt() }
+    return Calendar.getInstance().apply {
+      set(d[0], d[1] - 1, d[2], t[0], t[1], 0)
+      set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
   }
 
   /**
@@ -115,11 +169,20 @@ object DailyTotalNotifier {
     ensureChannel(context)
 
     val title = "Today's total expense is ${formatFt(day.total)}"
-    val text = when (pending) {
+    val balance = try {
+      mainBalance(context)
+    } catch (_: Exception) {
+      null // e.g. the app hasn't run the balance migration yet
+    }
+    val walletNote = when (pending) {
       0 -> null
       1 -> "1 Google Wallet payment isn't counted yet. Open Snap Spend to add it."
       else -> "$pending Google Wallet payments aren't counted yet. Open Snap Spend to add them."
     }
+    val text = listOfNotNull(
+      balance?.let { b -> "Your current balance is ${formatFt(b)}" },
+      walletNote,
+    ).joinToString("\n").ifEmpty { null }
 
     // Tapping opens Home on that day (`app/(tabs)/index.tsx` reads `?day=`).
     val open = Intent(Intent.ACTION_VIEW, Uri.parse("snapspend:///?day=$iso"))

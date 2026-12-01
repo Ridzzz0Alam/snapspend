@@ -119,6 +119,24 @@ export const photoUploads = sqliteTable('photo_uploads', {
   at: integer('at').notNull(),
 });
 
+/**
+ * Main balance (D105): "set" entries are the bank balance at a moment, "add" entries are money in
+ * (salary, transfer, top-up). Amounts are integer forints. Soft-deleted like receipts so deletes
+ * sync. The balance is computed (`src/lib/balance.ts`), never stored.
+ */
+export const balanceEntries = sqliteTable('balance_entries', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['set', 'add'] }).notNull(),
+  amount: integer('amount').notNull(),
+  note: text('note'),
+  /** Epoch ms the entry applies from. */
+  at: integer('at').notNull(),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+  deletedAt: integer('deleted_at'),
+});
+
+export type BalanceEntryRow = typeof balanceEntries.$inferSelect;
 export type ReceiptRow = typeof receipts.$inferSelect;
 export type ItemRow = typeof items.$inferSelect;
 export type AdjustmentRow = typeof adjustments.$inferSelect;

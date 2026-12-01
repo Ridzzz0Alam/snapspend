@@ -157,7 +157,7 @@ class NeonStore implements SyncStore {
         (d) => this.sql`
           insert into sync_docs (kind, id, updated_at, deleted_at, body)
           values (${d.kind}, ${d.id}, ${d.updatedAt},
-                  ${d.kind === 'receipt' ? d.body.deletedAt : null}, ${JSON.stringify(d.body)}::jsonb)
+                  ${d.kind === 'receipt' || d.kind === 'balance' ? d.body.deletedAt : null}, ${JSON.stringify(d.body)}::jsonb)
           on conflict (kind, id) do update set
             updated_at = excluded.updated_at,
             deleted_at = excluded.deleted_at,
