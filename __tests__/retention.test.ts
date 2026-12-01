@@ -7,6 +7,11 @@ describe('retentionCutoff', () => {
   it('goes back calendar months', () => {
     expect(retentionCutoff('6m', '2026-11-28')).toBe('2026-05-28');
     expect(retentionCutoff('1y', '2026-11-28')).toBe('2025-11-28');
+    expect(retentionCutoff('3m', '2026-11-28')).toBe('2026-08-28');
+    expect(retentionCutoff('1m', '2026-11-28')).toBe('2026-10-28');
+    expect(retentionCutoff('1m', '2026-01-15')).toBe('2025-12-15');
+    expect(retentionCutoff('1m', '2026-03-31')).toBe('2026-02-28');
+    expect(retentionCutoff('3m', '2026-05-31')).toBe('2026-02-28');
   });
   it('crosses the year boundary', () => {
     expect(retentionCutoff('6m', '2026-03-15')).toBe('2025-09-15');
@@ -24,8 +29,10 @@ describe('parseRetention', () => {
   it('accepts stored values and falls back to Never', () => {
     expect(parseRetention('6m')).toBe('6m');
     expect(parseRetention('1y')).toBe('1y');
+    expect(parseRetention('1m')).toBe('1m');
+    expect(parseRetention('3m')).toBe('3m');
     expect(parseRetention(null)).toBe('never');
-    expect(parseRetention('3m')).toBe('never');
+    expect(parseRetention('2m')).toBe('never');
   });
 });
 

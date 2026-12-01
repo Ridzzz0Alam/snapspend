@@ -27,6 +27,8 @@ const receiptsText = (n: number) => `${n} receipt${n === 1 ? '' : 's'}`;
 
 const SUBTITLES: Record<Retention, string> = {
   never: 'Keep every photo',
+  '1m': 'Delete photos of receipts older than 1 month',
+  '3m': 'Delete photos of receipts older than 3 months',
   '6m': 'Delete photos of receipts older than 6 months',
   '1y': 'Delete photos of receipts older than 1 year',
 };

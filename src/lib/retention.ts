@@ -1,20 +1,23 @@
 /**
- * Receipt photo retention (D46, D74): "Delete receipt images older than Never / 6 months / 1 year".
+ * Receipt photo retention (D46, D74, D99): "Delete receipt images older than Never / 1 month /
+ * 3 months / 6 months / 1 year".
  * Age is by the receipt's date. Only photos go; receipts and items stay.
  */
 
-export const RETENTION_OPTIONS = ['never', '6m', '1y'] as const;
+export const RETENTION_OPTIONS = ['never', '1m', '3m', '6m', '1y'] as const;
 export type Retention = (typeof RETENTION_OPTIONS)[number];
 
 export const DEFAULT_RETENTION: Retention = 'never';
 
 export const RETENTION_LABELS: Record<Retention, string> = {
   never: 'Never',
+  '1m': '1 month',
+  '3m': '3 months',
   '6m': '6 months',
   '1y': '1 year',
 };
 
-const MONTHS: Record<Exclude<Retention, 'never'>, number> = { '6m': 6, '1y': 12 };
+const MONTHS: Record<Exclude<Retention, 'never'>, number> = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
