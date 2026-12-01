@@ -5,19 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-01, evening)
 
-**Where we stopped:** Main balance (D105) is **built, tested and committed but not on any phone yet**. Everything else from 2026-12-01 is on the OnePlus and in GitHub Release `v2026.12.01.2`.
-
-**To finish Main balance (in this order):**
-1. Owner runs this once in the Neon console (SQL Editor), so the server accepts balance entries:
-   ```sql
-   alter table sync_docs drop constraint if exists sync_docs_kind_check;
-   alter table sync_docs add constraint sync_docs_kind_check
-     check (kind in ('receipt', 'categories', 'aliases', 'balance'));
-   ```
-2. Deploy the Worker: `cd server && npx wrangler deploy` (needs the owner's OK each time; auto mode blocks it).
-3. Install the APK built from the latest commit on the OnePlus (`cd android && ./gradlew :app:assembleRelease`, then `adb install -r`), check Home → Main balance, and let the owner **Set balance** to the real bank figure.
-4. Publish a new GitHub Release for the S23 (README "Publish a release").
-   Until steps 1–2 are done, don't create balance entries on a phone: the sync push would fail.
+**Where we stopped:** Main balance (D105, D106: balance on top of Home, expenses below it) is **finished**: Neon constraint updated, Worker deployed, on the OnePlus (owner set the balance), and in GitHub Release `v2026.12.01.3` for the S23.
 
 **Done on 2026-12-01 (all pushed):**
 - In-app popups, calendar and time picker (D97); daily total notification at 23:30 with a ka-ching sound, stepped alarm for OxygenOS (D98); Home scrolls to the picked day.
@@ -29,21 +17,22 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Open checks for the owner:**
 - The first real 23:30 notification (with sound) tonight; then tick "Daily total at 23:30" in the Backlog.
-- Install `v2026.12.01.2` on the S23 (GitHub, signed in) and give it notification + Wallet access.
+- Install `v2026.12.01.3` on the S23 (GitHub, signed in) and give it notification + Wallet access.
 - SPAR receipt dated 24/11 should be 26/11 (not changed yet).
 - Earlier items still open: OpenRouter / LLM API real-key check.
 
-**Phone state:** OnePlus 7 has the build from commit `a2797ed` (before Main balance). S23 still has the old build `eb4ce71` until the owner installs a release.
+**Phone state:** OnePlus 7 has the release build with Main balance on top (D106). S23 still has the old build `eb4ce71` until the owner installs `v2026.12.01.3`.
 
 **Next ideas** (Backlog, "Owner's ideas for later"): second account in EUR with a toggle on Home (owner asked, then chose one balance for now), expenses that aren't shop purchases, "payment without a receipt" notification with the Wallet listener writing straight to the database, CI/CD, Docker.
 
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
 - Ask the owner to test on the phone before ticking UI items; tick and commit once confirmed.
+- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (README "Publish a release", tag `vYYYY.MM.DD`, then `.2`, `.3` on the same day) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
-- `npx tsc --noEmit`, `npx eslint app src __tests__ server/src modules/wallet-listener/src`, `cd server && npx tsc --noEmit` and `npx jest` (463 tests) all pass.
+- `npx tsc --noEmit`, `npx eslint app src __tests__ server/src modules/wallet-listener/src`, `cd server && npx tsc --noEmit` and `npx jest` (506 tests) all pass.
 - The working tree is clean and pushed.
 - Native rebuild needed only when `modules/` or a native package changes (then `CI=1 npx expo prebuild --platform android --no-install` first). Release APK: `cd android && ./gradlew :app:assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`.
 - Phones over wireless adb: ports change; find them with `adb mdns services` (OnePlus `adb-a6f5ca55…`, S23 `adb-R5CW90MH32E…`). uiautomator dumps + `input tap` at element bounds work well; check `mCurrentFocus` is Snap Spend before tapping.
@@ -234,7 +223,7 @@ Work on these one at a time, in any order the owner picks. Each needs a short de
   - Built 2026-12-01 (D98): native module `modules/daily-total` (exact alarm in steps, because OxygenOS delays exact alarms by up to 1 h; receiver reads the database and posts "Today's total expense is 3,540 Ft"; re-set after reboot/update), sound "ka-ching" (`res/raw/snapspend_ka_ching.wav`, made by `modules/daily-total/tools/make_tone.py`), Settings → Notifications → Daily total (switch, time, Send a test now), tap opens Home on that day (`?day=`). The balance line waits for the Main balance idea.
   - On the OnePlus (release build): test alarms at 15:30 (posted 15:30:11) and 15:45 (three steps, posted 15:45:17) with the app in the background; tapping opened Home on today; total 1,158 Ft matched Home. Reset to 23:30.
   - To tick: the owner gets the real 23:30 notification (with the ka-ching) tonight.
-- [ ] **Main balance.** Enter the current account balance; every expense lowers it, so the app shows what is left alongside what was spent. To decide: one balance or several (card / cash), adding income or top-ups (salary, transfers), correcting it to match the bank, whether Wallet payments and manual expenses both count, and where it shows (Home card, Insights). Data model change: money stays integer forints; must sync between the phones (syncProtocol) and be in backups.
+- [x] **Main balance.** Built 2026-12-01 (D105, D106): balance on top of Home, Set balance / Add money, synced and in backups; Neon constraint updated and Worker deployed the same day. Enter the current account balance; every expense lowers it, so the app shows what is left alongside what was spent. To decide: one balance or several (card / cash), adding income or top-ups (salary, transfers), correcting it to match the bank, whether Wallet payments and manual expenses both count, and where it shows (Home card, Insights). Data model change: money stays integer forints; must sync between the phones (syncProtocol) and be in backups.
   - Built 2026-12-01 (D105): one balance in Ft, Set balance / Add money, Home card, 23:30 notification line, synced and backed up. Not installed yet: see the handoff steps. A second EUR account with a Home toggle is for later.
 - [ ] **UI refresh.** Make the app look more modern and appealing: colours and theme, Home cards, charts, spacing, icons, animations, empty states. Start from screenshots of every screen and agree a direction with the owner first (keep SPEC §7 accessibility, no em dashes in app text).
 - [x] **Latest APK on GitHub.** Publish each release APK on GitHub (a GitHub Release per version, with the APK attached), so the owner can download and install it on any phone without a cable or adb. To decide: build it locally and upload with `gh release create`, or build it in GitHub Actions (then the release keystore and its passwords become repository secrets). Note: the repo's visibility decides who can download it; the APK contains no API keys (keys are entered in Settings; the `.env` key is dev-builds only, D52), but check again before publishing.

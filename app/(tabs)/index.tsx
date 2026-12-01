@@ -198,6 +198,8 @@ export default function HomeScreen() {
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
       <View style={[styles.monthCard, { backgroundColor: c.card, borderColor: c.border }]}>
+        <BalanceHeader />
+        <View style={[styles.divider, { backgroundColor: c.border }]} />
         <View style={[styles.monthRow, { backgroundColor: 'transparent' }]}>
           <ArrowButton direction="left" label="Previous month" onPress={() => changeMonth(-1)} />
           <Pressable
@@ -223,7 +225,7 @@ export default function HomeScreen() {
             disabled={atCurrent}
           />
         </View>
-        <Text style={styles.big}>{formatFt(monthTotal)}</Text>
+        <Text style={styles.monthTotal}>{formatFt(monthTotal)}</Text>
         <Text style={{ color: c.muted, fontSize: 13, textAlign: 'center' }}>
           {count} expense{count === 1 ? '' : 's'} on {days.length} day
           {days.length === 1 ? '' : 's'}
@@ -244,8 +246,6 @@ export default function HomeScreen() {
           </Pressable>
         )}
       </View>
-
-      <BalanceCard />
 
       {/* Adding expenses lives on Home (D104, the Scan tab was removed). */}
       <Button label="Scan receipt" onPress={scan} style={styles.scan} />
@@ -451,8 +451,11 @@ function ArrowButton({
   );
 }
 
-/** Main balance on Home (D105); tap for the details, Add money and Set balance. */
-function BalanceCard() {
+/**
+ * Main balance at the top of Home's first card (D105, D106), above the month's expenses.
+ * Tap for the details, Add money and Set balance.
+ */
+function BalanceHeader() {
   const c = usePalette();
   const summary = useBalance();
   return (
@@ -462,27 +465,23 @@ function BalanceCard() {
         summary ? `Main balance ${formatFt(summary.balance)}. Open` : 'Set your main balance'
       }
       onPress={() => router.push('/balance')}
-      style={({ pressed }) => [
-        styles.balance,
-        { backgroundColor: c.card, borderColor: c.border },
-        pressed && { opacity: 0.7 },
-      ]}
+      style={({ pressed }) => [styles.balance, pressed && { opacity: 0.7 }]}
     >
-      <View style={[styles.flex, { backgroundColor: 'transparent' }]}>
-        <Text style={{ color: c.muted, fontSize: 13 }}>Main balance</Text>
-        {summary ? (
-          <Text style={[styles.balanceAmount, summary.balance < 0 && { color: c.error }]}>
-            {formatFt(summary.balance)}
-          </Text>
-        ) : (
-          <Text style={{ color: c.link, fontSize: 16 }}>Set your balance</Text>
-        )}
+      <View style={[styles.balanceTitleRow, { backgroundColor: 'transparent' }]}>
+        <Text style={[styles.monthTitle, { color: c.muted }]}>Main balance</Text>
+        <SymbolView
+          name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
+          tintColor={c.muted}
+          size={18}
+        />
       </View>
-      <SymbolView
-        name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
-        tintColor={c.muted}
-        size={22}
-      />
+      {summary ? (
+        <Text style={[styles.big, summary.balance < 0 && { color: c.error }]}>
+          {formatFt(summary.balance)}
+        </Text>
+      ) : (
+        <Text style={{ color: c.link, fontSize: 20, textAlign: 'center' }}>Set your balance</Text>
+      )}
     </Pressable>
   );
 }
@@ -544,16 +543,10 @@ const styles = StyleSheet.create({
   scan: { minHeight: 56 },
   queue: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 44, justifyContent: 'center' },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  balance: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  balanceAmount: { fontSize: 22, fontWeight: '700' },
+  balance: { alignItems: 'center', gap: 2, paddingVertical: 6, minHeight: 44 },
+  balanceTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: 6 },
+  monthTotal: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   empty: { textAlign: 'center', marginTop: 24 },
   day: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
   dayHead: {
