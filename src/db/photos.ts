@@ -1,6 +1,7 @@
 /** Database side of receipt photo sync (D93). The planning is pure (`src/lib/photoSync.ts`). */
-import { eq, isNotNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 
+import type { GalleryRow } from '@/lib/photoGallery';
 import {
   addImagePath,
   basename,
@@ -24,6 +25,29 @@ export function listPhotoRows(db: Pick<AppDatabase, 'select'>): PhotoRow[] {
     })
     .from(receipts)
     .where(or(isNotNull(receipts.imagePaths), isNotNull(receipts.photos)))
+    .all();
+}
+
+/** Live expenses that list a photo or have photo files, for From Cloud (D114). */
+export function listGalleryRows(db: Pick<AppDatabase, 'select'>): GalleryRow[] {
+  return db
+    .select({
+      id: receipts.id,
+      store: receipts.store,
+      date: receipts.date,
+      time: receipts.time,
+      imagePaths: receipts.imagePaths,
+      photos: receipts.photos,
+      walletKey: receipts.walletKey,
+      deletedAt: receipts.deletedAt,
+    })
+    .from(receipts)
+    .where(
+      and(
+        isNull(receipts.deletedAt),
+        or(isNotNull(receipts.imagePaths), isNotNull(receipts.photos)),
+      ),
+    )
     .all();
 }
 

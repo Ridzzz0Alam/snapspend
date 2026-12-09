@@ -142,6 +142,16 @@ async function getToken(): Promise<string | null> {
   }
 }
 
+/**
+ * One receipt photo from the sync server, for From Cloud (D114). Null when this
+ * phone isn't signed in or the server doesn't have it; throws `SyncApiError` on network problems.
+ */
+export async function fetchServerPhoto(key: string): Promise<Uint8Array | null> {
+  const token = await getToken();
+  if (!token) return null;
+  return api.getPhoto(token, key);
+}
+
 async function forgetSignIn() {
   await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
   Storage.removeItemSync(ACCOUNT_KEY);

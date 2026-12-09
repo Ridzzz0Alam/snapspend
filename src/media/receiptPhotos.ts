@@ -4,7 +4,7 @@
  */
 import { File } from 'expo-file-system';
 
-function fileExists(uri: string): boolean {
+export function fileExists(uri: string): boolean {
   try {
     return new File(uri).exists;
   } catch {
