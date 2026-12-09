@@ -11,6 +11,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { showToast } from '@/components/dialogs';
 import { Text } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
@@ -150,7 +151,10 @@ export default function NotificationsScreen() {
                   kind="secondary"
                   style={styles.button}
                   accessibilityLabel="No receipt for this payment"
-                  onPress={() => setWalletNoReceipt(db, w.id, true)}
+                  onPress={() => {
+                    setWalletNoReceipt(db, w.id, true);
+                    showToast('Saved, no receipt for this payment');
+                  }}
                 />
                 <Button
                   label="Open"
