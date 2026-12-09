@@ -4,13 +4,16 @@
  * Tap an item for its price history.
  */
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openDatePicker } from '@/components/dialogs';
-import { CategoryBadge, EmptyStateGraphic } from '@/components/Graphics';
+import { CategoryBadge, EmptyStateGraphic, HeroBackdrop } from '@/components/Graphics';
 
 import { Text, View } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
@@ -70,10 +73,22 @@ function rangeOf(f: Filters, today: string): DateRange | null {
   return presetRange(f.range, today);
 }
 
+const WHITE = '#fff';
+const SOFT = 'rgba(255,255,255,0.78)';
+const GLASS = 'rgba(255,255,255,0.18)';
+
 export default function ItemsScreen() {
   const c = usePalette();
+  const insets = useSafeAreaInsets();
   const version = useReceiptsVersion();
   const today = isoFromDate(new Date());
+
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('light');
+      return () => setStatusBarStyle('auto');
+    }, []),
+  );
 
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<ItemSortKey>('date');
@@ -122,31 +137,71 @@ export default function ItemsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.top, { backgroundColor: 'transparent' }]}>
+      <LinearGradient
+        colors={c.heroGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.hero, { paddingTop: insets.top + 10 }]}
+      >
+        <HeroBackdrop />
+        <View style={[styles.heroTop, { backgroundColor: 'transparent' }]}>
+          <Text style={styles.heroTitle}>Items</Text>
+          <Text style={styles.heroSub}>
+            {rows.length} item{rows.length === 1 ? '' : 's'}, {formatFt(total)}
+          </Text>
+        </View>
         <View style={[styles.row, { backgroundColor: 'transparent' }]}>
-          <View style={[styles.searchBox, cardSurface(c)]}>
+          <View style={styles.searchBox}>
             <SymbolView
               name={{ android: 'search', ios: 'magnifyingglass', web: 'search' } as never}
-              tintColor={c.muted}
+              tintColor={SOFT}
               size={18}
             />
             <TextInput
               value={search}
               onChangeText={setSearch}
               placeholder="Search English or Hungarian name"
-              placeholderTextColor={c.muted}
+              placeholderTextColor={SOFT}
               autoCorrect={false}
               accessibilityLabel="Search items"
-              style={[styles.search, { color: c.text }]}
+              style={styles.search}
             />
           </View>
-          <Button
-            label={activeFilters ? `Filters (${activeFilters})` : 'Filters'}
-            kind={activeFilters ? 'primary' : 'secondary'}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={activeFilters ? `Filters, ${activeFilters} active` : 'Filters'}
             onPress={() => setShowFilters(true)}
-            style={styles.filterBtn}
-          />
+            style={({ pressed }) => [
+              styles.filterPill,
+              activeFilters > 0 && {
+                backgroundColor: c.themeId === 'wise' ? c.primary : WHITE,
+              },
+              pressed && { opacity: 0.75 },
+            ]}
+          >
+            <SymbolView
+              name={{ android: 'tune', ios: 'slider.horizontal.3', web: 'tune' } as never}
+              tintColor={
+                activeFilters > 0 ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE
+              }
+              size={18}
+            />
+            {activeFilters > 0 ? (
+              <Text
+                style={{
+                  color: c.themeId === 'wise' ? c.onPrimary : c.primary,
+                  fontSize: 12,
+                  fontWeight: '700',
+                }}
+              >
+                {activeFilters}
+              </Text>
+            ) : null}
+          </Pressable>
         </View>
+      </LinearGradient>
+
+      <View style={[styles.sortBar, { backgroundColor: 'transparent' }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -383,7 +438,23 @@ function FilterSheet({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 8 },
+  hero: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    gap: 10,
+    overflow: 'hidden',
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  heroTitle: { color: WHITE, fontSize: 22, fontWeight: '700' },
+  heroSub: { color: SOFT, fontSize: 12, fontWeight: '500' },
+  sortBar: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 6 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   flex: { flex: 1 },
   searchBox: {
@@ -391,17 +462,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 42,
+    minHeight: 40,
     borderRadius: 999,
     paddingHorizontal: 12,
+    backgroundColor: GLASS,
   },
   search: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 38,
     fontSize: 14,
+    color: WHITE,
     fontFamily: FONT.regular,
   },
-  filterBtn: { minHeight: 42, paddingHorizontal: 14 },
+  filterPill: {
+    minWidth: 40,
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: GLASS,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
   chips: { gap: 6, paddingVertical: 2 },
   chip: {
     minHeight: 34,

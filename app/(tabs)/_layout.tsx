@@ -74,6 +74,7 @@ export default function TabLayout() {
         name="log"
         options={{
           title: 'Daily Log',
+          headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={{ ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }}
@@ -88,6 +89,7 @@ export default function TabLayout() {
         name="items"
         options={{
           title: 'Items',
+          headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}

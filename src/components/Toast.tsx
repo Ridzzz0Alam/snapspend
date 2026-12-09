@@ -8,6 +8,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { hapticSuccess } from '@/lib/haptics';
+
 import { Text } from './Themed';
 import { usePalette } from './ui';
 
@@ -29,6 +31,7 @@ function notify() {
 }
 
 export function showToast(message: string, tone: ToastTone = 'default', durationMs = 2200): void {
+  if (tone === 'ok') hapticSuccess();
   if (timer) clearTimeout(timer);
   const id = ++seq;
   current = { id, message, tone };

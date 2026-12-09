@@ -13,13 +13,15 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroBackdrop } from '@/components/Graphics';
+import { Segmented } from '@/components/form';
+import { ScalePressable } from '@/components/ScalePressable';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
 import { cardSurface, usePalette, type Palette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
-import { setAppTheme, useAppTheme } from '@/hooks/useAppTheme';
+import { setAppTheme, setColorMode, useAppTheme, useColorMode } from '@/hooks/useAppTheme';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { getReaderConfig } from '@/hooks/useLlmSettings';
 import { useNow } from '@/hooks/useNow';
@@ -51,6 +53,7 @@ export default function SettingsScreen() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const themeId = useAppTheme();
+  const colorMode = useColorMode();
   const categories = useCategories();
   const aliases = useStoreAliases();
   const [summary, setSummary] = useState<Summary>({
@@ -191,36 +194,48 @@ export default function SettingsScreen() {
           {APP_THEMES.map((t) => {
             const active = themeId === t.id;
             return (
-              <Pressable
-                key={t.id}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${t.name} theme`}
-                onPress={() => {
-                  setAppTheme(t.id);
-                  showToast(`Switched to ${t.name}`, 'ok');
-                }}
-                style={({ pressed }) => [
-                  styles.themeChip,
-                  cardSurface(c),
-                  active && { borderWidth: 2, borderColor: c.primary },
-                  pressed && { opacity: 0.8 },
-                ]}
-              >
-                <LinearGradient
-                  colors={t.previewHero}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.swatch}
+              <View key={t.id} style={{ flex: 1 }}>
+                <ScalePressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${t.name} theme`}
+                  onPress={() => {
+                    setAppTheme(t.id);
+                    showToast(`Switched to ${t.name}`, 'ok');
+                  }}
+                  style={[
+                    styles.themeChip,
+                    cardSurface(c),
+                    active && { borderWidth: 2, borderColor: c.primary },
+                  ]}
                 >
-                  <View style={[styles.swatchDot, { backgroundColor: t.previewAccent }]} />
-                </LinearGradient>
-                <Text style={styles.themeName} numberOfLines={1}>
-                  {t.name}
-                </Text>
-              </Pressable>
+                  <LinearGradient
+                    colors={t.previewHero}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.swatch}
+                  >
+                    <View style={[styles.swatchDot, { backgroundColor: t.previewAccent }]} />
+                  </LinearGradient>
+                  <Text style={styles.themeName} numberOfLines={1}>
+                    {t.name}
+                  </Text>
+                </ScalePressable>
+              </View>
             );
           })}
+        </View>
+
+        <View style={[styles.modeWrap, cardSurface(c)]}>
+          <Segmented
+            options={['system', 'light', 'dark'] as const}
+            value={colorMode}
+            labels={{ system: 'System', light: 'Light', dark: 'Dark' }}
+            onChange={(m) => {
+              setColorMode(m);
+              showToast(`${m.charAt(0).toUpperCase() + m.slice(1)} mode`, 'ok');
+            }}
+          />
         </View>
 
         <Text style={[styles.sectionLabel, { color: c.muted, marginTop: 4 }]}>SMART FEATURES</Text>
@@ -355,26 +370,28 @@ function FeatureTile({
   const subColor = tone === 'warn' ? c.warn : c.muted;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${subtitle}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, cardSurface(c), pressed && { opacity: 0.8 }]}
-    >
-      <View style={[styles.tileIcon, { backgroundColor: iconBg }]}>
-        <SymbolView
-          name={{ android: icon, ios: icon, web: icon } as never}
-          tintColor={iconColor}
-          size={19}
-        />
-      </View>
-      <Text style={styles.tileTitle} numberOfLines={1}>
-        {title}
-      </Text>
-      <Text style={[styles.tileSub, { color: subColor }]} numberOfLines={2}>
-        {subtitle}
-      </Text>
-    </Pressable>
+    <View style={styles.tileWrap}>
+      <ScalePressable
+        accessibilityLabel={`${title}. ${subtitle}`}
+        onPress={onPress}
+        haptic
+        style={[styles.tile, cardSurface(c)]}
+      >
+        <View style={[styles.tileIcon, { backgroundColor: iconBg }]}>
+          <SymbolView
+            name={{ android: icon, ios: icon, web: icon } as never}
+            tintColor={iconColor}
+            size={19}
+          />
+        </View>
+        <Text style={styles.tileTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={[styles.tileSub, { color: subColor }]} numberOfLines={2}>
+          {subtitle}
+        </Text>
+      </ScalePressable>
+    </View>
   );
 }
 
@@ -443,10 +460,10 @@ const styles = StyleSheet.create({
   },
   swatchDot: { width: 12, height: 12, borderRadius: 6 },
   themeName: { fontSize: 12, fontWeight: '600' },
+  modeWrap: { borderRadius: 16, padding: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tileWrap: { width: '48%', flexGrow: 1 },
   tile: {
-    width: '48%',
-    flexGrow: 1,
     borderRadius: 16,
     padding: 12,
     gap: 6,

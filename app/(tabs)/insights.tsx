@@ -9,12 +9,14 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryBadge, EmptyStateGraphic, HeroBackdrop, StoreAvatar } from '@/components/Graphics';
 import { Text, View } from '@/components/Themed';
 import { cardSurface, usePalette, type Palette } from '@/components/ui';
+import { hapticTap } from '@/lib/haptics';
 import { categoryVisual } from '@/lib/themes';
 import { FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
@@ -87,6 +89,24 @@ export default function InsightsScreen() {
   const barSpace = chartWidth / 12;
   const maxMonth = Math.max(...monthly.map((m) => m.total), 1);
 
+  const swipeMonth = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-24, 24])
+        .failOffsetY([-18, 18])
+        .runOnJS(true)
+        .onEnd((e) => {
+          if (e.translationX > 40 && index > 0) {
+            hapticTap();
+            setSelected(months[index - 1]!);
+          } else if (e.translationX < -40 && index < months.length - 1) {
+            hapticTap();
+            setSelected(months[index + 1]!);
+          }
+        }),
+    [index, months],
+  );
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <LinearGradient
@@ -129,45 +149,49 @@ export default function InsightsScreen() {
           ))}
         </View>
 
-        <View style={styles.monthRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous month"
-            disabled={index <= 0}
-            onPress={() => setSelected(months[index - 1]!)}
-            style={[styles.arrow, index <= 0 && styles.dim]}
-          >
-            <SymbolView
-              name={{ android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never}
-              tintColor={WHITE}
-              size={26}
-            />
-          </Pressable>
-          <View style={styles.monthCenter}>
-            <Text style={styles.monthLabel}>{monthLabel(selected)}</Text>
-            <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
-              {formatFt(monthTotal)}
-            </Text>
-            <Text style={styles.monthSub}>
-              {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
-            </Text>
+        <GestureDetector gesture={swipeMonth}>
+          <View style={styles.monthRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              disabled={index <= 0}
+              onPress={() => setSelected(months[index - 1]!)}
+              style={[styles.arrow, index <= 0 && styles.dim]}
+            >
+              <SymbolView
+                name={
+                  { android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never
+                }
+                tintColor={WHITE}
+                size={26}
+              />
+            </Pressable>
+            <View style={styles.monthCenter}>
+              <Text style={styles.monthLabel}>{monthLabel(selected)}</Text>
+              <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
+                {formatFt(monthTotal)}
+              </Text>
+              <Text style={styles.monthSub}>
+                {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              disabled={index >= months.length - 1}
+              onPress={() => setSelected(months[index + 1]!)}
+              style={[styles.arrow, index >= months.length - 1 && styles.dim]}
+            >
+              <SymbolView
+                name={
+                  { android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never
+                }
+                tintColor={WHITE}
+                size={26}
+              />
+            </Pressable>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Next month"
-            disabled={index >= months.length - 1}
-            onPress={() => setSelected(months[index + 1]!)}
-            style={[styles.arrow, index >= months.length - 1 && styles.dim]}
-          >
-            <SymbolView
-              name={
-                { android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never
-              }
-              tintColor={WHITE}
-              size={26}
-            />
-          </Pressable>
-        </View>
+        </GestureDetector>
       </LinearGradient>
 
       <View style={[styles.body, { backgroundColor: 'transparent' }]}>

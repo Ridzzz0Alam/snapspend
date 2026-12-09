@@ -10,7 +10,8 @@ import { Image, KeyboardAvoidingView, ScrollView, StyleSheet } from 'react-nativ
 import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { showToast } from '@/components/Toast';
+import { Button, cardSurface, usePalette } from '@/components/ui';
 import { saveReceipt } from '@/hooks/saveReceipt';
 import { isoFromDate } from '@/lib/dates';
 import { useNormalizeOptions } from '@/hooks/useLists';
@@ -65,6 +66,7 @@ export default function NewExpenseScreen() {
       return;
     }
     if (photo) deleteTempFiles([photo.uri]);
+    showToast('Expense saved', 'ok');
     // Land on Home with the new entry highlighted (D89).
     router.dismissAll();
     router.navigate({ pathname: '/', params: { saved: saved.id, date: result.input.date } });
@@ -73,11 +75,13 @@ export default function NewExpenseScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: c.muted }}>
-          For card-only slips without an item list, or spending without a receipt (top-ups, coffee
-          machine…).
-        </Text>
-        <ReceiptForm draft={draft} setDraft={setDraft} errors={errors} showItems={false} />
+        <View style={[styles.card, cardSurface(c)]}>
+          <Text style={{ color: c.muted, fontSize: 13 }}>
+            For card-only slips without an item list, or spending without a receipt (top-ups, coffee
+            machine…).
+          </Text>
+          <ReceiptForm draft={draft} setDraft={setDraft} errors={errors} showItems={false} />
+        </View>
 
         <Text style={[styles.label, { color: c.muted }]}>Photo (optional)</Text>
         {photo ? (
@@ -106,9 +110,10 @@ export default function NewExpenseScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12, paddingBottom: 48 },
-  label: { fontSize: 13 },
+  container: { padding: 12, gap: 12, paddingBottom: 40 },
+  card: { borderRadius: 18, padding: 14, gap: 12 },
+  label: { fontSize: 13, fontWeight: '500', marginLeft: 2 },
   photoRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  photo: { width: 90, height: 120, borderRadius: 6, backgroundColor: '#888' },
-  save: { minHeight: 52, marginTop: 8 },
+  photo: { width: 90, height: 120, borderRadius: 12, backgroundColor: '#888' },
+  save: { minHeight: 46, marginTop: 6 },
 });

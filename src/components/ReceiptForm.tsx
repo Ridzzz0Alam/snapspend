@@ -26,7 +26,7 @@ import type { AdjustmentType, ItemUnit } from '@/lib/types';
 
 import { Banner, Field, Picker, Segmented } from './form';
 import { Text, View } from './Themed';
-import { Button, usePalette } from './ui';
+import { Button, cardSurface, usePalette } from './ui';
 
 const ADJ_TYPES: readonly AdjustmentType[] = ['discount', 'charge', 'points'];
 const ADJ_LABELS: Record<AdjustmentType, string> = {
@@ -180,10 +180,7 @@ export function ReceiptForm({
             <Text style={{ color: c.muted }}>None on this receipt.</Text>
           )}
           {draft.adjustments.map((a) => (
-            <View
-              key={a.key}
-              style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}
-            >
+            <View key={a.key} style={[styles.card, cardSurface(c)]}>
               <Segmented
                 options={ADJ_TYPES}
                 labels={ADJ_LABELS}
@@ -259,7 +256,7 @@ const ItemRow = memo(function ItemRow({
   const [picking, setPicking] = useState(false);
   const err = (f: string) => errors[`items.${item.key}.${f}`];
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+    <View style={[styles.card, cardSurface(c)]}>
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Field
           placeholder={`Item ${index + 1} (English name)`}
@@ -381,11 +378,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   flex1: { flex: 1 },
   flex2: { flex: 2 },
-  heading: { fontSize: 17, fontWeight: '600', marginTop: 8 },
-  card: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 8 },
+  heading: { fontSize: 15, fontWeight: '700', marginTop: 6 },
+  card: { borderRadius: 16, padding: 12, gap: 10 },
   original: { fontSize: 12 },
   unit: { gap: 4, width: 96 },
-  smallLabel: { fontSize: 13 },
+  smallLabel: { fontSize: 12, fontWeight: '500' },
   hint: { fontSize: 12 },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

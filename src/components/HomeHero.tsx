@@ -9,14 +9,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Storage from 'expo-sqlite/kv-store';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroBackdrop } from '@/components/Graphics';
+import { ScalePressable } from '@/components/ScalePressable';
 import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
 import { useBalance } from '@/hooks/useBalance';
+import { hapticTap } from '@/lib/haptics';
 import { useNotifications } from '@/hooks/useNotifications';
 import { monthLabel } from '@/lib/insights';
 import { formatFt } from '@/lib/money';
@@ -71,6 +74,7 @@ export function HomeHero({
   const [hidden, setHidden] = useState(readHideBalance);
 
   function toggleHidden() {
+    hapticTap();
     setHidden((prev) => {
       const next = !prev;
       try {
@@ -81,6 +85,25 @@ export function HomeHero({
       return next;
     });
   }
+
+  // Swipe right for previous month, swipe left for next month.
+  const swipeMonth = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-24, 24])
+        .failOffsetY([-18, 18])
+        .runOnJS(true)
+        .onEnd((e) => {
+          if (e.translationX > 40) {
+            hapticTap();
+            onPrev();
+          } else if (e.translationX < -40 && !atCurrent) {
+            hapticTap();
+            onNext();
+          }
+        }),
+    [onPrev, onNext, atCurrent],
+  );
   const notices = useNotifications().length;
 
   // White status bar icons over the colour band while Home is showing.
@@ -211,30 +234,32 @@ export function HomeHero({
         </Pressable>
       </View>
 
-      <View style={styles.monthRow}>
-        <RoundArrow direction="left" label="Previous month" onPress={onPrev} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Expenses in ${monthLabel(month)}, ${formatFt(monthTotal)}. Choose a date`}
-          onPress={onPickDate}
-          style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
-        >
-          <View style={styles.pillTexts}>
-            <Text style={styles.pillLabel} numberOfLines={1}>
-              Expenses in {monthLabel(month)}
-            </Text>
-            <Text style={styles.pillText} numberOfLines={1} adjustsFontSizeToFit>
-              {formatFt(monthTotal)}
-            </Text>
-          </View>
-          <SymbolView
-            name={{ android: 'calendar_month', ios: 'calendar', web: 'calendar_month' } as never}
-            tintColor={WHITE}
-            size={18}
-          />
-        </Pressable>
-        <RoundArrow direction="right" label="Next month" onPress={onNext} disabled={atCurrent} />
-      </View>
+      <GestureDetector gesture={swipeMonth}>
+        <View style={styles.monthRow}>
+          <RoundArrow direction="left" label="Previous month" onPress={onPrev} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Expenses in ${monthLabel(month)}, ${formatFt(monthTotal)}. Choose a date`}
+            onPress={onPickDate}
+            style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+          >
+            <View style={styles.pillTexts}>
+              <Text style={styles.pillLabel} numberOfLines={1}>
+                Expenses in {monthLabel(month)}
+              </Text>
+              <Text style={styles.pillText} numberOfLines={1} adjustsFontSizeToFit>
+                {formatFt(monthTotal)}
+              </Text>
+            </View>
+            <SymbolView
+              name={{ android: 'calendar_month', ios: 'calendar', web: 'calendar_month' } as never}
+              tintColor={WHITE}
+              size={18}
+            />
+          </Pressable>
+          <RoundArrow direction="right" label="Next month" onPress={onNext} disabled={atCurrent} />
+        </View>
+      </GestureDetector>
       <Text style={styles.sub}>
         {isThisMonth ? `${counts}, today ${formatFt(todayTotal)}` : counts}
       </Text>
@@ -279,23 +304,26 @@ function Action({
   const mainBg = c.themeId === 'wise' ? c.primary : WHITE;
   const mainFg = c.themeId === 'wise' ? c.onPrimary : c.primary;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-    >
-      <View style={[styles.circle, { backgroundColor: main ? mainBg : GLASS }]}>
-        <SymbolView
-          name={{ android: icon, ios: 'circle', web: icon } as never}
-          tintColor={main ? mainFg : WHITE}
-          size={22}
-        />
-      </View>
-      <Text style={styles.actionLabel} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
+    <View style={styles.action}>
+      <ScalePressable
+        accessibilityLabel={label}
+        onPress={onPress}
+        haptic
+        scaleTo={0.92}
+        style={styles.actionInner}
+      >
+        <View style={[styles.circle, { backgroundColor: main ? mainBg : GLASS }]}>
+          <SymbolView
+            name={{ android: icon, ios: 'circle', web: icon } as never}
+            tintColor={main ? mainFg : WHITE}
+            size={22}
+          />
+        </View>
+        <Text style={styles.actionLabel} numberOfLines={1}>
+          {label}
+        </Text>
+      </ScalePressable>
+    </View>
   );
 }
 
@@ -418,7 +446,8 @@ const styles = StyleSheet.create({
   backLink: { alignSelf: 'center' },
   backText: { color: WHITE, fontSize: 13, textDecorationLine: 'underline' },
   actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  action: { flex: 1, alignItems: 'center', gap: 5 },
+  action: { flex: 1, alignItems: 'center' },
+  actionInner: { alignItems: 'center', gap: 5 },
   circle: {
     width: 48,
     height: 48,
