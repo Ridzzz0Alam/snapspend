@@ -32,6 +32,9 @@ Currency is HUF (Ft). Dates are displayed `DD/MM/YYYY`. The UI is in English.
   (e.g. "Yettel Recharge", "University Coffee Machine", "Skrill Card Recharge").
 - Fields: date, store/label, total, optional category, optional note, optional photo.
 - Stored as a receipt with zero items and `kind = 'manual'` or `kind = 'total_only'`.
+- A switch at the top adds an **Expense**, a **Transfer** or a **Pass** (DECISIONS D113).
+  - Transfer: recipient, amount sent, optional fee, optional amount received and currency. Stored as `kind = 'transfer'`; it lowers the main balance but is not spending: not in Home's day list or month total, the Daily Log, Insights or exports. Home shows a "Transfers in <month>" row that opens the Transfers screen.
+  - Pass: an expense with valid-from and valid-until days (default: one month from the date) in Transport & Passes; the 23:30 notification reminds the evening before it ends.
 
 ### 2.4 Daily Log
 - Date range picker (presets: This week, This month, Last month, Custom).
@@ -65,14 +68,16 @@ Currency is HUF (Ft). Dates are displayed `DD/MM/YYYY`. The UI is in English.
 
 ## 3. Categories (default, editable)
 Dairy & Eggs, Bakery, Fruit & Veg, Meat & Fish, Pantry (canned, rice, oil, spices), Snacks & Sweets,
-Drinks & Coffee, Frozen, Household & Cleaning, Personal care, Eating out, Phone & Top-ups, Other.
+Drinks & Coffee, Frozen, Household & Cleaning, Personal care, Eating out, Phone & Top-ups,
+Transport & Passes, Clothes & Shoes, Electronics, Hardware & Tools, Rent & Bills, Subscriptions & Online,
+Health & Pharmacy, Education & Fees, Other (the eight before Other added in DECISIONS D113).
 
 ## 4. Data model (drizzle, SQLite)
 
 ```ts
 receipts {
   id: text pk (uuid)
-  kind: text  // 'scanned' | 'total_only' | 'manual'
+  kind: text  // 'scanned' | 'total_only' | 'manual' | 'transfer' (D113)
   store: text
   date: text  // ISO 'YYYY-MM-DD'
   time: text | null  // 'HH:MM'
@@ -83,6 +88,11 @@ receipts {
   imagePaths: text | null    // JSON array of file URIs
   rawGeminiJson: text | null // keep for debugging / re-parse
   note: text | null
+  transferFee: integer | null      // Ft; transfers only, included in printedTotal (D113)
+  receivedAmount: integer | null   // hundredths of receivedCurrency (D113)
+  receivedCurrency: text | null    // 'BDT', 'EUR' ...
+  validFrom: text | null           // passes: ISO first and last valid day (D113)
+  validUntil: text | null
   createdAt: integer, updatedAt: integer
 }
 
