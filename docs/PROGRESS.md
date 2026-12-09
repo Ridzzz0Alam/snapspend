@@ -3,6 +3,14 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-09, after v2026.12.09.4)
+
+**Where we stopped:** non-shop expenses (DECISIONS D113) were checked by the owner on the OnePlus, committed, pushed and published as GitHub Release **`v2026.12.09.4`**, together with the owner's status bar padding change (`useHeroTopPadding`). The S23 still needs this release (install from GitHub) before it receives a transfer; the Worker with the new sync schema is already deployed (version 9fbce703). The working tree is clean except the owner's untracked `SS01.jpeg`, `uiux.md` and `.vscode/`; leave them out of git.
+
+**What D113 added:** 8 new categories; an Expense / Transfer / Pass switch on Add expense and on Edit (entries without items); transfers (recipient, sent, fee, received + currency, migration `0009_non_shop`) lower the balance but stay out of spending, Daily Log and Insights, with a Transfers screen from Home; passes with valid days and "Your <pass> ends tomorrow." in the 23:30 notification (Kotlin). Tests `__tests__/nonShop.test.ts`.
+
+**Next:** quick buttons for frequent expenses on Add expense; Insights split shopping vs other spending; reading transfer/ticket screenshots with the LLM. Older open checks below still apply.
+
 ## HANDOFF — read this first (2026-12-09, evening)
 
 **Where we stopped:** everything is committed, pushed and in GitHub Release **`v2026.12.09.3`** (UI refresh on the remaining screens, System/Light/Dark colour mode, press animation and light vibration), which is also on the OnePlus. Next: non-shop expenses with quick buttons on Add expense, then price change on Review and a monthly budget (discussed 2026-12-09, owner to decide). The working tree is clean except the owner's untracked `SS01.jpeg` (design reference), `uiux.md` (UI templates) and `.vscode/`; leave them out of git.
@@ -266,3 +274,4 @@ Work on these one at a time, in any order the owner picks. Each needs a short de
   - **Insights:** a split between shopping and other spending.
   - **Receipts by photo:** whether a photo or screenshot can be read (a Google Play email, a MÁV/Volán ticket, a transfer confirmation), with the LLM prompt (SPEC §5) learning these kinds.
   - Also check how Google Wallet payments for online purchases and transport look in the notification, so they get the right category automatically.
+  - Built 2026-12-09 (D113): eight new categories; Add expense switch Expense / Transfer / Pass; transfers (recipient, sent, fee, received + currency) lower the balance but stay out of spending, Daily Log and Insights, with a Transfers screen from Home; passes with valid days and a 23:30 reminder the evening before they end. Migration `0009_non_shop`, tests `__tests__/nonShop.test.ts`. Checked by the owner on the OnePlus and released in `v2026.12.09.4`; the Worker is deployed. Still open from the list above: what a transfer looks like in Google Wallet, reading transfer/ticket screenshots with the LLM, an Insights split.
