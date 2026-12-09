@@ -131,7 +131,9 @@ export default function SettingsScreen() {
           icon="sync"
           title="Sync between phones"
           subtitle={syncSummary}
-          subtitleTone={sync.signedIn && sync.lastError ? 'warn' : 'muted'}
+          subtitleTone={
+            !sync.signedIn ? 'muted' : sync.lastError ? 'warn' : sync.running ? 'muted' : 'ok'
+          }
           onPress={open('/settings/sync')}
         />
       </SettingsGroup>
@@ -189,6 +191,6 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 24 },
-  version: { textAlign: 'center', fontSize: 12, marginTop: 8 },
+  container: { padding: 12, gap: 16, paddingBottom: 32 },
+  version: { textAlign: 'center', fontSize: 12, marginTop: 4 },
 });

@@ -55,7 +55,7 @@ export function Field({
           {
             color: c.text,
             backgroundColor: c.field,
-            borderColor: error ? c.error : c.border,
+            borderColor: error ? c.error : 'transparent',
           },
         ]}
       />
@@ -71,11 +71,12 @@ export function Banner({ tone, children }: { tone: Tone; children: ReactNode }) 
   const fg = { ok: c.ok, warn: c.warn, error: c.error }[tone];
   const bg = { ok: c.okBg, warn: c.warnBg, error: c.errorBg }[tone];
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={[styles.banner, { backgroundColor: bg, borderColor: fg }]}
-    >
-      {typeof children === 'string' ? <Text style={{ color: fg }}>{children}</Text> : children}
+    <View accessibilityLiveRegion="polite" style={[styles.banner, { backgroundColor: bg }]}>
+      {typeof children === 'string' ? (
+        <Text style={{ color: fg, fontWeight: '500' }}>{children}</Text>
+      ) : (
+        children
+      )}
     </View>
   );
 }
@@ -94,7 +95,7 @@ export function Segmented<T extends string>({
 }) {
   const c = usePalette();
   return (
-    <View style={[styles.segmented, { borderColor: c.border }]}>
+    <View style={[styles.segmented, { backgroundColor: c.field }]}>
       {options.map((o) => {
         const selected = o === value;
         return (
@@ -103,7 +104,7 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(o)}
-            style={[styles.segment, { backgroundColor: selected ? c.primary : c.field }]}
+            style={[styles.segment, selected && { backgroundColor: c.primary }]}
           >
             <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600' }}>
               {labels?.[o] ?? o}
@@ -179,22 +180,23 @@ export function Picker({
 
 const styles = StyleSheet.create({
   field: { gap: 4 },
-  label: { fontSize: 13 },
+  label: { fontSize: 12, fontWeight: '500', marginLeft: 2 },
   input: {
     fontFamily: FONT.regular,
-    minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    fontSize: 16,
+    minHeight: 44,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    fontSize: 15,
   },
-  inputSmall: { minHeight: 44, fontSize: 15, paddingHorizontal: 8 },
-  error: { fontSize: 12 },
-  banner: { borderWidth: 1, borderRadius: 8, padding: 10, gap: 4 },
-  segmented: { flexDirection: 'row', borderWidth: 1, borderRadius: 8, overflow: 'hidden' },
+  inputSmall: { minHeight: 42, fontSize: 14, paddingHorizontal: 10 },
+  error: { fontSize: 12, marginLeft: 2 },
+  banner: { borderRadius: 14, padding: 12, gap: 4 },
+  segmented: { flexDirection: 'row', borderRadius: 999, padding: 3, gap: 3 },
   segment: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 38,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
@@ -202,12 +204,17 @@ const styles = StyleSheet.create({
   pickerButton: {
     minHeight: 44,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
     justifyContent: 'center',
   },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
-  sheet: { borderRadius: 12, borderWidth: 1, maxHeight: '80%', paddingVertical: 8 },
-  sheetTitle: { fontSize: 17, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 8 },
-  option: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 },
+  sheet: {
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    maxHeight: '80%',
+    paddingVertical: 8,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 8 },
+  option: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
 });

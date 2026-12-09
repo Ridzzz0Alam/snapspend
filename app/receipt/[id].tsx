@@ -15,7 +15,7 @@ import { showAlert } from '@/components/dialogs';
 import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { Button, cardSurface, usePalette } from '@/components/ui';
 import { ImageViewer } from '@/components/ZoomableImage';
 
 import { db } from '@/db/client';
@@ -140,7 +140,7 @@ function ReceiptView({
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Expense' }} />
       <ScrollView contentContainerStyle={styles.container}>
-        <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.border }]}>
+        <View style={[styles.summary, cardSurface(c)]}>
           <Text style={styles.viewStore}>{stored.store}</Text>
           <Text style={{ color: c.muted }}>
             {formatLogDate(stored.date)}
@@ -149,14 +149,24 @@ function ReceiptView({
               ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
               : ''}
           </Text>
-          <Text style={styles.viewTotal}>{formatFt(total)}</Text>
+          <Text style={[styles.viewTotal, { color: c.primary }]}>{formatFt(total)}</Text>
           {payment ? <Text style={{ color: c.muted }}>{payment}</Text> : null}
-          {stored.category ? <Text style={{ color: c.muted }}>{stored.category}</Text> : null}
+          {stored.category ? (
+            <View style={[styles.pillBadge, { backgroundColor: c.field }]}>
+              <Text style={{ color: c.text, fontSize: 12, fontWeight: '600' }}>
+                {stored.category}
+              </Text>
+            </View>
+          ) : null}
           {stored.walletKey ? (
-            <Text style={{ color: c.muted }}>
-              Paid with Google Wallet
-              {stored.walletDescriptor ? `\n${stored.walletDescriptor}` : ''}
-            </Text>
+            <View style={[styles.pillBadge, { backgroundColor: c.primarySoft }]}>
+              <Text
+                style={{ color: c.primary, fontSize: 12, fontWeight: '600', textAlign: 'center' }}
+              >
+                Paid with Google Wallet
+                {stored.walletDescriptor ? `  (${stored.walletDescriptor})` : ''}
+              </Text>
+            </View>
           ) : null}
         </View>
 
@@ -167,7 +177,7 @@ function ReceiptView({
         )}
 
         {stored.items.length > 0 && (
-          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[styles.section, cardSurface(c)]}>
             <Text style={[styles.sectionTitle, { color: c.muted }]}>
               {stored.items.length} item{stored.items.length === 1 ? '' : 's'}
             </Text>
@@ -213,7 +223,7 @@ function ReceiptView({
         )}
 
         {stored.note ? (
-          <View style={[styles.section, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[styles.section, cardSurface(c)]}>
             <Text style={[styles.sectionTitle, { color: c.muted }]}>Note</Text>
             <Text>{stored.note}</Text>
           </View>
@@ -415,28 +425,40 @@ function DetailForm({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  container: { padding: 16, gap: 12, paddingBottom: 48 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 20 },
+  container: { padding: 12, gap: 10, paddingBottom: 40 },
   pages: { gap: 8 },
-  attachRow: { flexDirection: 'row', gap: 10 },
-  walletButtons: { gap: 10, marginTop: 8 },
-  page: { width: 150, height: 200, borderRadius: 6, backgroundColor: '#888' },
+  attachRow: { flexDirection: 'row', gap: 8 },
+  walletButtons: { gap: 8, marginTop: 6 },
+  page: { width: 126, height: 168, borderRadius: 12, backgroundColor: '#888' },
   hint: { fontSize: 12 },
-  save: { minHeight: 52, marginTop: 8 },
-  summary: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4, alignItems: 'center' },
-  viewStore: { fontSize: 22, fontWeight: '700' },
-  viewTotal: { fontSize: 30, fontWeight: '700', marginTop: 6 },
-  section: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  sectionTitle: { fontSize: 13, marginBottom: 4 },
+  save: { minHeight: 44, marginTop: 6 },
+  summary: { borderRadius: 18, padding: 16, gap: 4, alignItems: 'center' },
+  pillBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 3,
+  },
+  viewStore: { fontSize: 19, fontWeight: '700' },
+  viewTotal: { fontSize: 26, fontWeight: '700', marginTop: 2 },
+  section: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  itemName: { fontSize: 15, fontWeight: '500' },
-  itemTotal: { fontSize: 15, fontWeight: '600' },
+  itemName: { fontSize: 14, fontWeight: '600' },
+  itemTotal: { fontSize: 14, fontWeight: '700' },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 10 },
-  totalLabel: { fontSize: 16, fontWeight: '700' },
+  totalLabel: { fontSize: 15, fontWeight: '700' },
 });

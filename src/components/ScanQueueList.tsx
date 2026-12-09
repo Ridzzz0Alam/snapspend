@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, StyleSheet } from 'react-native';
 
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { Button, cardSurface, usePalette } from '@/components/ui';
 import { removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
 import { formatFt } from '@/lib/money';
 import type { ScanJob } from '@/lib/scanQueue';
@@ -44,7 +44,7 @@ function JobRow({ job }: { job: ScanJob }) {
   const open = () => router.push({ pathname: '/review/[jobId]', params: { jobId: job.id } });
 
   return (
-    <View style={[styles.job, { borderColor: c.border, backgroundColor: c.card }]}>
+    <View style={[styles.job, cardSurface(c)]}>
       <Pressable
         onPress={canOpen ? open : undefined}
         disabled={!canOpen}
@@ -97,12 +97,12 @@ function JobRow({ job }: { job: ScanJob }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 10, backgroundColor: 'transparent' },
-  row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  job: { borderWidth: 1, borderRadius: 10, padding: 12, gap: 10 },
-  jobMain: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  thumb: { width: 48, height: 64, borderRadius: 4, backgroundColor: '#888' },
-  jobText: { flex: 1, gap: 4 },
-  jobTitle: { fontSize: 16, fontWeight: '600' },
+  list: { gap: 8, backgroundColor: 'transparent' },
+  row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  job: { borderRadius: 16, padding: 12, gap: 10 },
+  jobMain: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  thumb: { width: 44, height: 58, borderRadius: 8, backgroundColor: '#888' },
+  jobText: { flex: 1, gap: 3 },
+  jobTitle: { fontSize: 14, fontWeight: '600' },
   statusRow: { flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' },
 });

@@ -7,24 +7,45 @@ import { useColorScheme } from './useColorScheme';
 
 export type Palette = ReturnType<typeof usePalette>;
 
+/** Shared blue-to-indigo gradient for Home, Insights, and Main Balance headers (D107). */
+export function heroColors(dark: boolean): [string, string] {
+  return dark ? ['#1D3F9A', '#3B2A86'] : ['#2F6FED', '#5A45D6'];
+}
+
 export function usePalette() {
   const dark = useColorScheme() === 'dark';
   return {
     dark,
-    text: dark ? '#fff' : '#000',
-    muted: dark ? '#9a9a9a' : '#666',
-    border: dark ? '#444' : '#ccc',
-    field: dark ? '#1c1c1e' : '#f2f2f2',
-    card: dark ? '#141416' : '#fafafa',
-    link: dark ? '#7aa7ff' : '#2f6fed',
-    primary: '#2f6fed',
-    ok: dark ? '#66bb6a' : '#2e7d32',
-    okBg: dark ? '#1b2e1c' : '#e8f5e9',
-    warn: dark ? '#ffb74d' : '#a15c00',
-    warnBg: dark ? '#33270f' : '#fff4e0',
-    error: dark ? '#ef5350' : '#c62828',
-    errorBg: dark ? '#3a1717' : '#fdecea',
+    canvas: dark ? '#0B0C10' : '#F4F6FA',
+    text: dark ? '#F8FAFC' : '#0F172A',
+    muted: dark ? '#94A3B8' : '#64748B',
+    border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)',
+    field: dark ? '#222530' : '#EEF1F7',
+    card: dark ? '#16181F' : '#FFFFFF',
+    link: dark ? '#6EA0FF' : '#2F6FED',
+    primary: dark ? '#4C82F7' : '#2F6FED',
+    primarySoft: dark ? 'rgba(76,130,247,0.18)' : '#E8F0FE',
+    ok: dark ? '#4ADE80' : '#16A34A',
+    okBg: dark ? 'rgba(74,222,128,0.15)' : '#DCFCE7',
+    warn: dark ? '#FBBF24' : '#B45309',
+    warnBg: dark ? 'rgba(251,191,36,0.16)' : '#FEF3C7',
+    error: dark ? '#F87171' : '#DC2626',
+    errorBg: dark ? 'rgba(248,113,113,0.16)' : '#FEE2E2',
   };
+}
+
+/** Subtle elevation for cards on light canvas; clean surface contrast on dark. */
+export function cardSurface(c: Palette): ViewStyle {
+  return c.dark
+    ? { backgroundColor: c.card }
+    : {
+        backgroundColor: c.card,
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        elevation: 2,
+      };
 }
 
 export type ButtonKind = 'primary' | 'secondary' | 'danger';
@@ -45,8 +66,8 @@ export function Button({
   accessibilityLabel?: string;
 }) {
   const c = usePalette();
-  const bg = { primary: c.primary, secondary: c.field, danger: '#c62828' }[kind];
-  const fg = kind === 'secondary' ? c.text : '#fff';
+  const bg = { primary: c.primary, secondary: c.primarySoft, danger: c.error }[kind];
+  const fg = kind === 'secondary' ? c.primary : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,7 +77,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, borderColor: c.border },
+        { backgroundColor: bg },
         (pressed || disabled) && styles.dim,
         style,
       ]}
@@ -110,14 +131,13 @@ export function IconButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 44,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
   },
   dim: { opacity: 0.5 },
   faint: { opacity: 0.3 },
   icon: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontWeight: '600', fontSize: 15 },
+  buttonText: { fontWeight: '600', fontSize: 14 },
 });

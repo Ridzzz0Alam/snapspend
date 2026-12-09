@@ -9,7 +9,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Switch } from 'react-native';
 import { openDatePicker } from '@/components/dialogs';
 
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { Button, cardSurface, usePalette } from '@/components/ui';
 import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
@@ -103,12 +103,9 @@ export default function DailyLogScreen() {
                 if (p.key === 'custom' && choice !== 'custom') setCustom(range);
                 setChoice(p.key);
               }}
-              style={[
-                styles.chip,
-                { backgroundColor: selected ? c.primary : c.field, borderColor: c.border },
-              ]}
+              style={[styles.chip, { backgroundColor: selected ? c.primary : c.card }]}
             >
-              <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600' }}>
+              <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600', fontSize: 14 }}>
                 {p.label}
               </Text>
             </Pressable>
@@ -133,23 +130,30 @@ export default function DailyLogScreen() {
         </View>
       )}
 
-      <Text style={[styles.summary, { color: c.muted }]}>
-        {formatRange(range)}
-        {'\n'}
-        {receiptCount} expense{receiptCount === 1 ? '' : 's'}, {formatFt(total)}
-      </Text>
-
-      <View style={[styles.switchRow, { backgroundColor: 'transparent' }]}>
-        <Text style={styles.switchLabel}>Include GRAND TOTAL</Text>
-        <Switch
-          value={grandTotal}
-          onValueChange={setGrandTotal}
-          accessibilityLabel="Include GRAND TOTAL"
-          trackColor={{ true: c.primary }}
-        />
+      <View style={[styles.summaryCard, cardSurface(c)]}>
+        <View style={[styles.summaryTop, { backgroundColor: 'transparent' }]}>
+          <View style={{ flex: 1, backgroundColor: 'transparent', gap: 2 }}>
+            <Text style={styles.rangeText}>{formatRange(range)}</Text>
+            <Text style={{ color: c.muted, fontSize: 13 }}>
+              {receiptCount} expense{receiptCount === 1 ? '' : 's'}
+            </Text>
+          </View>
+          <Text style={[styles.summaryTotal, { color: c.primary }]}>{formatFt(total)}</Text>
+        </View>
+        <View style={[styles.divider, { backgroundColor: c.border }]} />
+        <View style={[styles.switchRow, { backgroundColor: 'transparent' }]}>
+          <Text style={styles.switchLabel}>Include GRAND TOTAL</Text>
+          <Switch
+            value={grandTotal}
+            onValueChange={setGrandTotal}
+            accessibilityLabel="Include GRAND TOTAL"
+            trackColor={{ true: c.primary, false: c.border }}
+            thumbColor="#fff"
+          />
+        </View>
       </View>
 
-      <View style={[styles.logBox, { backgroundColor: c.card, borderColor: c.border }]}>
+      <View style={[styles.logBox, cardSurface(c)]}>
         {text ? (
           <Text selectable style={[styles.log, { fontFamily: MONO_FONT }]}>
             {text}
@@ -179,25 +183,28 @@ export default function DailyLogScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 12, paddingBottom: 40 },
-  chips: { gap: 8 },
+  container: { padding: 12, gap: 10, paddingBottom: 32 },
+  chips: { gap: 6, paddingVertical: 2 },
   chip: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 36,
+    paddingHorizontal: 13,
+    borderRadius: 999,
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', gap: 10 },
+  row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
-  summary: { fontSize: 14 },
+  summaryCard: { borderRadius: 16, padding: 12, gap: 8 },
+  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rangeText: { fontSize: 14, fontWeight: '600' },
+  summaryTotal: { fontSize: 16, fontWeight: '700' },
+  divider: { height: StyleSheet.hairlineWidth },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 44,
+    minHeight: 32,
   },
-  switchLabel: { fontSize: 16 },
-  logBox: { borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 120 },
-  log: { fontSize: 13, lineHeight: 20 },
+  switchLabel: { fontSize: 14, fontWeight: '500' },
+  logBox: { borderRadius: 16, padding: 12, minHeight: 120 },
+  log: { fontSize: 12.5, lineHeight: 19 },
 });

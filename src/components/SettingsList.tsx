@@ -8,7 +8,7 @@ import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Switch } from 'react-native';
 
 import { Text, View } from './Themed';
-import { usePalette } from './ui';
+import { cardSurface, usePalette } from './ui';
 
 /** Android Material symbol names (see expo-symbols' symbols.json). */
 export type IconName = string;
@@ -30,11 +30,11 @@ export function SettingsGroup({
   return (
     <View style={styles.group}>
       {title ? (
-        <Text style={[styles.groupTitle, { color: c.primary }]} accessibilityRole="header">
+        <Text style={[styles.groupTitle, { color: c.muted }]} accessibilityRole="header">
           {title}
         </Text>
       ) : null}
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <View style={[styles.card, cardSurface(c)]}>
         {rows.map((row, i) => (
           <Fragment key={row.key ?? i}>
             {i > 0 && (
@@ -91,7 +91,20 @@ export function SettingsRow({
 }) {
   const c = usePalette();
   const subColor = { muted: c.muted, warn: c.warn, ok: c.ok }[subtitleTone ?? 'muted'];
-  const tint = danger ? c.error : c.primary;
+  const tint = danger
+    ? c.error
+    : subtitleTone === 'warn'
+      ? c.warn
+      : subtitleTone === 'ok'
+        ? c.ok
+        : c.primary;
+  const iconBg = danger
+    ? c.errorBg
+    : subtitleTone === 'warn'
+      ? c.warnBg
+      : subtitleTone === 'ok'
+        ? c.okBg
+        : c.primarySoft;
   const radio = selected !== undefined;
   const toggle = switchValue !== undefined;
   return (
@@ -113,11 +126,11 @@ export function SettingsRow({
       ]}
     >
       {icon ? (
-        <View style={[styles.iconWrap, { backgroundColor: c.dark ? '#1d2a44' : '#e6eefd' }]}>
+        <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>
           <SymbolView
             name={{ android: icon, ios: icon as SFSymbol, web: icon } as never}
             tintColor={tint}
-            size={22}
+            size={18}
           />
         </View>
       ) : null}
@@ -160,34 +173,39 @@ export function SettingsRow({
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 8, backgroundColor: 'transparent' },
-  groupTitle: { fontSize: 13, fontWeight: '600', marginLeft: 16, letterSpacing: 0.3 },
+  group: { gap: 6, backgroundColor: 'transparent' },
+  groupTitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginLeft: 14,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
   card: {
     borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 68 },
-  plainDivider: { marginLeft: 16 },
-  footer: { fontSize: 12, lineHeight: 17, marginHorizontal: 16 },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
+  plainDivider: { marginLeft: 14 },
+  footer: { fontSize: 12, lineHeight: 16, marginHorizontal: 14 },
   row: {
-    minHeight: 64,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 12,
   },
   dim: { opacity: 0.5 },
   iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { flex: 1, gap: 2, backgroundColor: 'transparent' },
-  title: { fontSize: 16 },
-  subtitle: { fontSize: 13, lineHeight: 18 },
-  check: { fontSize: 18, fontWeight: '700' },
+  text: { flex: 1, gap: 1, backgroundColor: 'transparent' },
+  title: { fontSize: 15, fontWeight: '500' },
+  subtitle: { fontSize: 12, lineHeight: 16 },
+  check: { fontSize: 17, fontWeight: '700' },
 });

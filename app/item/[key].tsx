@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 
 import { Text, View } from '@/components/Themed';
-import { usePalette, type Palette } from '@/components/ui';
+import { cardSurface, usePalette, type Palette } from '@/components/ui';
 import { FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listItems } from '@/db/repository';
@@ -72,18 +72,23 @@ export default function PriceHistoryScreen() {
         {formatFt(history.totalSpent)}
       </Text>
 
-      <Text style={styles.heading}>Unit price over time</Text>
-      <View style={[styles.chartBox, { borderColor: c.border, backgroundColor: c.card }]}>
+      <View style={[styles.chartBox, cardSurface(c)]}>
+        <Text style={styles.cardTitle}>Unit price over time</Text>
         <LineChart
           data={data}
-          width={chartWidth}
+          width={chartWidth - 20}
           height={180}
           spacing={spacing}
           initialSpacing={16}
           endSpacing={16}
-          adjustToWidth={n > 1 && (n - 1) * spacing < chartWidth}
+          adjustToWidth={n > 1 && (n - 1) * spacing < chartWidth - 20}
           color={c.primary}
-          thickness={2}
+          thickness={2.5}
+          areaChart
+          startFillColor={c.primary}
+          endFillColor={c.card}
+          startOpacity={0.22}
+          endOpacity={0.02}
           dataPointsColor={c.primary}
           dataPointsRadius={4}
           noOfSections={4}
@@ -93,40 +98,45 @@ export default function PriceHistoryScreen() {
           yAxisTextStyle={{ color: c.muted, fontSize: 11, fontFamily: FONT.regular }}
           xAxisLabelTextStyle={{ color: c.muted, fontSize: 11, fontFamily: FONT.regular }}
           rulesColor={c.border}
-          yAxisColor={c.border}
+          yAxisColor="transparent"
           xAxisColor={c.border}
           isAnimated
         />
+        {n === 1 && (
+          <Text style={{ color: c.muted, fontSize: 13 }}>
+            Bought once so far. The line appears from the 2nd purchase.
+          </Text>
+        )}
       </View>
-      {n === 1 && (
-        <Text style={{ color: c.muted }}>
-          Bought once so far. The line appears from the 2nd purchase.
-        </Text>
-      )}
 
-      <Text style={styles.heading}>Purchases</Text>
-      {[...history.points].reverse().map((p, i) => (
-        <View
-          key={`${p.date}-${p.store}-${i}`}
-          style={[styles.purchase, { borderColor: c.border, backgroundColor: 'transparent' }]}
-        >
-          <View style={{ backgroundColor: 'transparent', flex: 1 }}>
-            <Text style={styles.purchaseStore}>{p.store}</Text>
-            <Text style={{ color: c.muted, fontSize: 13 }}>
-              {formatLogDate(p.date)}
-              {p.time ? ` ${p.time}` : ''},{' '}
-              {history.unit === 'kg' ? `${p.quantity.toFixed(3)} kg` : `${p.quantity} pcs`}
-            </Text>
+      <View style={[styles.sectionCard, cardSurface(c)]}>
+        <Text style={styles.cardTitle}>Purchases</Text>
+        {[...history.points].reverse().map((p, i) => (
+          <View
+            key={`${p.date}-${p.store}-${i}`}
+            style={[
+              styles.purchase,
+              i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+            ]}
+          >
+            <View style={{ backgroundColor: 'transparent', flex: 1 }}>
+              <Text style={styles.purchaseStore}>{p.store}</Text>
+              <Text style={{ color: c.muted, fontSize: 13 }}>
+                {formatLogDate(p.date)}
+                {p.time ? ` ${p.time}` : ''},{' '}
+                {history.unit === 'kg' ? `${p.quantity.toFixed(3)} kg` : `${p.quantity} pcs`}
+              </Text>
+            </View>
+            <View style={{ backgroundColor: 'transparent', alignItems: 'flex-end' }}>
+              <Text style={styles.purchasePrice}>
+                {formatFt(p.price)}
+                {per}
+              </Text>
+              <Text style={{ color: c.muted, fontSize: 13 }}>paid {formatFt(p.lineTotal)}</Text>
+            </View>
           </View>
-          <View style={{ backgroundColor: 'transparent', alignItems: 'flex-end' }}>
-            <Text style={styles.purchasePrice}>
-              {formatFt(p.price)}
-              {per}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 13 }}>paid {formatFt(p.lineTotal)}</Text>
-          </View>
-        </View>
-      ))}
+        ))}
+      </View>
     </ScrollView>
   );
 }
@@ -145,21 +155,15 @@ function Stat({
   highlight?: boolean;
 }) {
   return (
-    <View
-      style={[
-        styles.stat,
-        {
-          borderColor: highlight ? c.ok : c.border,
-          backgroundColor: highlight ? c.okBg : c.card,
-        },
-      ]}
-    >
-      <Text style={{ color: c.muted, fontSize: 13 }}>{label}</Text>
-      <Text style={styles.statPrice}>
+    <View style={[styles.stat, highlight ? { backgroundColor: c.okBg } : cardSurface(c)]}>
+      <Text style={{ color: highlight ? c.ok : c.muted, fontSize: 13, fontWeight: '600' }}>
+        {label}
+      </Text>
+      <Text style={[styles.statPrice, highlight && { color: c.ok }]}>
         {formatFt(point.price)}
         {per}
       </Text>
-      <Text style={{ fontSize: 13 }} numberOfLines={1}>
+      <Text style={{ fontSize: 13, fontWeight: '500' }} numberOfLines={1}>
         {point.store}
       </Text>
       <Text style={{ color: c.muted, fontSize: 12 }}>{formatLogDate(point.date)}</Text>
@@ -168,19 +172,20 @@ function Stat({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  container: { padding: 16, gap: 12, paddingBottom: 40 },
-  stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, borderWidth: 1, borderRadius: 10, padding: 12, gap: 2 },
-  statPrice: { fontSize: 20, fontWeight: '700' },
-  heading: { fontSize: 17, fontWeight: '600', marginTop: 8 },
-  chartBox: { borderWidth: 1, borderRadius: 10, paddingVertical: 12, overflow: 'hidden' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  container: { padding: 12, gap: 10, paddingBottom: 32 },
+  stats: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, borderRadius: 14, padding: 11, gap: 2 },
+  statPrice: { fontSize: 17, fontWeight: '700' },
+  cardTitle: { fontSize: 15, fontWeight: '700', marginBottom: 2 },
+  chartBox: { borderRadius: 16, padding: 12, overflow: 'hidden', gap: 6 },
+  sectionCard: { borderRadius: 16, padding: 12, gap: 2 },
   purchase: {
     flexDirection: 'row',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+    paddingVertical: 8,
+    backgroundColor: 'transparent',
   },
-  purchaseStore: { fontSize: 15, fontWeight: '500' },
-  purchasePrice: { fontSize: 15, fontWeight: '600' },
+  purchaseStore: { fontSize: 14, fontWeight: '600' },
+  purchasePrice: { fontSize: 14, fontWeight: '700' },
 });

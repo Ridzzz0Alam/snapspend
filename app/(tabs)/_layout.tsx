@@ -1,17 +1,35 @@
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { usePalette } from '@/components/ui';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const c = usePalette();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
+        tabBarActiveTintColor: c.primary,
+        tabBarInactiveTintColor: c.muted,
+        tabBarStyle: {
+          backgroundColor: c.card,
+          borderTopColor: c.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 58,
+          paddingTop: 4,
+          paddingBottom: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
         headerShown: true,
+        headerStyle: {
+          backgroundColor: c.canvas,
+        },
+        headerShadowVisible: false,
+        headerTintColor: c.text,
       }}
     >
       <Tabs.Screen
@@ -23,7 +41,7 @@ export default function TabLayout() {
             <SymbolView
               name={{ ios: 'house', android: 'home', web: 'home' }}
               tintColor={color}
-              size={28}
+              size={22}
             />
           ),
         }}
@@ -36,7 +54,7 @@ export default function TabLayout() {
             <SymbolView
               name={{ ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }}
               tintColor={color}
-              size={28}
+              size={22}
             />
           ),
         }}
@@ -49,7 +67,7 @@ export default function TabLayout() {
             <SymbolView
               name={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}
               tintColor={color}
-              size={28}
+              size={22}
             />
           ),
         }}
@@ -58,11 +76,12 @@ export default function TabLayout() {
         name="insights"
         options={{
           title: 'Insights',
+          headerShown: false,
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
               tintColor={color}
-              size={28}
+              size={22}
             />
           ),
         }}
@@ -75,7 +94,7 @@ export default function TabLayout() {
             <SymbolView
               name={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
               tintColor={color}
-              size={28}
+              size={22}
             />
           ),
         }}

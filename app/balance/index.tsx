@@ -2,6 +2,7 @@
  * Main balance (D105): the current balance, how it was worked out, Add money / Set balance, and
  * the history of entries (tap one to delete it).
  */
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
@@ -9,7 +10,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { showAlert } from '@/components/dialogs';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { Button, heroColors, usePalette } from '@/components/ui';
 import { FONT } from '@/constants/fonts';
 import { deleteBalanceEntry, listBalanceEntries } from '@/db/balance';
 import { db } from '@/db/client';
@@ -42,11 +43,20 @@ export default function BalanceScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-        <Text style={[styles.overline, { color: c.muted }]}>Main balance</Text>
+      <LinearGradient
+        colors={heroColors(c.dark)}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.card}
+      >
+        <Text style={styles.overline}>Main balance</Text>
         {summary ? (
           <>
-            <Text style={[styles.big, summary.balance < 0 && { color: c.error }]}>
+            <Text
+              style={[styles.big, summary.balance < 0 && styles.negative]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
               {formatFt(summary.balance)}
             </Text>
             <View style={styles.breakdown}>
@@ -59,12 +69,12 @@ export default function BalanceScreen() {
             </View>
           </>
         ) : (
-          <Text style={{ color: c.muted, textAlign: 'center' }}>
+          <Text style={styles.emptyText}>
             Set your balance to the amount in your bank account now. Every expense after that lowers
             it, and money you add raises it.
           </Text>
         )}
-      </View>
+      </LinearGradient>
 
       <View style={styles.actions}>
         <Button
@@ -107,23 +117,37 @@ export default function BalanceScreen() {
 }
 
 function Line({ label, value }: { label: string; value: string }) {
-  const c = usePalette();
   return (
     <View style={styles.line}>
-      <Text style={{ color: c.muted, flex: 1 }}>{label}</Text>
+      <Text style={styles.lineLabel}>{label}</Text>
       <Text style={styles.lineValue}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, gap: 20 },
-  card: { borderWidth: 1, borderRadius: 16, padding: 20, gap: 8, alignItems: 'stretch' },
-  overline: { fontSize: 14, textAlign: 'center', fontFamily: FONT.medium },
-  big: { fontSize: 36, fontFamily: FONT.bold, textAlign: 'center' },
-  breakdown: { gap: 6, marginTop: 8, backgroundColor: 'transparent' },
-  line: { flexDirection: 'row', gap: 12, backgroundColor: 'transparent' },
-  lineValue: { fontFamily: FONT.semibold },
-  actions: { flexDirection: 'row', gap: 10, backgroundColor: 'transparent' },
-  flex: { flex: 1, minHeight: 52 },
+  container: { padding: 12, gap: 14, paddingBottom: 32 },
+  card: { borderRadius: 18, padding: 16, gap: 6, alignItems: 'stretch' },
+  overline: {
+    fontSize: 13,
+    textAlign: 'center',
+    fontFamily: FONT.medium,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  big: { fontSize: 30, fontFamily: FONT.bold, textAlign: 'center', color: '#fff' },
+  negative: { color: '#ffcdd2' },
+  emptyText: { color: 'rgba(255,255,255,0.85)', textAlign: 'center', lineHeight: 19, fontSize: 13 },
+  breakdown: {
+    gap: 6,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: 'transparent',
+  },
+  line: { flexDirection: 'row', gap: 10, backgroundColor: 'transparent' },
+  lineLabel: { color: 'rgba(255,255,255,0.8)', flex: 1, fontSize: 12 },
+  lineValue: { fontFamily: FONT.semibold, color: '#fff', fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 8, backgroundColor: 'transparent' },
+  flex: { flex: 1, minHeight: 44 },
 });

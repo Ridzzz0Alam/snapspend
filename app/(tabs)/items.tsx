@@ -5,13 +5,14 @@
  */
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { memo, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 
 import { openDatePicker } from '@/components/dialogs';
 
 import { Text, View } from '@/components/Themed';
-import { Button, usePalette } from '@/components/ui';
+import { Button, cardSurface, usePalette } from '@/components/ui';
 import { FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listItems, listStores, type ItemListRow, type ItemSortKey } from '@/db/repository';
@@ -120,24 +121,29 @@ export default function ItemsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.top, { borderColor: c.border }]}>
+      <View style={[styles.top, { backgroundColor: 'transparent' }]}>
         <View style={[styles.row, { backgroundColor: 'transparent' }]}>
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search English or Hungarian name"
-            placeholderTextColor={c.muted}
-            autoCorrect={false}
-            accessibilityLabel="Search items"
-            style={[
-              styles.search,
-              { color: c.text, backgroundColor: c.field, borderColor: c.border },
-            ]}
-          />
+          <View style={[styles.searchBox, cardSurface(c)]}>
+            <SymbolView
+              name={{ android: 'search', ios: 'magnifyingglass', web: 'search' } as never}
+              tintColor={c.muted}
+              size={18}
+            />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search English or Hungarian name"
+              placeholderTextColor={c.muted}
+              autoCorrect={false}
+              accessibilityLabel="Search items"
+              style={[styles.search, { color: c.text }]}
+            />
+          </View>
           <Button
             label={activeFilters ? `Filters (${activeFilters})` : 'Filters'}
             kind={activeFilters ? 'primary' : 'secondary'}
             onPress={() => setShowFilters(true)}
+            style={styles.filterBtn}
           />
         </View>
         <ScrollView
@@ -169,14 +175,16 @@ export default function ItemsScreen() {
               : 'No items match.'}
           </Text>
         }
-        contentContainerStyle={{ paddingBottom: 8 }}
+        contentContainerStyle={{ paddingTop: 4, paddingBottom: 16 }}
       />
 
-      <View style={[styles.footer, { borderColor: c.border, backgroundColor: c.card }]}>
-        <Text style={{ color: c.muted }}>
-          {rows.length} item{rows.length === 1 ? '' : 's'}
-        </Text>
-        <Text style={styles.footerTotal}>{formatFt(total)}</Text>
+      <View style={[styles.footerWrap, { backgroundColor: 'transparent' }]}>
+        <View style={[styles.footer, cardSurface(c)]}>
+          <Text style={{ color: c.muted, fontWeight: '500' }}>
+            {rows.length} item{rows.length === 1 ? '' : 's'}
+          </Text>
+          <Text style={[styles.footerTotal, { color: c.primary }]}>{formatFt(total)}</Text>
+        </View>
       </View>
 
       <FilterSheet
@@ -203,10 +211,7 @@ const ItemRow = memo(function ItemRow({ row }: { row: ItemListRow }) {
       accessibilityRole="button"
       accessibilityLabel={`${row.nameEn}, ${formatFt(row.lineTotal)}, ${row.store}. Price history`}
       onPress={() => router.push({ pathname: '/item/[key]', params: { key: row.normalizedKey } })}
-      style={({ pressed }) => [
-        styles.item,
-        { borderColor: c.border, backgroundColor: pressed ? c.field : 'transparent' },
-      ]}
+      style={({ pressed }) => [styles.item, cardSurface(c), pressed && { opacity: 0.78 }]}
     >
       <View style={[styles.itemTop, { backgroundColor: 'transparent' }]}>
         <Text style={styles.itemName} numberOfLines={1}>
@@ -243,12 +248,11 @@ function Chip({
       accessibilityState={{ selected }}
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={[
-        styles.chip,
-        { backgroundColor: selected ? c.primary : c.field, borderColor: c.border },
-      ]}
+      style={[styles.chip, { backgroundColor: selected ? c.primary : c.card }]}
     >
-      <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600', fontSize: 13 }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -361,52 +365,61 @@ function FilterSheet({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  top: { padding: 12, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  top: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 8, gap: 8 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   flex: { flex: 1 },
+  searchBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 42,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+  },
   search: {
     flex: 1,
-    minHeight: 44,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    fontSize: 15,
+    minHeight: 40,
+    fontSize: 14,
     fontFamily: FONT.regular,
   },
-  chips: { gap: 8 },
+  filterBtn: { minHeight: 42, paddingHorizontal: 14 },
+  chips: { gap: 6, paddingVertical: 2 },
   chip: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
     justifyContent: 'center',
   },
-  rangeNote: { fontSize: 13 },
+  rangeNote: { fontSize: 12 },
   item: {
-    minHeight: 60,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 4,
+    minHeight: 54,
+    marginHorizontal: 12,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 14,
+    gap: 3,
   },
-  itemTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  itemName: { flex: 1, fontSize: 16, fontWeight: '500' },
-  itemAmount: { fontSize: 16, fontWeight: '600' },
-  itemMeta: { fontSize: 13 },
-  empty: { padding: 24, textAlign: 'center' },
+  itemTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  itemName: { flex: 1, fontSize: 14, fontWeight: '600' },
+  itemAmount: { fontSize: 14, fontWeight: '700' },
+  itemMeta: { fontSize: 12 },
+  empty: { padding: 20, textAlign: 'center', fontSize: 14 },
+  footerWrap: { paddingHorizontal: 12, paddingVertical: 8 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    minHeight: 48,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
+    borderRadius: 999,
   },
-  footerTotal: { fontSize: 17, fontWeight: '700' },
+  footerTotal: { fontSize: 15, fontWeight: '700' },
   sheet: { flex: 1 },
-  sheetContent: { padding: 16, gap: 12 },
-  sheetTitle: { fontSize: 22, fontWeight: '700' },
-  sheetHeading: { fontSize: 16, fontWeight: '600', marginTop: 8 },
+  sheetContent: { padding: 14, gap: 10 },
+  sheetTitle: { fontSize: 20, fontWeight: '700' },
+  sheetHeading: { fontSize: 15, fontWeight: '600', marginTop: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sheetButtons: {
     flexDirection: 'row',
