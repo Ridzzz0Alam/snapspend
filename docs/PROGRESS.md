@@ -3,12 +3,34 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-09, evening)
+
+**Where we stopped:** everything is committed, pushed and in GitHub Release **`v2026.12.09.2`**, which is also on the OnePlus. The working tree is clean except the owner's untracked `SS01.jpeg` (design reference), `uiux.md` (UI templates) and `.vscode/`; leave them out of git.
+
+**Done on 2026-12-09:**
+- D108: Google Wallet payments wait 3 minutes in the queue before they become expenses, so a receipt scanned right after paying links to the payment. Settings → Google Wallet → Check for payments now skips the wait.
+- D109: bell on Home with a red count and a notification box (`app/notifications.tsx`); the Home Wallet banners are gone.
+- D110: Receipt not available goes back with a toast.
+- D111: new notifications pop up once, all in one scrollable popup with Skip all, only on the main tabs; per phone (`notifications_shown` kv-store).
+- D112: tab bar leaves room for the gesture bar.
+- Owner's UI refresh: themes + Appearance screen, store avatars, redesigned Settings, Items, Daily Log, pill tab icons, toasts.
+
+**Open checks for the owner:**
+- A real Wallet payment followed by a scan within 3 minutes: one linked expense, no merge popup.
+- The popup and box buttons on a real payment (Scan receipt, No receipt): the card goes, the bell count drops.
+- Install `v2026.12.09.2` on the S23 (still on `eb4ce71`) and give it notification + Wallet access.
+- Still open from before: first real 23:30 notification with sound; SPAR 24/11 question; OpenRouter / LLM API real-key check.
+
+**Cleanup to suggest:** there are two toast systems: `src/components/dialogs/toast.ts` (D110, shown by `DialogHost`, used by `app/receipt/[id].tsx` and `NotificationCard`) and the owner's `src/components/Toast.tsx` (`ToastHost` in `app/_layout.tsx`, tones, used by Home, Daily Log, Settings, Appearance). Merge into the owner's one when the owner agrees.
+
+**Phone:** OnePlus re-paired 2026-12-09 (Android drops wireless debugging trust after about a week); connect with `adb connect adb-a6f5ca55-BZCx5H._adb-tls-connect._tcp` when the IP:port form fails.
+
 ## DONE 2026-12-09
 
 - UI refresh carried to the other screens (owner's work), the Google Wallet 3-minute wait (D108) and the bell with the notification box (D109) are committed, pushed and in GitHub Release `v2026.12.09`, which is also on the OnePlus. The S23 still needs it (install from GitHub). No Worker deploy needed (sync document unchanged).
 - Owner to check on the phone: a real Wallet payment plus a scan within 3 minutes gives one linked expense; the notification box buttons (No receipt, Scan receipt) remove their card and lower the bell count.
 
-## HANDOFF — read this first (2026-12-01, evening)
+## HANDOFF (2026-12-01, evening)
 
 **Where we stopped:** Main balance (D105, D106) is finished and on the OnePlus. Then the **UI refresh** started (D107): the new Home (colour band, balance, month pill, round buttons) is in GitHub Release `v2026.12.01.4` and on the OnePlus. Next time: carry that style to the other screens, one at a time, with the owner checking each on the phone (Backlog "UI refresh").
 
