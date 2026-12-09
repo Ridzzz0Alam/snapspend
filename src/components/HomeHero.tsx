@@ -1,7 +1,8 @@
 /**
  * Home's header (UI refresh, D107): a full-width colour band with the main balance in large
  * type, the shown month's expenses in a pill under it, and round buttons for the everyday
- * actions (Scan receipt, From gallery, Add expense, Add money).
+ * actions (Scan receipt, From gallery, Add expense, Add money). The bell in the top bar opens
+ * the notification box (D109) and shows how many things are waiting there.
  */
 import { router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,19 +13,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/Themed';
-import { usePalette } from '@/components/ui';
+import { heroColors, usePalette } from '@/components/ui';
 import { useBalance } from '@/hooks/useBalance';
+import { useNotifications } from '@/hooks/useNotifications';
 import { monthLabel } from '@/lib/insights';
 import { formatFt } from '@/lib/money';
+import { useSyncState } from '@/sync/syncService';
 
 const WHITE = '#fff';
 const SOFT = 'rgba(255,255,255,0.78)';
 const GLASS = 'rgba(255,255,255,0.18)';
-
-/** The header's colours: blue into indigo, darker in dark mode so it doesn't glare at night. */
-function heroColors(dark: boolean): [string, string] {
-  return dark ? ['#1d3f9a', '#3b2a86'] : ['#2f6fed', '#5a45d6'];
-}
 
 export function HomeHero({
   month,
@@ -58,6 +56,8 @@ export function HomeHero({
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const summary = useBalance();
+  const sync = useSyncState();
+  const notices = useNotifications().length;
 
   // White status bar icons over the colour band while Home is showing.
   useFocusEffect(
@@ -68,14 +68,73 @@ export function HomeHero({
   );
 
   const counts = `${count} expense${count === 1 ? '' : 's'} on ${dayCount} day${dayCount === 1 ? '' : 's'}`;
+  const syncDot = !sync.signedIn ? null : sync.lastError ? '#FBBF24' : '#4ADE80';
 
   return (
     <LinearGradient
       colors={heroColors(c.dark)}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={[styles.hero, { paddingTop: insets.top + 20 }]}
+      style={[styles.hero, { paddingTop: insets.top + 8 }]}
     >
+      <View style={styles.topBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Search items"
+          onPress={() => router.navigate('/items')}
+          hitSlop={4}
+          style={({ pressed }) => [styles.searchPill, pressed && styles.pressed]}
+        >
+          <SymbolView
+            name={{ android: 'search', ios: 'magnifyingglass', web: 'search' } as never}
+            tintColor={SOFT}
+            size={16}
+          />
+          <Text style={styles.searchText}>Search items</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            notices
+              ? `${notices} notification${notices === 1 ? '' : 's'}. Open`
+              : 'No notifications. Open'
+          }
+          onPress={() => router.push('/notifications')}
+          hitSlop={4}
+          style={({ pressed }) => [styles.syncBtn, pressed && styles.pressed]}
+        >
+          <SymbolView
+            name={{ android: 'notifications', ios: 'bell', web: 'notifications' } as never}
+            tintColor={WHITE}
+            size={19}
+          />
+          {notices > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{notices > 9 ? '9+' : notices}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            !sync.signedIn
+              ? 'Sync is off. Open sync settings'
+              : sync.lastError
+                ? 'Sync problem. Open sync settings'
+                : 'Synced. Open sync settings'
+          }
+          onPress={() => router.push('/settings/sync')}
+          hitSlop={4}
+          style={({ pressed }) => [styles.syncBtn, pressed && styles.pressed]}
+        >
+          <SymbolView
+            name={{ android: 'sync', ios: 'arrow.triangle.2.circlepath', web: 'sync' } as never}
+            tintColor={WHITE}
+            size={18}
+          />
+          {syncDot ? <View style={[styles.syncDot, { backgroundColor: syncDot }]} /> : null}
+        </Pressable>
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -174,7 +233,7 @@ function Action({
         <SymbolView
           name={{ android: icon, ios: 'circle', web: icon } as never}
           tintColor={main ? c.primary : WHITE}
-          size={28}
+          size={22}
         />
       </View>
       <Text style={styles.actionLabel} numberOfLines={1}>
@@ -223,45 +282,90 @@ function RoundArrow({
 
 const styles = StyleSheet.create({
   hero: {
-    paddingHorizontal: 16,
-    paddingBottom: 22,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    gap: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 16,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    gap: 8,
   },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+  searchPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: GLASS,
+  },
+  searchText: { color: SOFT, fontSize: 14 },
+  syncBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: GLASS,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  syncDot: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#2F6FED',
+  },
+  badge: {
+    position: 'absolute',
+    top: 1,
+    right: -1,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: '#EF4444',
+    borderWidth: 1.5,
+    borderColor: WHITE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: WHITE, fontSize: 10, fontWeight: '700', lineHeight: 13 },
   pressed: { opacity: 0.7 },
   dim: { opacity: 0.35 },
-  balance: { alignItems: 'center', minHeight: 44, paddingTop: 8 },
-  balanceLabel: { color: SOFT, fontSize: 15 },
-  balanceAmount: { color: WHITE, fontSize: 44, fontWeight: '700', marginTop: 2 },
+  balance: { alignItems: 'center', minHeight: 40, paddingTop: 2 },
+  balanceLabel: { color: SOFT, fontSize: 13 },
+  balanceAmount: { color: WHITE, fontSize: 34, fontWeight: '700', marginTop: 1 },
   negative: { color: '#ffcdd2' },
-  setBalance: { color: WHITE, fontSize: 22, fontWeight: '600', marginTop: 6 },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  setBalance: { color: WHITE, fontSize: 19, fontWeight: '600', marginTop: 4 },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  arrow: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   pill: {
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 26,
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 22,
     backgroundColor: GLASS,
   },
-  pillTexts: { flexShrink: 1, alignItems: 'center', paddingVertical: 6 },
-  pillLabel: { color: SOFT, fontSize: 13 },
-  pillText: { color: WHITE, fontSize: 18, fontWeight: '700' },
-  sub: { color: SOFT, fontSize: 13, textAlign: 'center' },
+  pillTexts: { flexShrink: 1, alignItems: 'center', paddingVertical: 4 },
+  pillLabel: { color: SOFT, fontSize: 12 },
+  pillText: { color: WHITE, fontSize: 16, fontWeight: '700' },
+  sub: { color: SOFT, fontSize: 12, textAlign: 'center' },
   backLink: { alignSelf: 'center' },
-  backText: { color: WHITE, fontSize: 14, textDecorationLine: 'underline' },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
-  action: { flex: 1, alignItems: 'center', gap: 6 },
+  backText: { color: WHITE, fontSize: 13, textDecorationLine: 'underline' },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  action: { flex: 1, alignItems: 'center', gap: 5 },
   circle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionLabel: { color: WHITE, fontSize: 13 },
+  actionLabel: { color: WHITE, fontSize: 12 },
 });

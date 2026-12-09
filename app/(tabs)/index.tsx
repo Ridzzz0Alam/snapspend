@@ -7,6 +7,7 @@
  * that month, opens and scrolls to the day, pops its card and makes the new line glow.
  * Tapping the month title opens a calendar to jump to any day (D90); "Back to this month" returns.
  * The top is a colour band (D107, `HomeHero`): main balance, the month's expenses, round buttons.
+ * Google Wallet notices are in the notification box behind the bell (D109), not on Home.
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -19,10 +20,9 @@ import { Glow, Pop } from '@/components/Highlight';
 import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
 import { Text, View } from '@/components/Themed';
-import { usePalette } from '@/components/ui';
+import { cardSurface, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
-import { listNeedsReceipt } from '@/db/wallet';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
@@ -30,7 +30,6 @@ import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from 
 import { sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
-import { listWalletDuplicates, reviewWalletDuplicates } from '@/wallet/walletReview';
 
 export default function HomeScreen() {
   const c = usePalette();
@@ -164,19 +163,6 @@ export default function HomeScreen() {
     setTimeout(() => setCopied((d) => (d === day.date ? null : d)), 2000);
   }
 
-  const needsReceipt = useMemo(() => {
-    void version;
-    return listNeedsReceipt(db).length;
-  }, [version]);
-  // Wallet payments that look like a receipt already saved (D100). `reviewed` re-reads after a
-  // review, since "Keep both" answers aren't in the database.
-  const [reviewed, setReviewed] = useState(0);
-  const duplicates = useMemo(() => {
-    void version;
-    void reviewed;
-    return listWalletDuplicates().length;
-  }, [version, reviewed]);
-
   const [scanError, setScanError] = useState<string | null>(null);
 
   // Long receipt: several pages in one scan. Several receipts: pick them all from the gallery,
@@ -218,28 +204,6 @@ export default function HomeScreen() {
 
         <ScanQueueList />
 
-        {duplicates > 0 && (
-          <BannerLink
-            tone="warn"
-            onPress={() => reviewWalletDuplicates(() => setReviewed((n) => n + 1))}
-            text={
-              duplicates === 1
-                ? '1 Google Wallet payment looks like an expense you already saved, so it may be counted twice. Tap to review.'
-                : `${duplicates} Google Wallet payments look like expenses you already saved, so they may be counted twice. Tap to review.`
-            }
-          />
-        )}
-
-        {needsReceipt > 0 && (
-          <BannerLink
-            tone="link"
-            onPress={() => router.push('/settings/wallet')}
-            text={`${needsReceipt} Google Wallet payment${needsReceipt === 1 ? '' : 's'} ${
-              needsReceipt === 1 ? 'needs' : 'need'
-            } a receipt`}
-          />
-        )}
-
         {days.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>
             {month === thisMonth
@@ -261,10 +225,12 @@ export default function HomeScreen() {
               }
               style={[
                 styles.day,
-                {
-                  backgroundColor: c.card,
-                  borderColor: isFreshDay ? c.warn : open ? c.primary : c.border,
-                },
+                cardSurface(c),
+                isFreshDay
+                  ? { borderWidth: 1.5, borderColor: c.warn }
+                  : open
+                    ? { borderWidth: 1.5, borderColor: c.primary }
+                    : undefined,
               ]}
             >
               <Pressable
@@ -274,9 +240,11 @@ export default function HomeScreen() {
                 onPress={() => toggle(day.date, open)}
                 style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
               >
-                <View style={[styles.badge, { backgroundColor: c.field }]}>
-                  <Text style={styles.badgeDay}>{day.date.slice(8)}</Text>
-                  <Text style={[styles.badgeWeek, { color: c.muted }]}>
+                <View style={[styles.badge, { backgroundColor: open ? c.primarySoft : c.field }]}>
+                  <Text style={[styles.badgeDay, open && { color: c.primary }]}>
+                    {day.date.slice(8)}
+                  </Text>
+                  <Text style={[styles.badgeWeek, { color: open ? c.primary : c.muted }]}>
                     {weekdayShort(day.date)}
                   </Text>
                 </View>
@@ -367,68 +335,30 @@ export default function HomeScreen() {
   );
 }
 
-/** A tappable notice on Home: text on the left, a chevron on the right. */
-function BannerLink({
-  text,
-  tone,
-  onPress,
-}: {
-  text: string;
-  tone: 'warn' | 'link';
-  onPress: () => void;
-}) {
-  const c = usePalette();
-  const color = tone === 'warn' ? c.warn : c.link;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={text}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.queue,
-        styles.bannerRow,
-        tone === 'warn'
-          ? { borderColor: c.warn, backgroundColor: c.warnBg }
-          : { borderColor: c.border, backgroundColor: c.card },
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      <Text style={{ color, flex: 1 }}>{text}</Text>
-      <SymbolView
-        name={{ android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never}
-        tintColor={color}
-        size={22}
-      />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { paddingBottom: 40 },
-  body: { padding: 16, gap: 12 },
+  container: { paddingBottom: 32 },
+  body: { padding: 12, gap: 10 },
   flex: { flex: 1 },
-  queue: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 44, justifyContent: 'center' },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  empty: { textAlign: 'center', marginTop: 24 },
-  day: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  empty: { textAlign: 'center', marginTop: 20, fontSize: 14 },
+  day: { borderRadius: 16, overflow: 'hidden' },
   dayHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
+    gap: 10,
+    paddingVertical: 9,
     paddingHorizontal: 12,
-    minHeight: 64,
+    minHeight: 58,
   },
-  badge: { width: 46, borderRadius: 10, paddingVertical: 4, alignItems: 'center' },
-  badgeDay: { fontSize: 18, fontWeight: '700' },
-  badgeWeek: { fontSize: 11, textTransform: 'uppercase' },
-  dayDate: { fontSize: 15, fontWeight: '600' },
-  totalCol: { alignItems: 'flex-end', gap: 2 },
-  dayTotal: { fontSize: 17, fontWeight: '700' },
+  badge: { width: 42, borderRadius: 12, paddingVertical: 4, alignItems: 'center' },
+  badgeDay: { fontSize: 16, fontWeight: '700' },
+  badgeWeek: { fontSize: 10, textTransform: 'uppercase', fontWeight: '600' },
+  dayDate: { fontSize: 14, fontWeight: '600' },
+  totalCol: { alignItems: 'flex-end', gap: 1 },
+  dayTotal: { fontSize: 15, fontWeight: '700' },
   dayBody: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingBottom: 10 },
-  line: { paddingVertical: 8, paddingHorizontal: 6, borderRadius: 6 },
-  glow: { borderRadius: 6, marginHorizontal: -6 },
-  lineText: { fontSize: 15, lineHeight: 22 },
+  line: { paddingVertical: 7, paddingHorizontal: 6, borderRadius: 8 },
+  glow: { borderRadius: 8, marginHorizontal: -6 },
+  lineText: { fontSize: 14, lineHeight: 20 },
   store: { fontWeight: '700' },
   lineTotal: { fontWeight: '600' },
   footer: {
@@ -437,5 +367,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8,
   },
-  footerTotal: { fontSize: 15, fontWeight: '700' },
+  footerTotal: { fontSize: 14, fontWeight: '700' },
 });

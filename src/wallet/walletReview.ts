@@ -27,7 +27,18 @@ function keepBothPairs(): Set<string> {
   }
 }
 
-function rememberKeepBoth(dup: WalletDuplicate) {
+// "Keep both" answers live in the kv-store, not in the receipts table, so screens that list
+// duplicates (the bell, D109) subscribe here to hear about them.
+let keepBothVersion = 0;
+const keepBothListeners = new Set<() => void>();
+export function subscribeKeepBoth(l: () => void): () => void {
+  keepBothListeners.add(l);
+  return () => keepBothListeners.delete(l);
+}
+export const getKeepBothVersion = () => keepBothVersion;
+
+/** "Keep both": these are different purchases; stop asking about this pair (this phone only). */
+export function rememberKeepBoth(dup: Pick<WalletDuplicate, 'wallet' | 'receipts'>) {
   const pairs = keepBothPairs();
   for (const r of dup.receipts) pairs.add(`${dup.wallet.id}|${r.id}`);
   try {
@@ -35,6 +46,8 @@ function rememberKeepBoth(dup: WalletDuplicate) {
   } catch {
     // best effort: worst case the question comes again
   }
+  keepBothVersion += 1;
+  keepBothListeners.forEach((l) => l());
 }
 
 /** Wallet payments that look like a receipt already saved, minus the "Keep both" ones. */
