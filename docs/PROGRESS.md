@@ -11,6 +11,8 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Also released in `v2026.12.09.5`:** From Cloud (D114), a fourth way to add the receipt under "Receipt available" on a Wallet payment: pick a receipt photo synced from either phone, which merges the payment into that expense; photos not on the phone load from R2 into the cache.
 
+**Seen in the owner's data (not changed):** a Tesco expense saved as 04/12/2024 whose receipt prints `26/12/04` (= 2026-12-04, year misread); Aldi 27/11 and Tesco 25/11 list a photo the server doesn't have (maybe still on the S23). The S23 still needs `v2026.12.09.4` / `.5`.
+
 **Next:** the read-later Inbox (D114 step 2, needs a Worker deploy); quick buttons for frequent expenses on Add expense; Insights split shopping vs other spending; reading transfer/ticket screenshots with the LLM. Older open checks below still apply.
 
 ## HANDOFF — read this first (2026-12-09, evening)
