@@ -22,6 +22,8 @@ import { startWalletImport } from '@/wallet/walletService';
 
 import { DialogHost } from '@/components/dialogs';
 import { ErrorScreen } from '@/components/ErrorScreen';
+import { NotificationPopup } from '@/components/NotificationPopup';
+import { ToastHost } from '@/components/Toast';
 import { usePalette } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
 import { FONT } from '@/constants/fonts';
@@ -146,6 +148,9 @@ function RootLayoutNav() {
         </Stack>
         {/* In-app popups, calendar and time picker (D97). */}
         <DialogHost />
+        {/* New notifications pop up once, on the main tabs (D111). */}
+        <NotificationPopup />
+        <ToastHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

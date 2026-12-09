@@ -5,6 +5,7 @@ export {
   openDatePicker,
   openTimePicker,
   showAlert,
+  useDialogRequest,
   type AlertButton,
   type DatePickerOptions,
   type TimePickerOptions,

@@ -44,3 +44,29 @@ function shiftIso(iso: string, days: number): string {
   const t = new Date(Date.UTC(y!, m! - 1, d! + days));
   return t.toISOString().slice(0, 10);
 }
+
+/** Notifications this phone hasn't popped up yet (D111), in list order. */
+export function notShownYet<T extends { key: string }>(
+  list: readonly T[],
+  shown: ReadonlySet<string>,
+): T[] {
+  return list.filter((n) => !shown.has(n.key));
+}
+
+/** The main tabs. The popup never covers the scanner, a receipt review, a form or a detail. */
+const POPUP_PATHS = new Set(['/', '/log', '/items', '/insights', '/settings']);
+
+/** Whether the notification popup (D111) may appear on this screen (an Expo Router pathname). */
+export function popupAllowedOn(pathname: string): boolean {
+  return POPUP_PATHS.has(pathname);
+}
+
+/** Keeps the shown list from growing forever: the newest `max` keys, oldest dropped first. */
+export function rememberShown(
+  previous: readonly string[],
+  keys: readonly string[],
+  max = 300,
+): string[] {
+  const next = [...previous.filter((k) => !keys.includes(k)), ...keys];
+  return next.slice(Math.max(0, next.length - max));
+}
