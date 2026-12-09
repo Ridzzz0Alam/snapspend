@@ -155,6 +155,7 @@ function RootLayoutNav() {
           <Stack.Screen name="wallet-match/[id]" options={{ title: 'Match a saved expense' }} />
           <Stack.Screen name="balance/index" options={{ title: 'Main balance' }} />
           <Stack.Screen name="transfers" options={{ title: 'Transfers' }} />
+          <Stack.Screen name="wallet-cloud/[id]" options={{ title: 'From Cloud' }} />
           <Stack.Screen name="balance/entry" options={{ title: 'Set balance' }} />
         </Stack>
         {/* In-app popups, calendar and time picker (D97). */}

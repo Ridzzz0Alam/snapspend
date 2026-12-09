@@ -40,6 +40,7 @@ import {
 import { receiptTotal, sanityCheck } from '@/lib/totals';
 import { transferDetail } from '@/lib/transfers';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
+import { useExpensePhotos } from '@/media/photoCache';
 import { localPhotoUris } from '@/media/receiptPhotos';
 
 export default function ReceiptDetailScreen() {
@@ -90,7 +91,8 @@ function ReceiptView({
   onChanged: () => void;
 }) {
   const c = usePalette();
-  const images = useMemo(() => localPhotoUris(stored.imagePaths), [stored.imagePaths]);
+  // Pages only on the sync server are loaded for viewing (D114).
+  const images = useExpensePhotos(stored.id, stored.imagePaths, stored.photos);
   const [viewer, setViewer] = useState<number | null>(null);
   const total = receiptTotal(stored);
   const check = stored.kind === 'scanned' ? sanityCheck(stored) : null;
@@ -120,6 +122,11 @@ function ReceiptView({
     if (await importReceiptsFromGallery(stored.id)) router.navigate('/');
   }
 
+  // Pick the receipt from the photos synced from both phones (D114).
+  function fromCloud() {
+    router.push({ pathname: '/wallet-cloud/[id]', params: { id: stored.id } });
+  }
+
   // Pick the saved expense this payment belongs to, comparing receipt photos (D103).
   function matchSaved() {
     router.push({ pathname: '/wallet-match/[id]', params: { id: stored.id } });
@@ -136,8 +143,9 @@ function ReceiptView({
     };
     showAlert('Add the receipt', 'How would you like to add the receipt for this payment?', [
       { text: 'Scan receipt', onPress: reopen(attachScan) },
+      // From Cloud and matching remove this payment, so the mark only clears if one is picked.
+      { text: 'From Cloud', onPress: fromCloud },
       { text: 'From gallery', onPress: reopen(attachGallery) },
-      // Matching removes this payment, so the mark only clears if a match is really made.
       { text: 'Match a saved expense', onPress: matchSaved },
       { text: 'Cancel', style: 'cancel' },
     ]);
