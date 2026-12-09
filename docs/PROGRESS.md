@@ -3,6 +3,11 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## DONE 2026-12-09
+
+- UI refresh carried to the other screens (owner's work), the Google Wallet 3-minute wait (D108) and the bell with the notification box (D109) are committed, pushed and in GitHub Release `v2026.12.09`, which is also on the OnePlus. The S23 still needs it (install from GitHub). No Worker deploy needed (sync document unchanged).
+- Owner to check on the phone: a real Wallet payment plus a scan within 3 minutes gives one linked expense; the notification box buttons (No receipt, Scan receipt) remove their card and lower the bell count.
+
 ## HANDOFF — read this first (2026-12-01, evening)
 
 **Where we stopped:** Main balance (D105, D106) is finished and on the OnePlus. Then the **UI refresh** started (D107): the new Home (colour band, balance, month pill, round buttons) is in GitHub Release `v2026.12.01.4` and on the OnePlus. Next time: carry that style to the other screens, one at a time, with the owner checking each on the phone (Backlog "UI refresh").
