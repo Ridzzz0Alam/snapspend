@@ -1,7 +1,6 @@
 /**
  * Renders the in-app popups (D97): a centered card on a dimmed background for alerts, the
  * calendar and the time picker. Mounted once in `app/_layout.tsx`; opened through `./store`.
- * Also shows the short confirmation toasts (D110, `./toast`).
  */
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
@@ -33,18 +32,8 @@ import {
   type DialogRequest,
   type TimePickerOptions,
 } from './store';
-import { ToastHost } from './ToastHost';
 
 export function DialogHost() {
-  return (
-    <>
-      <Dialog />
-      <ToastHost />
-    </>
-  );
-}
-
-function Dialog() {
   const request = useDialogRequest();
   const c = usePalette();
   if (!request) return null;

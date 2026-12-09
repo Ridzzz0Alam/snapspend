@@ -10,7 +10,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { showAlert, showToast } from '@/components/dialogs';
+import { showAlert } from '@/components/dialogs';
+import { showToast } from '@/components/Toast';
 import { StoreAvatar } from '@/components/Graphics';
 
 import { Banner } from '@/components/form';
@@ -276,6 +277,7 @@ function ReceiptView({
                   markedNoReceipt
                     ? 'Already saved as no receipt'
                     : 'Saved, no receipt for this payment',
+                  'ok',
                 );
               }}
             />

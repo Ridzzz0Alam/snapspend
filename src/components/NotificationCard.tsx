@@ -7,7 +7,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { showToast } from '@/components/dialogs';
+import { showToast } from '@/components/Toast';
 import { Text } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
@@ -122,7 +122,7 @@ export function NotificationCard({
             accessibilityLabel="No receipt for this payment"
             onPress={() => {
               setWalletNoReceipt(db, w.id, true);
-              showToast('Saved, no receipt for this payment');
+              showToast('Saved, no receipt for this payment', 'ok');
             }}
           />
           <Button

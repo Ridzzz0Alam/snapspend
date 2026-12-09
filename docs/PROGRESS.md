@@ -21,7 +21,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Install `v2026.12.09.2` on the S23 (still on `eb4ce71`) and give it notification + Wallet access.
 - Still open from before: first real 23:30 notification with sound; SPAR 24/11 question; OpenRouter / LLM API real-key check.
 
-**Cleanup to suggest:** there are two toast systems: `src/components/dialogs/toast.ts` (D110, shown by `DialogHost`, used by `app/receipt/[id].tsx` and `NotificationCard`) and the owner's `src/components/Toast.tsx` (`ToastHost` in `app/_layout.tsx`, tones, used by Home, Daily Log, Settings, Appearance). Merge into the owner's one when the owner agrees.
+**Toasts:** one toast only, the owner's `src/components/Toast.tsx` (`showToast(message, tone)`); the D110 one was merged into it.
 
 **Phone:** OnePlus re-paired 2026-12-09 (Android drops wireless debugging trust after about a week); connect with `adb connect adb-a6f5ca55-BZCx5H._adb-tls-connect._tcp` when the IP:port form fails.
 
