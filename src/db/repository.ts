@@ -61,6 +61,14 @@ export interface ReceiptInput {
   note?: string | null;
   /** Receipt-level category (manual / total-only entries, D55). */
   category?: string | null;
+  /** Transfers (D113): fee in Ft (included in `printedTotal`), and what the recipient got. */
+  transferFee?: number | null;
+  /** Hundredths of `receivedCurrency`. */
+  receivedAmount?: number | null;
+  receivedCurrency?: string | null;
+  /** Passes (D113): ISO first and last valid day. */
+  validFrom?: string | null;
+  validUntil?: string | null;
   items: ItemInput[];
   adjustments: Adjustment[];
 }
@@ -138,6 +146,11 @@ function receiptFields(input: ReceiptInput) {
     rawGeminiJson: input.rawGeminiJson ?? null,
     note: input.note ?? null,
     category: input.category ?? null,
+    transferFee: input.transferFee ?? null,
+    receivedAmount: input.receivedAmount ?? null,
+    receivedCurrency: input.receivedCurrency ?? null,
+    validFrom: input.validFrom ?? null,
+    validUntil: input.validUntil ?? null,
   };
 }
 
@@ -234,9 +247,34 @@ export function deleteReceipt(
 
 // ---- Reads ----------------------------------------------------------------------
 
-/** Live receipts with `from <= date <= to` (ISO dates, inclusive), ordered by date, time, createdAt. */
-export function listByDateRange(db: AppDatabase, from: string, to: string): StoredReceipt[] {
-  const inRange = and(gte(receipts.date, from), lte(receipts.date, to), notDeleted);
+/**
+ * Which expenses a list includes (D113): transfers lower the balance but aren't spending, so the
+ * spending screens (Home, Daily Log, Insights, exports) leave them out by default.
+ */
+export type TransferFilter = 'exclude' | 'only' | 'include';
+
+function transferWhere(transfers: TransferFilter): SQL | undefined {
+  if (transfers === 'only') return eq(receipts.kind, 'transfer');
+  if (transfers === 'exclude') return sql`${receipts.kind} <> 'transfer'`;
+  return undefined;
+}
+
+/**
+ * Live receipts with `from <= date <= to` (ISO dates, inclusive), ordered by date, time, createdAt.
+ * Transfers are left out unless `transfers` says otherwise (D113).
+ */
+export function listByDateRange(
+  db: AppDatabase,
+  from: string,
+  to: string,
+  { transfers = 'exclude' }: { transfers?: TransferFilter } = {},
+): StoredReceipt[] {
+  const inRange = and(
+    gte(receipts.date, from),
+    lte(receipts.date, to),
+    notDeleted,
+    transferWhere(transfers),
+  );
   const rows = db
     .select()
     .from(receipts)
@@ -365,12 +403,12 @@ export function listItems(
   return search ? rows.filter((r) => matchesSearch([r.nameEn, r.nameOriginal], search)) : rows;
 }
 
-/** Store names of live receipts, A–Z (case-insensitive), for the Items store filter. */
+/** Store names of live receipts, A–Z (case-insensitive), for the Items store filter. Transfer recipients aren't stores (D113). */
 export function listStores(db: AppDatabase): string[] {
   return db
     .selectDistinct({ store: receipts.store })
     .from(receipts)
-    .where(notDeleted)
+    .where(and(notDeleted, transferWhere('exclude')))
     .orderBy(sql`${receipts.store} COLLATE NOCASE`)
     .all()
     .map((r) => r.store);

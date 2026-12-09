@@ -30,6 +30,7 @@ const KIND_LABEL: Record<ReceiptKind, string> = {
   scanned: 'Scanned',
   total_only: 'Total only',
   manual: 'Manual',
+  transfer: 'Transfer',
 };
 
 const chronological = (a: ExportReceipt, b: ExportReceipt) =>

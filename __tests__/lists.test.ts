@@ -3,6 +3,7 @@
  */
 import {
   addCategory,
+  addNewDefaultCategories,
   applyAliasToReceipts,
   categoryUsage,
   countReceiptsWithStore,
@@ -23,7 +24,8 @@ import {
   type ReceiptInput,
 } from '@/db/repository';
 import type { AppDatabase } from '@/db/types';
-import { checkCategoryName, DEFAULT_CATEGORIES } from '@/lib/categories';
+import { getSyncNumber } from '@/db/syncState';
+import { checkCategoryName, DEFAULT_CATEGORIES, NON_SHOP_CATEGORIES } from '@/lib/categories';
 import { checkStoreAlias } from '@/lib/normalize';
 
 import { createTestDb, testDeps } from './helpers/testDb';
@@ -47,8 +49,28 @@ const receipt = (over: Partial<ReceiptInput> = {}): ReceiptInput => ({
 });
 
 describe('category list (D73)', () => {
-  it('starts with the SPEC §3 defaults in order', () => {
+  it('starts with the SPEC §3 defaults in order once the non-shop ones are added (D113)', () => {
+    expect(listCategories(db)).toEqual(
+      DEFAULT_CATEGORIES.filter((c) => !(NON_SHOP_CATEGORIES as readonly string[]).includes(c)),
+    );
+    expect(addNewDefaultCategories(db)).toBe(NON_SHOP_CATEGORIES.length);
     expect(listCategories(db)).toEqual([...DEFAULT_CATEGORIES]);
+  });
+
+  it('adds the non-shop categories only once, before Other, as a synced edit (D113)', () => {
+    deleteCategory(db, 'Bakery');
+    addCategory(db, 'electronics'); // already there in another case: not added twice
+    const before = getSyncNumber(db, 'categories_updated_at');
+    expect(addNewDefaultCategories(db)).toBe(NON_SHOP_CATEGORIES.length - 1);
+    const list = listCategories(db);
+    expect(list.at(-1)).toBe('Other');
+    expect(list).not.toContain('Bakery');
+    expect(list.filter((c) => c.toLowerCase() === 'electronics')).toEqual(['electronics']);
+    expect(getSyncNumber(db, 'categories_updated_at')).toBeGreaterThan(before);
+    // The owner deletes one afterwards: it doesn't come back.
+    deleteCategory(db, 'Rent & Bills');
+    expect(addNewDefaultCategories(db)).toBe(0);
+    expect(listCategories(db)).not.toContain('Rent & Bills');
   });
 
   it('adds a new category just before Other, with whitespace cleaned', () => {

@@ -63,7 +63,7 @@ function knownWalletKey(db: AppDatabase, key: string): boolean {
   return !!db.select({ id: receipts.id }).from(receipts).where(eq(receipts.walletKey, key)).get();
 }
 
-/** Live receipts with no Wallet link yet, as match candidates (scanned or manual, any kind). */
+/** Live receipts with no Wallet link yet, as match candidates (scanned or manual; not transfers). */
 function unlinkedReceipts(db: AppDatabase, fromDate: string, toDate: string): MatchableExpense[] {
   return db
     .select({
@@ -78,6 +78,8 @@ function unlinkedReceipts(db: AppDatabase, fromDate: string, toDate: string): Ma
       and(
         notDeleted,
         isNull(receipts.walletKey),
+        // A card payment is never a transfer (D113).
+        sql`${receipts.kind} <> 'transfer'`,
         sql`${receipts.date} between ${fromDate} and ${toDate}`,
       ),
     )

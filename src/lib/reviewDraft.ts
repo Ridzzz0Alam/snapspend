@@ -4,9 +4,9 @@
  * repository `ReceiptInput` or a map of field errors. Never throws.
  */
 import { coerceCategory, DEFAULT_CATEGORIES, FALLBACK_CATEGORY } from './categories';
-import { parseDisplayDate, parseTime } from './dates';
+import { parseDisplayDate, parseTime, passEndFor } from './dates';
 import { formatLogDate } from './format';
-import { parseHuf } from './money';
+import { formatMinorUnits, parseHuf, parseMinorUnits } from './money';
 import {
   applyStoreAlias,
   DEFAULT_STORE_ALIASES,
@@ -51,7 +51,28 @@ export interface ReceiptDraft {
   items: ItemDraft[];
   adjustments: AdjustmentDraft[];
   rawGeminiJson: string | null;
+  /**
+   * Non-shop fields (D113). For a transfer, `store` is the recipient and `printedTotal` the amount
+   * sent; the saved total is sent + `fee`. A pass (`pass` true) has a valid-from and valid-until day.
+   */
+  fee: string;
+  receivedAmount: string;
+  receivedCurrency: string;
+  pass: boolean;
+  /** DD/MM/YYYY. */
+  validFrom: string;
+  validUntil: string;
 }
+
+/** The non-shop fields of a draft that has none of them. */
+const NO_EXTRAS = {
+  fee: '',
+  receivedAmount: '',
+  receivedCurrency: '',
+  pass: false,
+  validFrom: '',
+  validUntil: '',
+} as const;
 
 /** Same shape as the repository's ReceiptInput (kept here so src/lib doesn't import src/db). */
 export interface DraftInput {
@@ -65,6 +86,11 @@ export interface DraftInput {
   rawGeminiJson: string | null;
   note: string | null;
   category: string | null;
+  transferFee: number | null;
+  receivedAmount: number | null;
+  receivedCurrency: string | null;
+  validFrom: string | null;
+  validUntil: string | null;
   items: Required<LineItem>[];
   adjustments: Adjustment[];
 }
@@ -125,6 +151,7 @@ export function draftFromExtracted(
       appliesTo: a.appliesTo,
     })),
     rawGeminiJson: rawJson,
+    ...NO_EXTRAS,
   };
 }
 
@@ -141,6 +168,11 @@ export function draftFromStored(
     rawGeminiJson: string | null;
     note: string | null;
     category: string | null;
+    transferFee?: number | null;
+    receivedAmount?: number | null;
+    receivedCurrency?: string | null;
+    validFrom?: string | null;
+    validUntil?: string | null;
     items: readonly {
       nameEn: string;
       nameOriginal: string | null;
@@ -189,6 +221,14 @@ export function draftFromStored(
       appliesTo: a.appliesTo,
     })),
     rawGeminiJson: r.rawGeminiJson,
+    // A transfer's form shows the amount sent; the stored total includes the fee (D113).
+    ...(r.kind === 'transfer' ? { printedTotal: text(r.printedTotal - (r.transferFee ?? 0)) } : {}),
+    fee: text(r.transferFee),
+    receivedAmount: r.receivedAmount == null ? '' : formatMinorUnits(r.receivedAmount),
+    receivedCurrency: r.receivedCurrency ?? '',
+    pass: r.validUntil != null,
+    validFrom: r.validFrom ? formatLogDate(r.validFrom) : '',
+    validUntil: r.validUntil ? formatLogDate(r.validUntil) : '',
   };
 }
 
@@ -207,6 +247,38 @@ export function emptyDraft(kind: ReceiptKind, todayIso: string): ReceiptDraft {
     items: [],
     adjustments: [],
     rawGeminiJson: null,
+    ...NO_EXTRAS,
+  };
+}
+
+/** What the Add expense screen is adding (D113). */
+export type ExpenseMode = 'expense' | 'transfer' | 'pass';
+
+export function draftMode(d: Pick<ReceiptDraft, 'kind' | 'pass'>): ExpenseMode {
+  return d.kind === 'transfer' ? 'transfer' : d.pass ? 'pass' : 'expense';
+}
+
+/**
+ * Switches a manual draft between expense, transfer and pass, keeping what was typed. A new pass
+ * starts on the draft's date and runs a month, in `passCategory` unless one was picked.
+ */
+export function withMode(d: ReceiptDraft, mode: ExpenseMode, passCategory: string): ReceiptDraft {
+  if (mode === 'transfer') return { ...d, kind: 'transfer', pass: false, category: '' };
+  const base: ReceiptDraft = {
+    ...d,
+    kind: 'manual',
+    fee: '',
+    receivedAmount: '',
+    receivedCurrency: '',
+  };
+  if (mode === 'expense') return { ...base, pass: false, validFrom: '', validUntil: '' };
+  const fromIso = parseDisplayDate(d.date);
+  return {
+    ...base,
+    pass: true,
+    category: d.category || passCategory,
+    validFrom: d.validFrom || d.date,
+    validUntil: d.validUntil || (fromIso ? formatLogDate(passEndFor(fromIso)) : ''),
   };
 }
 
@@ -259,8 +331,45 @@ export function validateDraft(
   const card = d.cardLast4.trim();
   if (card && !/^\d{4}$/.test(card)) errors.cardLast4 = '4 digits or empty';
 
+  const transfer = d.kind === 'transfer';
+  if (transfer && !store) errors.store = 'Enter who received it';
+
   const printedTotal = parseHuf(d.printedTotal);
-  if (printedTotal == null || printedTotal < 0) errors.printedTotal = 'Enter the total in Ft';
+  if (printedTotal == null || printedTotal < 0)
+    errors.printedTotal = transfer ? 'Enter the amount sent in Ft' : 'Enter the total in Ft';
+
+  // Transfers (D113): fee, and what arrived in the other currency (both or neither).
+  let transferFee: number | null = null;
+  let receivedAmount: number | null = null;
+  let receivedCurrency: string | null = null;
+  if (transfer) {
+    if (d.fee.trim()) {
+      transferFee = parseHuf(d.fee);
+      if (transferFee == null || transferFee < 0) errors.fee = 'Fee in Ft or empty';
+    }
+    const currency = d.receivedCurrency.trim().toUpperCase();
+    if (d.receivedAmount.trim()) {
+      receivedAmount = parseMinorUnits(d.receivedAmount);
+      if (receivedAmount == null) errors.receivedAmount = 'Amount or empty';
+      if (!currency) errors.receivedCurrency = 'Currency, e.g. BDT';
+    }
+    if (currency) {
+      if (!/^[A-Z]{3}$/.test(currency)) errors.receivedCurrency = '3 letters, e.g. BDT';
+      else if (!d.receivedAmount.trim()) errors.receivedAmount = 'Amount received';
+      receivedCurrency = currency;
+    }
+  }
+
+  // Passes (D113): first and last valid day.
+  let validFrom: string | null = null;
+  let validUntil: string | null = null;
+  if (d.pass && !transfer) {
+    validFrom = parseDisplayDate(d.validFrom);
+    if (!validFrom) errors.validFrom = 'Use DD/MM/YYYY';
+    validUntil = parseDisplayDate(d.validUntil);
+    if (!validUntil) errors.validUntil = 'Use DD/MM/YYYY';
+    else if (validFrom && validUntil < validFrom) errors.validUntil = 'On or after the first day';
+  }
 
   const items: Required<LineItem>[] = [];
   for (const it of d.items) {
@@ -310,12 +419,17 @@ export function validateDraft(
       store,
       date: date!,
       time: time.ok ? time.value : null,
-      printedTotal: printedTotal!,
+      printedTotal: printedTotal! + (transferFee ?? 0),
       cardLast4: card || null,
       paymentMethod: d.paymentMethod,
       rawGeminiJson: d.rawGeminiJson,
       note: d.note.trim() || null,
-      category: d.category.trim() ? coerceCategory(d.category, categories) : null,
+      category: !transfer && d.category.trim() ? coerceCategory(d.category, categories) : null,
+      transferFee,
+      receivedAmount,
+      receivedCurrency,
+      validFrom,
+      validUntil,
       items,
       adjustments,
     },

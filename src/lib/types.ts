@@ -3,7 +3,11 @@
  * the database layer, so formatting and totals can be tested without SQLite.
  */
 
-export type ReceiptKind = 'scanned' | 'total_only' | 'manual';
+/**
+ * `transfer` (D113): money sent to someone (home, a friend, Skrill). It lowers the main balance but
+ * stays out of the spending totals and the Daily Log.
+ */
+export type ReceiptKind = 'scanned' | 'total_only' | 'manual' | 'transfer';
 export type ItemUnit = 'pcs' | 'kg';
 export type AdjustmentType = 'discount' | 'charge' | 'points';
 

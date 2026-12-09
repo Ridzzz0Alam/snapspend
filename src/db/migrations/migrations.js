@@ -10,6 +10,7 @@ import m0005 from './0005_photo_sync.sql';
 import m0006 from './0006_wallet.sql';
 import m0007 from './0007_wallet_no_receipt.sql';
 import m0008 from './0008_balance.sql';
+import m0009 from './0009_non_shop.sql';
 
   export default {
     journal,
@@ -22,7 +23,8 @@ m0004,
 m0005,
 m0006,
 m0007,
-m0008
+m0008,
+m0009
     }
   }
   

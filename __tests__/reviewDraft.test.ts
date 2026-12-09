@@ -270,6 +270,11 @@ describe('draftFromStored (Receipt detail edit)', () => {
       rawGeminiJson: '{}',
       note: 'n',
       category: null,
+      transferFee: null,
+      receivedAmount: null,
+      receivedCurrency: null,
+      validFrom: null,
+      validUntil: null,
     });
     expect(items).toEqual(stored.items);
     expect(adjustments).toEqual(stored.adjustments);

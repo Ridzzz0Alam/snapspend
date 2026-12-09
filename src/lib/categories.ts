@@ -15,8 +15,34 @@ export const DEFAULT_CATEGORIES = [
   'Personal care',
   'Eating out',
   'Phone & Top-ups',
+  'Transport & Passes',
+  'Clothes & Shoes',
+  'Electronics',
+  'Hardware & Tools',
+  'Rent & Bills',
+  'Subscriptions & Online',
+  'Health & Pharmacy',
+  'Education & Fees',
   'Other',
 ] as const;
+
+/**
+ * Categories added for non-shop spending (D113). Phones that already have a category list get
+ * them once (`addNewDefaultCategories`), before "Other"; the owner can rename or delete them.
+ */
+export const NON_SHOP_CATEGORIES = [
+  'Transport & Passes',
+  'Clothes & Shoes',
+  'Electronics',
+  'Hardware & Tools',
+  'Rent & Bills',
+  'Subscriptions & Online',
+  'Health & Pharmacy',
+  'Education & Fees',
+] as const;
+
+/** The category a new pass starts with (D113). */
+export const PASS_CATEGORY = 'Transport & Passes';
 
 export const FALLBACK_CATEGORY = 'Other';
 

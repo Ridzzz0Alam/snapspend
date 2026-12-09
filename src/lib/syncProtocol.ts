@@ -40,7 +40,7 @@ export const adjustmentDocSchema = z.object({
 
 export const receiptDocSchema = z.object({
   id: z.string().min(1),
-  kind: z.enum(['scanned', 'total_only', 'manual']),
+  kind: z.enum(['scanned', 'total_only', 'manual', 'transfer']),
   store: z.string(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: nullableText,
@@ -59,6 +59,12 @@ export const receiptDocSchema = z.object({
   rawGeminiJson: nullableText,
   note: nullableText,
   category: nullableText,
+  /** Transfers and passes (D113); missing in older documents. */
+  transferFee: int.nullable().optional(),
+  receivedAmount: int.nullable().optional(),
+  receivedCurrency: nullableText.optional(),
+  validFrom: nullableText.optional(),
+  validUntil: nullableText.optional(),
   createdAt: int,
   updatedAt: int,
   deletedAt: int.nullable(),

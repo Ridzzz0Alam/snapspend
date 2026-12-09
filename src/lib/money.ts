@@ -36,6 +36,14 @@ export function formatFt(n: number): string {
  * Decimals are rounded to whole forints.
  */
 export function parseHuf(input: string): number | null {
+  const value = parseDecimal(input);
+  if (value == null) return null;
+  const result = Math.round(value);
+  return Object.is(result, -0) ? 0 : result;
+}
+
+/** Same rules as `parseHuf`, without rounding: `25,000.50` → 25000.5. */
+function parseDecimal(input: string): number | null {
   let s = input
     .replace(/[\s  ]+/g, '')
     .replace(/ft\.?$/i, '')
@@ -77,9 +85,26 @@ export function parseHuf(input: string): number | null {
 
   if (!/^\d+$/.test(intPart)) return null;
 
-  const value = Number(decPart ? `${intPart}.${decPart}` : intPart);
-  const result = sign * Math.round(value);
-  return Object.is(result, -0) ? 0 : result;
+  return sign * Number(decPart ? `${intPart}.${decPart}` : intPart);
+}
+
+/**
+ * An amount in another currency (a transfer's received amount, D113) as integer hundredths:
+ * `25,000.50` → 2500050, `150` → 15000. Same separator rules as `parseHuf`; more than two decimals
+ * round. Null if unreadable or negative.
+ */
+export function parseMinorUnits(input: string): number | null {
+  const value = parseDecimal(input);
+  if (value == null || value < 0) return null;
+  return Math.round(value * 100);
+}
+
+/** Hundredths back to text: 2500050 → `25,000.50`, 15000 → `150`. */
+export function formatMinorUnits(minor: number): string {
+  const whole = Math.trunc(minor / 100);
+  const cents = Math.abs(minor % 100);
+  const digits = String(Math.abs(whole)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${minor < 0 ? '-' : ''}${digits}${cents ? `.${String(cents).padStart(2, '0')}` : ''}`;
 }
 
 /** `1`, `1.059`, `1.234.567` style grouping: 1–3 leading digits, then groups of exactly 3. */

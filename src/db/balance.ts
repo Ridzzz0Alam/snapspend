@@ -76,7 +76,10 @@ export function getBalance(db: AppDatabase): BalanceSummary | null {
   const entries: BalanceEntry[] = listBalanceEntries(db);
   const since = latestSet(entries);
   if (!since) return null;
-  const expenses = listByDateRange(db, isoFromDate(new Date(since.at)), '9999-12-31').map((r) => ({
+  const expenses = listByDateRange(db, isoFromDate(new Date(since.at)), '9999-12-31', {
+    // Transfers aren't spending, but the money did leave the account (D113).
+    transfers: 'include',
+  }).map((r) => ({
     date: r.date,
     time: r.time,
     createdAt: r.createdAt,

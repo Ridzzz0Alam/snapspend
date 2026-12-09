@@ -5,12 +5,12 @@
  */
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 
-import { cleanName, FALLBACK_CATEGORY } from '@/lib/categories';
+import { cleanName, FALLBACK_CATEGORY, NON_SHOP_CATEGORIES } from '@/lib/categories';
 import type { StoreAlias } from '@/lib/normalize';
 
 import { bumpedUpdatedAt, notDeleted } from './repository';
 import { categories, items, receipts, storeAliases } from './schema';
-import { touchList } from './syncState';
+import { getSyncNumber, setSyncNumber, touchList } from './syncState';
 import type { AppDatabase } from './types';
 
 type Tx = Pick<AppDatabase, 'select' | 'selectDistinct' | 'insert' | 'update' | 'delete'>;
@@ -190,6 +190,19 @@ export function addMissingCategories(
     stamp,
   );
   return extra.length;
+}
+
+/**
+ * Once per phone (D113): adds the non-shop categories to a list that predates them. Counts as an
+ * edit, so the longer list syncs to the other phone. Returns how many were added.
+ */
+export function addNewDefaultCategories(db: AppDatabase): number {
+  return db.transaction((tx) => {
+    if (getSyncNumber(tx, 'non_shop_categories_added') === 1) return 0;
+    const added = addMissingCategories(tx, NON_SHOP_CATEGORIES);
+    setSyncNumber(tx, 'non_shop_categories_added', 1);
+    return added;
+  });
 }
 
 // ---- Store aliases ------------------------------------------------------------------

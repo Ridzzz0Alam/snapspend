@@ -8,7 +8,7 @@ export const receipts = sqliteTable(
   'receipts',
   {
     id: text('id').primaryKey(),
-    kind: text('kind', { enum: ['scanned', 'total_only', 'manual'] }).notNull(),
+    kind: text('kind', { enum: ['scanned', 'total_only', 'manual', 'transfer'] }).notNull(),
     store: text('store').notNull(),
     /** ISO `YYYY-MM-DD`. */
     date: text('date').notNull(),
@@ -41,6 +41,18 @@ export const receipts = sqliteTable(
     note: text('note'),
     /** Optional receipt-level category for manual / total-only entries (D55); items carry their own. */
     category: text('category'),
+    /**
+     * Transfers (D113): the fee in Ft. `printedTotal` is everything that left the account
+     * (amount sent + fee), so the balance needs no special case.
+     */
+    transferFee: integer('transfer_fee'),
+    /** Transfers (D113): what the recipient got, in hundredths of `receivedCurrency` (25,000.50 → 2500050). */
+    receivedAmount: integer('received_amount'),
+    /** Transfers (D113): currency code of `receivedAmount`, e.g. `BDT`, `EUR`. */
+    receivedCurrency: text('received_currency'),
+    /** Passes (D113): first and last valid day, ISO `YYYY-MM-DD`. Null for everything else. */
+    validFrom: text('valid_from'),
+    validUntil: text('valid_until'),
     /** Epoch ms. */
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),

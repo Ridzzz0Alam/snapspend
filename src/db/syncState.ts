@@ -15,7 +15,9 @@ export type SyncStateKey =
   /** When the category list last changed (local edit, or the remote list's time when applied). */
   | 'categories_updated_at'
   /** Same for the store-name alias list. */
-  | 'aliases_updated_at';
+  | 'aliases_updated_at'
+  /** 1 once the non-shop categories (D113) were added to this phone's list. */
+  | 'non_shop_categories_added';
 
 export function getSyncNumber(db: Reader, key: SyncStateKey): number {
   const row = db.select().from(syncState).where(eq(syncState.key, key)).get();

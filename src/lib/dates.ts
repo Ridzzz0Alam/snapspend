@@ -43,3 +43,15 @@ export function dateFromIso(iso: string): Date {
 export function isoFromDate(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/**
+ * Last valid day of a pass that starts on `fromIso` and runs one month (D113): the day before the
+ * same date next month, clamped to that month's length. `2026-12-09` → `2027-01-08`,
+ * `2026-01-31` → `2026-02-27`, `2026-12-01` → `2026-12-31`.
+ */
+export function passEndFor(fromIso: string): string {
+  const [y = 1970, m = 1, d = 1] = fromIso.split('-').map(Number);
+  const nextMonthDays = new Date(y, m + 1, 0).getDate();
+  const end = new Date(y, m, Math.min(d, nextMonthDays) - 1);
+  return isoFromDate(end);
+}
