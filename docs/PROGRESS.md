@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-09, evening)
 
-**Where we stopped:** everything is committed, pushed and in GitHub Release **`v2026.12.09.2`**, which is also on the OnePlus. The working tree is clean except the owner's untracked `SS01.jpeg` (design reference), `uiux.md` (UI templates) and `.vscode/`; leave them out of git.
+**Where we stopped:** everything is committed, pushed and in GitHub Release **`v2026.12.09.3`** (UI refresh on the remaining screens, System/Light/Dark colour mode, press animation and light vibration), which is also on the OnePlus. Next: non-shop expenses with quick buttons on Add expense, then price change on Review and a monthly budget (discussed 2026-12-09, owner to decide). The working tree is clean except the owner's untracked `SS01.jpeg` (design reference), `uiux.md` (UI templates) and `.vscode/`; leave them out of git.
 
 **Done on 2026-12-09:**
 - D108: Google Wallet payments wait 3 minutes in the queue before they become expenses, so a receipt scanned right after paying links to the payment. Settings → Google Wallet → Check for payments now skips the wait.
@@ -18,7 +18,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Open checks for the owner:**
 - A real Wallet payment followed by a scan within 3 minutes: one linked expense, no merge popup.
 - The popup and box buttons on a real payment (Scan receipt, No receipt): the card goes, the bell count drops.
-- Install `v2026.12.09.2` on the S23 (still on `eb4ce71`) and give it notification + Wallet access.
+- Install `v2026.12.09.3` on the S23 (still on `eb4ce71`) and give it notification + Wallet access.
 - Still open from before: first real 23:30 notification with sound; SPAR 24/11 question; OpenRouter / LLM API real-key check.
 
 **Toasts:** one toast only, the owner's `src/components/Toast.tsx` (`showToast(message, tone)`); the D110 one was merged into it.
@@ -59,7 +59,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
-- `npx tsc --noEmit`, `npx eslint app src __tests__ server/src modules/wallet-listener/src`, `cd server && npx tsc --noEmit` and `npx jest` (506 tests) all pass.
+- `npx tsc --noEmit`, `npx eslint app src __tests__ server/src modules/wallet-listener/src`, `cd server && npx tsc --noEmit` and `npx jest` (526 tests) all pass.
 - The working tree is clean and pushed.
 - Native rebuild needed only when `modules/` or a native package changes (then `CI=1 npx expo prebuild --platform android --no-install` first). Release APK: `cd android && ./gradlew :app:assembleRelease` → `android/app/build/outputs/apk/release/app-release.apk`.
 - Phones over wireless adb: ports change; find them with `adb mdns services` (OnePlus `adb-a6f5ca55…`, S23 `adb-R5CW90MH32E…`). uiautomator dumps + `input tap` at element bounds work well; check `mCurrentFocus` is Snap Spend before tapping.
