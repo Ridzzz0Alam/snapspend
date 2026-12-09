@@ -1,19 +1,26 @@
 import {
   APP_THEMES,
   categoryVisual,
+  DEFAULT_COLOR_MODE,
   DEFAULT_THEME,
   paletteFor,
+  parseColorMode,
   parseThemeId,
   storeVisual,
 } from '@/lib/themes';
 
 describe('themes', () => {
-  test('parseThemeId accepts revolut, wise, aurora and falls back to default', () => {
+  test('parseThemeId and parseColorMode accept valid values and fall back to defaults', () => {
     expect(parseThemeId('revolut')).toBe('revolut');
     expect(parseThemeId('wise')).toBe('wise');
     expect(parseThemeId('aurora')).toBe('aurora');
     expect(parseThemeId(null)).toBe(DEFAULT_THEME);
     expect(parseThemeId('unknown')).toBe(DEFAULT_THEME);
+    expect(parseColorMode('system')).toBe('system');
+    expect(parseColorMode('light')).toBe('light');
+    expect(parseColorMode('dark')).toBe('dark');
+    expect(parseColorMode(undefined)).toBe(DEFAULT_COLOR_MODE);
+    expect(parseColorMode('other')).toBe(DEFAULT_COLOR_MODE);
   });
 
   test('every theme produces distinct light and dark palettes with valid contrast tokens', () => {

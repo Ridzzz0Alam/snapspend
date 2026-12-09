@@ -4,8 +4,15 @@
  */
 
 export type AppThemeId = 'revolut' | 'wise' | 'aurora';
+export type ColorMode = 'system' | 'light' | 'dark';
 
 export const DEFAULT_THEME: AppThemeId = 'revolut';
+export const DEFAULT_COLOR_MODE: ColorMode = 'system';
+
+export function parseColorMode(raw: string | null | undefined): ColorMode {
+  if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  return DEFAULT_COLOR_MODE;
+}
 
 export interface ThemeMeta {
   id: AppThemeId;

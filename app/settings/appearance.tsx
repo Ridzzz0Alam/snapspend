@@ -7,20 +7,42 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { HeroBackdrop } from '@/components/Graphics';
+import { Segmented } from '@/components/form';
 import { Text } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
 import { cardSurface, usePalette } from '@/components/ui';
-import { setAppTheme, useAppTheme } from '@/hooks/useAppTheme';
-import { APP_THEMES, type ThemeMeta } from '@/lib/themes';
+import { setAppTheme, setColorMode, useAppTheme, useColorMode } from '@/hooks/useAppTheme';
+import { APP_THEMES, type ColorMode, type ThemeMeta } from '@/lib/themes';
+
+const MODES: readonly ColorMode[] = ['system', 'light', 'dark'];
+const MODE_LABELS: Record<ColorMode, string> = {
+  system: 'System',
+  light: 'Light',
+  dark: 'Dark',
+};
 
 export default function AppearanceScreen() {
   const c = usePalette();
   const current = useAppTheme();
+  const mode = useColorMode();
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <View style={[styles.modeCard, cardSurface(c)]}>
+        <Text style={styles.modeTitle}>Color mode</Text>
+        <Segmented
+          options={MODES}
+          value={mode}
+          labels={MODE_LABELS}
+          onChange={(m) => {
+            setColorMode(m);
+            showToast(`${MODE_LABELS[m]} mode`, 'ok');
+          }}
+        />
+      </View>
+
       <Text style={[styles.intro, { color: c.muted }]}>
-        Choose your visual style. Light and dark modes still follow your phone settings.
+        Choose your visual style. Each theme adapts cleanly to light and dark mode.
       </Text>
 
       {APP_THEMES.map((theme) => (
@@ -105,6 +127,8 @@ function ThemeCard({
 
 const styles = StyleSheet.create({
   container: { padding: 14, gap: 14, paddingBottom: 36 },
+  modeCard: { borderRadius: 16, padding: 12, gap: 8 },
+  modeTitle: { fontSize: 13, fontWeight: '600', marginLeft: 2 },
   intro: { fontSize: 13, lineHeight: 18, marginHorizontal: 2 },
   card: { borderRadius: 18, overflow: 'hidden' },
   preview: { height: 92, padding: 16, justifyContent: 'center', overflow: 'hidden' },
