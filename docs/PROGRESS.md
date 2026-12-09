@@ -3,13 +3,15 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-09, after v2026.12.09.4)
+## HANDOFF — read this first (2026-12-09, after v2026.12.09.5)
 
 **Where we stopped:** non-shop expenses (DECISIONS D113) were checked by the owner on the OnePlus, committed, pushed and published as GitHub Release **`v2026.12.09.4`**, together with the owner's status bar padding change (`useHeroTopPadding`). The S23 still needs this release (install from GitHub) before it receives a transfer; the Worker with the new sync schema is already deployed (version 9fbce703). The working tree is clean except the owner's untracked `SS01.jpeg`, `uiux.md` and `.vscode/`; leave them out of git.
 
 **What D113 added:** 8 new categories; an Expense / Transfer / Pass switch on Add expense and on Edit (entries without items); transfers (recipient, sent, fee, received + currency, migration `0009_non_shop`) lower the balance but stay out of spending, Daily Log and Insights, with a Transfers screen from Home; passes with valid days and "Your <pass> ends tomorrow." in the 23:30 notification (Kotlin). Tests `__tests__/nonShop.test.ts`.
 
-**Next:** quick buttons for frequent expenses on Add expense; Insights split shopping vs other spending; reading transfer/ticket screenshots with the LLM. Older open checks below still apply.
+**Also released in `v2026.12.09.5`:** From Cloud (D114), a fourth way to add the receipt under "Receipt available" on a Wallet payment: pick a receipt photo synced from either phone, which merges the payment into that expense; photos not on the phone load from R2 into the cache.
+
+**Next:** the read-later Inbox (D114 step 2, needs a Worker deploy); quick buttons for frequent expenses on Add expense; Insights split shopping vs other spending; reading transfer/ticket screenshots with the LLM. Older open checks below still apply.
 
 ## HANDOFF — read this first (2026-12-09, evening)
 
@@ -249,6 +251,8 @@ _(empty — write blockers here)_
   - Built 2026-11-29 (D95): `src/lib/openrouter.ts`, `src/lib/receiptReader.ts`, provider + OpenRouter settings in `src/hooks/useGeminiSettings.ts` and `app/settings/gemini.tsx` (renamed in D96). Tests: `__tests__/openrouter.test.ts` (21). To tick: the owner adds an OpenRouter key and a real receipt is read with a non-Gemini model on the phone.
 - [ ] LLM API settings: a drop-down of providers (Gemini, OpenAI, Anthropic, OpenCode Zen, OpenRouter, Ollama), each with its own API key and a drop-down of current models; setting renamed "LLM API" (DECISIONS D96)
   - Built 2026-11-29: `src/lib/llmProviders.ts` (catalogue, checked against the live model lists), `src/lib/chatCompletions.ts` (shared chat-completions client), `src/lib/anthropic.ts` (Messages API), `src/lib/receiptReader.ts` (routing), `src/hooks/useLlmSettings.ts`, `src/components/Dropdown.tsx`, `app/settings/llm.tsx`. Tests: `__tests__/llmProviders.test.ts` (19). To tick: the owner checks the screen on the phone, then a receipt is read through one non-Gemini provider with a real key.
+
+- [ ] **From Cloud and a read-later Inbox** (D114). Step 1, From Cloud inside "Receipt available" on a Wallet payment, is done: checked by the owner on the OnePlus and released in `v2026.12.09.5` (2026-12-09). Step 2: the Inbox (Scan receipt, then Read later; synced; its photos shown in From Cloud and read by the LLM when picked).
 
 ### Owner's ideas for later (added 2026-11-29, not started)
 - [x] **In-app popups, calendar and time picker** (owner's request 2026-12-01, D97): every Android `Alert` (13 places) is now a centered card (`showAlert`, `src/components/dialogs`), the Android date picker (Home, Daily Log, Items) is an in-app calendar (Monday first, dots on days with expenses on Home, month grid from the title), plus a time picker. `@react-native-community/datetimepicker` removed. Checked on the OnePlus: popup (Import backup, Back closes it), calendar on Home (Nov dots, picking 24/11 opened that day), time picker.
