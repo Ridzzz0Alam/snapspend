@@ -10,7 +10,7 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: c.primary,
+        tabBarActiveTintColor: c.link,
         tabBarInactiveTintColor: c.muted,
         tabBarStyle: {
           backgroundColor: c.card,

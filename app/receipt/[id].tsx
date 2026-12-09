@@ -10,7 +10,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
 
-import { showAlert } from '@/components/dialogs';
+import { showAlert, showToast } from '@/components/dialogs';
+import { StoreAvatar } from '@/components/Graphics';
 
 import { Banner } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
@@ -141,6 +142,7 @@ function ReceiptView({
       <Stack.Screen options={{ title: 'Expense' }} />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={[styles.summary, cardSurface(c)]}>
+          <StoreAvatar store={stored.store} size={46} />
           <Text style={styles.viewStore}>{stored.store}</Text>
           <Text style={{ color: c.muted }}>
             {formatLogDate(stored.date)}
@@ -149,7 +151,7 @@ function ReceiptView({
               ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
               : ''}
           </Text>
-          <Text style={[styles.viewTotal, { color: c.primary }]}>{formatFt(total)}</Text>
+          <Text style={[styles.viewTotal, { color: c.link }]}>{formatFt(total)}</Text>
           {payment ? <Text style={{ color: c.muted }}>{payment}</Text> : null}
           {stored.category ? (
             <View style={[styles.pillBadge, { backgroundColor: c.field }]}>
@@ -161,7 +163,12 @@ function ReceiptView({
           {stored.walletKey ? (
             <View style={[styles.pillBadge, { backgroundColor: c.primarySoft }]}>
               <Text
-                style={{ color: c.primary, fontSize: 12, fontWeight: '600', textAlign: 'center' }}
+                style={{
+                  color: c.onPrimarySoft,
+                  fontSize: 12,
+                  fontWeight: '600',
+                  textAlign: 'center',
+                }}
               >
                 Paid with Google Wallet
                 {stored.walletDescriptor ? `  (${stored.walletDescriptor})` : ''}
@@ -261,9 +268,15 @@ function ReceiptView({
               label="Receipt not available"
               kind={markedNoReceipt ? 'primary' : 'secondary'}
               onPress={() => {
-                if (markedNoReceipt) return;
-                setWalletNoReceipt(db, stored.id, true);
-                onChanged();
+                // Save, go back to where the owner came from, and confirm with a toast (D110).
+                if (!markedNoReceipt) setWalletNoReceipt(db, stored.id, true);
+                if (router.canGoBack()) router.back();
+                else router.navigate('/');
+                showToast(
+                  markedNoReceipt
+                    ? 'Already saved as no receipt'
+                    : 'Saved, no receipt for this payment',
+                );
               }}
             />
             <Button label="Edit expense" kind="secondary" onPress={onEdit} />

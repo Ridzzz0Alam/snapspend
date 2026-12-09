@@ -12,8 +12,9 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HeroBackdrop } from '@/components/Graphics';
 import { Text } from '@/components/Themed';
-import { heroColors, usePalette } from '@/components/ui';
+import { usePalette } from '@/components/ui';
 import { useBalance } from '@/hooks/useBalance';
 import { useNotifications } from '@/hooks/useNotifications';
 import { monthLabel } from '@/lib/insights';
@@ -72,11 +73,12 @@ export function HomeHero({
 
   return (
     <LinearGradient
-      colors={heroColors(c.dark)}
+      colors={c.heroGradient}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={[styles.hero, { paddingTop: insets.top + 8 }]}
     >
+      <HeroBackdrop />
       <View style={styles.topBar}>
         <Pressable
           accessibilityRole="button"
@@ -222,6 +224,8 @@ function Action({
   main?: boolean;
 }) {
   const c = usePalette();
+  const mainBg = c.themeId === 'wise' ? c.primary : WHITE;
+  const mainFg = c.themeId === 'wise' ? c.onPrimary : c.primary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -229,10 +233,10 @@ function Action({
       onPress={onPress}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}
     >
-      <View style={[styles.circle, { backgroundColor: main ? WHITE : GLASS }]}>
+      <View style={[styles.circle, { backgroundColor: main ? mainBg : GLASS }]}>
         <SymbolView
           name={{ android: icon, ios: 'circle', web: icon } as never}
-          tintColor={main ? c.primary : WHITE}
+          tintColor={main ? mainFg : WHITE}
           size={22}
         />
       </View>
@@ -287,6 +291,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     gap: 8,
+    overflow: 'hidden',
   },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
   searchPill: {

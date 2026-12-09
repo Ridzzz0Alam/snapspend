@@ -22,8 +22,8 @@ import { startWalletImport } from '@/wallet/walletService';
 
 import { DialogHost } from '@/components/dialogs';
 import { ErrorScreen } from '@/components/ErrorScreen';
+import { usePalette } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
-import Colors from '@/constants/Colors';
 import { FONT } from '@/constants/fonts';
 
 /** Navigation headers and tab labels in Google Sans (D58). */
@@ -33,17 +33,6 @@ const fonts = {
   bold: { fontFamily: FONT.bold, fontWeight: 'normal' },
   heavy: { fontFamily: FONT.bold, fontWeight: 'normal' },
 } as const;
-// Screen backgrounds match the themed View background, so plain rows don't show as bands.
-const darkTheme = {
-  ...DarkTheme,
-  fonts,
-  colors: { ...DarkTheme.colors, background: Colors.dark.background },
-};
-const lightTheme = {
-  ...DefaultTheme,
-  fonts,
-  colors: { ...DefaultTheme.colors, background: Colors.light.background },
-};
 
 /** Any screen that throws while rendering shows a themed error page with Try again (ErrorScreen). */
 export { AppErrorBoundary as ErrorBoundary } from '@/components/ErrorScreen';
@@ -97,6 +86,19 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const c = usePalette();
+  const navTheme = {
+    ...(colorScheme === 'dark' ? DarkTheme : DefaultTheme),
+    fonts,
+    colors: {
+      ...(colorScheme === 'dark' ? DarkTheme.colors : DefaultTheme.colors),
+      background: c.canvas,
+      card: c.card,
+      text: c.text,
+      border: c.border,
+      primary: c.primary,
+    },
+  };
 
   // Photo retention (D74): once per launch, after the database is up to date. Never throws.
   useEffect(() => {
@@ -120,13 +122,14 @@ function RootLayoutNav() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === 'dark' ? darkTheme : lightTheme}>
+      <ThemeProvider value={navTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="review/[jobId]" options={{ title: 'Review receipt' }} />
           <Stack.Screen name="expense/new" options={{ title: 'Add expense' }} />
           <Stack.Screen name="item/[key]" options={{ title: 'Price history' }} />
           <Stack.Screen name="receipt/[id]" options={{ title: 'Expense' }} />
+          <Stack.Screen name="settings/appearance" options={{ title: 'Appearance' }} />
           <Stack.Screen name="settings/categories" options={{ title: 'Categories' }} />
           <Stack.Screen name="settings/stores" options={{ title: 'Store names' }} />
           <Stack.Screen name="settings/llm" options={{ title: 'LLM API' }} />

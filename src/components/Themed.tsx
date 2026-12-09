@@ -9,6 +9,8 @@ import { useColorScheme } from './useColorScheme';
 
 import Colors from '@/constants/Colors';
 import { fontForWeight } from '@/constants/fonts';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { paletteFor } from '@/lib/themes';
 
 type ThemeProps = {
   lightColor?: string;
@@ -34,7 +36,10 @@ export function useThemeColor(
 
 export function Text(props: TextProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
-  const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
+  const dark = useColorScheme() === 'dark';
+  const themeId = useAppTheme();
+  const override = dark ? darkColor : lightColor;
+  const color = override ?? paletteFor(themeId, dark).text;
   // Google Sans everywhere (D58): choose the family for the weight, unless a font is set explicitly.
   const flat = StyleSheet.flatten(style) ?? {};
   const fontFamily = flat.fontFamily ?? fontForWeight(flat.fontWeight);
@@ -53,7 +58,10 @@ export function Text(props: TextProps) {
 
 export function View(props: ViewProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
-  const backgroundColor = useThemeColor({ light: lightColor, dark: darkColor }, 'background');
+  const dark = useColorScheme() === 'dark';
+  const themeId = useAppTheme();
+  const override = dark ? darkColor : lightColor;
+  const backgroundColor = override ?? paletteFor(themeId, dark).canvas;
 
   return <DefaultView style={[{ backgroundColor }, style]} {...otherProps} />;
 }

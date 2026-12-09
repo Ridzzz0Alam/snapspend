@@ -7,10 +7,11 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { HeroBackdrop } from '@/components/Graphics';
 import { showAlert } from '@/components/dialogs';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text, View } from '@/components/Themed';
-import { Button, heroColors, usePalette } from '@/components/ui';
+import { Button, usePalette } from '@/components/ui';
 import { FONT } from '@/constants/fonts';
 import { deleteBalanceEntry, listBalanceEntries } from '@/db/balance';
 import { db } from '@/db/client';
@@ -44,11 +45,12 @@ export default function BalanceScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <LinearGradient
-        colors={heroColors(c.dark)}
+        colors={c.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.card}
+        style={[styles.card, { overflow: 'hidden' }]}
       >
+        <HeroBackdrop />
         <Text style={styles.overline}>Main balance</Text>
         {summary ? (
           <>

@@ -9,11 +9,13 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
-import { BarChart } from 'react-native-gifted-charts';
+import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CategoryBadge, EmptyStateGraphic, HeroBackdrop, StoreAvatar } from '@/components/Graphics';
 import { Text, View } from '@/components/Themed';
-import { cardSurface, heroColors, usePalette, type Palette } from '@/components/ui';
+import { cardSurface, usePalette, type Palette } from '@/components/ui';
+import { categoryVisual } from '@/lib/themes';
 import { FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
@@ -48,7 +50,6 @@ function compact(n: number): string {
 const WHITE = '#fff';
 const SOFT = 'rgba(255,255,255,0.78)';
 const GLASS = 'rgba(255,255,255,0.18)';
-const BAR_COLORS = ['#2F6FED', '#7C3AED', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
 
 export default function InsightsScreen() {
   const c = usePalette();
@@ -59,6 +60,7 @@ export default function InsightsScreen() {
   const months = useMemo(() => lastNMonths(today, 12), [today]);
   const [selected, setSelected] = useState(months[months.length - 1]!);
   const [view, setView] = useState<'year' | 'month'>('year');
+  const [focusedCat, setFocusedCat] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,11 +90,12 @@ export default function InsightsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <LinearGradient
-        colors={heroColors(c.dark)}
+        colors={c.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: insets.top + 14 }]}
+        style={[styles.hero, { paddingTop: insets.top + 10, overflow: 'hidden' }]}
       >
+        <HeroBackdrop />
         <Text style={styles.heroTitle}>Insights</Text>
 
         <View style={styles.segment}>
@@ -107,9 +110,19 @@ export default function InsightsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: view === key }}
               onPress={() => setView(key)}
-              style={[styles.segmentItem, view === key && styles.segmentActive]}
+              style={[
+                styles.segmentItem,
+                view === key && { backgroundColor: c.themeId === 'wise' ? c.primary : WHITE },
+              ]}
             >
-              <Text style={[styles.segmentText, { color: view === key ? c.primary : WHITE }]}>
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: view === key ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE,
+                  },
+                ]}
+              >
                 {label}
               </Text>
             </Pressable>
@@ -199,12 +212,29 @@ export default function InsightsScreen() {
 
         {inMonth.length === 0 ? (
           <View style={[styles.emptyCard, cardSurface(c)]}>
-            <Text style={{ color: c.muted, textAlign: 'center' }}>No spending this month.</Text>
+            <EmptyStateGraphic
+              kind="insights"
+              title="No spending this month"
+              subtitle="Scan a receipt or switch months to see your breakdown."
+            />
           </View>
         ) : (
           <>
-            <Section title="By store" rows={stores} monthTotal={monthTotal} c={c} />
-            <Section title="By category" rows={categories} monthTotal={monthTotal} c={c} />
+            <CategoryDonut
+              categories={categories}
+              monthTotal={monthTotal}
+              focused={focusedCat}
+              onFocus={setFocusedCat}
+              c={c}
+            />
+            <Section title="By store" kind="store" rows={stores} monthTotal={monthTotal} c={c} />
+            <Section
+              title="By category"
+              kind="category"
+              rows={categories}
+              monthTotal={monthTotal}
+              c={c}
+            />
             <Section
               title="By card"
               rows={cards.map((k) => ({
@@ -234,7 +264,7 @@ export default function InsightsScreen() {
               ]}
             >
               <View style={[styles.rankBadge, { backgroundColor: c.primarySoft }]}>
-                <Text style={[styles.rank, { color: c.primary }]}>{i + 1}</Text>
+                <Text style={[styles.rank, { color: c.onPrimarySoft }]}>{i + 1}</Text>
               </View>
               <View style={{ flex: 1, backgroundColor: 'transparent' }}>
                 <Text style={styles.topName} numberOfLines={1}>
@@ -401,13 +431,75 @@ function Tile({
   );
 }
 
+/** Interactive category donut chart (Revolut Analytics style): tap a slice to inspect it. */
+function CategoryDonut({
+  categories,
+  monthTotal,
+  focused,
+  onFocus,
+  c,
+}: {
+  categories: LabelTotal[];
+  monthTotal: number;
+  focused: string | null;
+  onFocus: (label: string | null) => void;
+  c: Palette;
+}) {
+  const positive = categories.filter((r) => r.total > 0 && r.label !== ADJUSTMENTS_LABEL);
+  if (positive.length === 0) return null;
+  const sum = positive.reduce((s, r) => s + r.total, 0);
+  const active = positive.find((r) => r.label === focused) ?? null;
+
+  return (
+    <View style={[styles.sectionCard, cardSurface(c)]}>
+      <Text style={styles.cardTitle}>Spending mix</Text>
+      <View style={styles.donutWrap}>
+        <PieChart
+          donut
+          radius={78}
+          innerRadius={52}
+          innerCircleColor={c.card}
+          data={positive.map((r) => ({
+            value: r.total,
+            color: categoryVisual(r.label).color,
+            focused: r.label === active?.label,
+            onPress: () => onFocus(r.label === focused ? null : r.label),
+          }))}
+          centerLabelComponent={() => (
+            <View
+              style={{ alignItems: 'center', backgroundColor: 'transparent', paddingHorizontal: 6 }}
+            >
+              <Text style={{ color: c.muted, fontSize: 11 }} numberOfLines={1}>
+                {active ? active.label : 'Total'}
+              </Text>
+              <Text style={{ fontSize: 14, fontWeight: '700' }} numberOfLines={1}>
+                {formatFt(active ? active.total : monthTotal)}
+              </Text>
+              {active && sum > 0 ? (
+                <Text style={{ color: c.link, fontSize: 11, fontWeight: '600' }}>
+                  {Math.round((active.total / sum) * 100)}%
+                </Text>
+              ) : null}
+            </View>
+          )}
+        />
+      </View>
+      <Text style={{ color: c.muted, fontSize: 11, textAlign: 'center' }}>
+        Tap a slice to highlight a category
+      </Text>
+    </View>
+  );
+}
+
 function Section({
   title,
+  kind,
   rows,
   monthTotal,
   c,
 }: {
   title: string;
+  kind?: 'category' | 'store';
   rows: (LabelTotal & { note?: string })[];
   monthTotal: number;
   c: Palette;
@@ -419,11 +511,22 @@ function Section({
       {rows.map((r, i) => {
         const negative = r.total < 0;
         const barColor =
-          r.label === ADJUSTMENTS_LABEL || negative ? c.ok : BAR_COLORS[i % BAR_COLORS.length]!;
+          r.label === ADJUSTMENTS_LABEL || negative
+            ? c.ok
+            : kind === 'category'
+              ? categoryVisual(r.label).color
+              : c.chartColors[i % c.chartColors.length]!;
         const pct = monthTotal > 0 ? Math.round((Math.abs(r.total) / monthTotal) * 100) : 0;
         return (
           <View key={r.label} style={[styles.barRow, { backgroundColor: 'transparent' }]}>
-            <View style={[styles.barLabels, { backgroundColor: 'transparent' }]}>
+            <View
+              style={[styles.barLabels, { backgroundColor: 'transparent', alignItems: 'center' }]}
+            >
+              {kind === 'category' && r.label !== ADJUSTMENTS_LABEL ? (
+                <CategoryBadge category={r.label} size={26} />
+              ) : kind === 'store' ? (
+                <StoreAvatar store={r.label} size={26} />
+              ) : null}
               <Text style={styles.barLabel} numberOfLines={1}>
                 {r.label}
                 {r.note ? <Text style={{ color: c.muted }}>{`  ${r.note}`}</Text> : null}
@@ -472,8 +575,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     gap: 4,
   },
-  emptyCard: { borderRadius: 16, padding: 20 },
+  emptyCard: { borderRadius: 16, padding: 12 },
   sectionCard: { borderRadius: 16, padding: 12, gap: 10 },
+  donutWrap: { alignItems: 'center', paddingVertical: 4, backgroundColor: 'transparent' },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthCenter: { alignItems: 'center', flex: 1, backgroundColor: 'transparent' },
   monthLabel: { color: SOFT, fontSize: 13, fontWeight: '500' },

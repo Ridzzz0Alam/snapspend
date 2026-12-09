@@ -97,7 +97,7 @@ export function SettingsRow({
       ? c.warn
       : subtitleTone === 'ok'
         ? c.ok
-        : c.primary;
+        : c.onPrimarySoft;
   const iconBg = danger
     ? c.errorBg
     : subtitleTone === 'warn'

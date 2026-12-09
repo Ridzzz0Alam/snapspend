@@ -106,7 +106,7 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o)}
             style={[styles.segment, selected && { backgroundColor: c.primary }]}
           >
-            <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600' }}>
+            <Text style={{ color: selected ? c.onPrimary : c.text, fontWeight: '600' }}>
               {labels?.[o] ?? o}
             </Text>
           </Pressable>

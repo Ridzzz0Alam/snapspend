@@ -2,36 +2,23 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { paletteFor, type ThemePalette } from '@/lib/themes';
+
 import { Text } from './Themed';
 import { useColorScheme } from './useColorScheme';
 
-export type Palette = ReturnType<typeof usePalette>;
+export type Palette = ThemePalette;
 
-/** Shared blue-to-indigo gradient for Home, Insights, and Main Balance headers (D107). */
+/** Shared gradient colors for headers; kept for callers that pass dark directly. */
 export function heroColors(dark: boolean): [string, string] {
-  return dark ? ['#1D3F9A', '#3B2A86'] : ['#2F6FED', '#5A45D6'];
+  return paletteFor('revolut', dark).heroGradient;
 }
 
-export function usePalette() {
+export function usePalette(): ThemePalette {
   const dark = useColorScheme() === 'dark';
-  return {
-    dark,
-    canvas: dark ? '#0B0C10' : '#F4F6FA',
-    text: dark ? '#F8FAFC' : '#0F172A',
-    muted: dark ? '#94A3B8' : '#64748B',
-    border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)',
-    field: dark ? '#222530' : '#EEF1F7',
-    card: dark ? '#16181F' : '#FFFFFF',
-    link: dark ? '#6EA0FF' : '#2F6FED',
-    primary: dark ? '#4C82F7' : '#2F6FED',
-    primarySoft: dark ? 'rgba(76,130,247,0.18)' : '#E8F0FE',
-    ok: dark ? '#4ADE80' : '#16A34A',
-    okBg: dark ? 'rgba(74,222,128,0.15)' : '#DCFCE7',
-    warn: dark ? '#FBBF24' : '#B45309',
-    warnBg: dark ? 'rgba(251,191,36,0.16)' : '#FEF3C7',
-    error: dark ? '#F87171' : '#DC2626',
-    errorBg: dark ? 'rgba(248,113,113,0.16)' : '#FEE2E2',
-  };
+  const themeId = useAppTheme();
+  return paletteFor(themeId, dark);
 }
 
 /** Subtle elevation for cards on light canvas; clean surface contrast on dark. */
@@ -67,7 +54,7 @@ export function Button({
 }) {
   const c = usePalette();
   const bg = { primary: c.primary, secondary: c.primarySoft, danger: c.error }[kind];
-  const fg = kind === 'secondary' ? c.primary : '#fff';
+  const fg = { primary: c.onPrimary, secondary: c.onPrimarySoft, danger: '#fff' }[kind];
   return (
     <Pressable
       accessibilityRole="button"

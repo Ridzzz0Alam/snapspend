@@ -105,7 +105,9 @@ export default function DailyLogScreen() {
               }}
               style={[styles.chip, { backgroundColor: selected ? c.primary : c.card }]}
             >
-              <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600', fontSize: 14 }}>
+              <Text
+                style={{ color: selected ? c.onPrimary : c.text, fontWeight: '600', fontSize: 14 }}
+              >
                 {p.label}
               </Text>
             </Pressable>
@@ -138,7 +140,7 @@ export default function DailyLogScreen() {
               {receiptCount} expense{receiptCount === 1 ? '' : 's'}
             </Text>
           </View>
-          <Text style={[styles.summaryTotal, { color: c.primary }]}>{formatFt(total)}</Text>
+          <Text style={[styles.summaryTotal, { color: c.link }]}>{formatFt(total)}</Text>
         </View>
         <View style={[styles.divider, { backgroundColor: c.border }]} />
         <View style={[styles.switchRow, { backgroundColor: 'transparent' }]}>

@@ -13,9 +13,11 @@ import { Text } from '@/components/Themed';
 import { usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
+import { useAppTheme } from '@/hooks/useAppTheme';
 import { getReaderConfig } from '@/hooks/useLlmSettings';
 import { formatClock } from '@/lib/calendar';
 import { providerInfo } from '@/lib/llmProviders';
+import { APP_THEMES } from '@/lib/themes';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes, RETENTION_LABELS } from '@/lib/retention';
@@ -37,6 +39,8 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export default function SettingsScreen() {
   const c = usePalette();
+  const themeId = useAppTheme();
+  const themeName = APP_THEMES.find((t) => t.id === themeId)?.name ?? 'Revolut';
   const categories = useCategories();
   const aliases = useStoreAliases();
   const [summary, setSummary] = useState<Summary>({
@@ -101,6 +105,15 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <SettingsGroup title="Appearance">
+        <SettingsRow
+          icon="palette"
+          title="Theme"
+          subtitle={`${themeName} style`}
+          onPress={open('/settings/appearance' as Href)}
+        />
+      </SettingsGroup>
+
       <SettingsGroup title="Receipt reading">
         <SettingsRow
           icon="neurology"

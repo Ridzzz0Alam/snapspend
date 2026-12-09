@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { openDatePicker } from '@/components/dialogs';
+import { EmptyStateGraphic } from '@/components/Graphics';
 import { Glow, Pop } from '@/components/Highlight';
 import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
@@ -205,11 +206,13 @@ export default function HomeScreen() {
         <ScanQueueList />
 
         {days.length === 0 && (
-          <Text style={[styles.empty, { color: c.muted }]}>
-            {month === thisMonth
-              ? 'No expenses this month yet. Scan a receipt to get started.'
-              : 'No expenses in this month.'}
-          </Text>
+          <EmptyStateGraphic
+            kind="receipts"
+            title={month === thisMonth ? 'No expenses this month yet' : 'No expenses in this month'}
+            subtitle={
+              month === thisMonth ? 'Scan a receipt or add one by hand to get started.' : undefined
+            }
+          />
         )}
 
         {days.map((day) => {
@@ -241,10 +244,10 @@ export default function HomeScreen() {
                 style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
               >
                 <View style={[styles.badge, { backgroundColor: open ? c.primarySoft : c.field }]}>
-                  <Text style={[styles.badgeDay, open && { color: c.primary }]}>
+                  <Text style={[styles.badgeDay, open && { color: c.onPrimarySoft }]}>
                     {day.date.slice(8)}
                   </Text>
-                  <Text style={[styles.badgeWeek, { color: open ? c.primary : c.muted }]}>
+                  <Text style={[styles.badgeWeek, { color: open ? c.onPrimarySoft : c.muted }]}>
                     {weekdayShort(day.date)}
                   </Text>
                 </View>

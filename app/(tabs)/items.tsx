@@ -10,6 +10,7 @@ import { memo, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 
 import { openDatePicker } from '@/components/dialogs';
+import { CategoryBadge, EmptyStateGraphic } from '@/components/Graphics';
 
 import { Text, View } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
@@ -169,11 +170,15 @@ export default function ItemsScreen() {
         keyExtractor={(r) => r.id}
         renderItem={({ item }) => <ItemRow row={item} />}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: c.muted }]}>
-            {queried.length === 0 && activeFilters === 0
-              ? 'No items yet. Scan a receipt to start.'
-              : 'No items match.'}
-          </Text>
+          <EmptyStateGraphic
+            kind="items"
+            title={queried.length === 0 && activeFilters === 0 ? 'No items yet' : 'No items match'}
+            subtitle={
+              queried.length === 0 && activeFilters === 0
+                ? 'Scan a receipt to build your item tracker and price history.'
+                : 'Try clearing a filter or changing your search.'
+            }
+          />
         }
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 16 }}
       />
@@ -183,7 +188,7 @@ export default function ItemsScreen() {
           <Text style={{ color: c.muted, fontWeight: '500' }}>
             {rows.length} item{rows.length === 1 ? '' : 's'}
           </Text>
-          <Text style={[styles.footerTotal, { color: c.primary }]}>{formatFt(total)}</Text>
+          <Text style={[styles.footerTotal, { color: c.link }]}>{formatFt(total)}</Text>
         </View>
       </View>
 
@@ -213,19 +218,22 @@ const ItemRow = memo(function ItemRow({ row }: { row: ItemListRow }) {
       onPress={() => router.push({ pathname: '/item/[key]', params: { key: row.normalizedKey } })}
       style={({ pressed }) => [styles.item, cardSurface(c), pressed && { opacity: 0.78 }]}
     >
-      <View style={[styles.itemTop, { backgroundColor: 'transparent' }]}>
-        <Text style={styles.itemName} numberOfLines={1}>
-          {row.nameEn}
-          {row.sizeLabel && !row.nameEn.toLowerCase().includes(row.sizeLabel.toLowerCase())
-            ? ` ${row.sizeLabel}`
-            : ''}
+      <CategoryBadge category={row.category} size={34} />
+      <View style={{ flex: 1, gap: 2, backgroundColor: 'transparent' }}>
+        <View style={[styles.itemTop, { backgroundColor: 'transparent' }]}>
+          <Text style={styles.itemName} numberOfLines={1}>
+            {row.nameEn}
+            {row.sizeLabel && !row.nameEn.toLowerCase().includes(row.sizeLabel.toLowerCase())
+              ? ` ${row.sizeLabel}`
+              : ''}
+          </Text>
+          <Text style={styles.itemAmount}>{formatFt(row.lineTotal)}</Text>
+        </View>
+        <Text style={[styles.itemMeta, { color: c.muted }]} numberOfLines={1}>
+          {formatLogDate(row.date)}, {row.store}, {row.category}
+          {qty ? `, ${qty}` : ''}
         </Text>
-        <Text style={styles.itemAmount}>{formatFt(row.lineTotal)}</Text>
       </View>
-      <Text style={[styles.itemMeta, { color: c.muted }]} numberOfLines={1}>
-        {formatLogDate(row.date)}, {row.store}, {row.category}
-        {qty ? `, ${qty}` : ''}
-      </Text>
     </Pressable>
   );
 });
@@ -250,7 +258,7 @@ function Chip({
       onPress={onPress}
       style={[styles.chip, { backgroundColor: selected ? c.primary : c.card }]}
     >
-      <Text style={{ color: selected ? '#fff' : c.text, fontWeight: '600', fontSize: 13 }}>
+      <Text style={{ color: selected ? c.onPrimary : c.text, fontWeight: '600', fontSize: 13 }}>
         {label}
       </Text>
     </Pressable>
@@ -393,13 +401,15 @@ const styles = StyleSheet.create({
   },
   rangeNote: { fontSize: 12 },
   item: {
+    flexDirection: 'row',
+    alignItems: 'center',
     minHeight: 54,
     marginHorizontal: 12,
     marginBottom: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderRadius: 14,
-    gap: 3,
+    gap: 10,
   },
   itemTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   itemName: { flex: 1, fontSize: 14, fontWeight: '600' },
