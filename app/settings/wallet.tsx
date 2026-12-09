@@ -49,7 +49,7 @@ export default function WalletSettingsScreen() {
   }, [version, reviewed]);
 
   function checkNow() {
-    const out = importWalletNow();
+    const out = importWalletNow({ all: true });
     const added = out.filter((o) => o.kind === 'added').length;
     const linked = out.filter((o) => o.kind === 'linked').length;
     setMessage({

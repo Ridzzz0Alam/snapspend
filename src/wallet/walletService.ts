@@ -1,13 +1,16 @@
 /**
  * Google Wallet payments on the phone (D78, D94): moves queued notifications from the native
  * listener (`modules/wallet-listener`) into the database. Runs at start, when the app comes to
- * the front, and every 30 seconds while it's open. A line leaves the queue only after it has been
- * handled (saved, linked, or recognised as a duplicate / refund / unreadable).
+ * the front, and every 30 seconds while it's open. A payment waits 3 minutes in the queue first
+ * (D108), so a receipt scanned right after paying is saved before it and gets linked to it. A
+ * line leaves the queue only after it has been handled (saved, linked, or recognised as a
+ * duplicate / refund / unreadable).
  */
 import { AppState } from 'react-native';
 
 import { db } from '@/db/client';
 import { importWalletQueue, type WalletImportOutcome } from '@/db/wallet';
+import { readyWalletLines } from '@/lib/wallet';
 
 import {
   dropWalletQueue,
@@ -17,11 +20,15 @@ import {
 
 const PERIOD_MS = 30_000;
 
-/** Imports what's queued now. Never throws. */
-export function importWalletNow(): WalletImportOutcome[] {
+/**
+ * Imports the queued payments that have waited long enough (D108); `all` skips the wait, for
+ * "Check for payments now". Never throws.
+ */
+export function importWalletNow({ all = false }: { all?: boolean } = {}): WalletImportOutcome[] {
   if (!walletListenerAvailable) return [];
   try {
-    const lines = readWalletQueue();
+    const queued = readWalletQueue();
+    const lines = all ? queued : queued.slice(0, readyWalletLines(queued, Date.now()));
     if (!lines.length) return [];
     const out = importWalletQueue(db, lines);
     dropWalletQueue(lines.length);
@@ -37,11 +44,12 @@ export function startWalletImport(): void {
   if (started || !walletListenerAvailable) return;
   started = true;
   importWalletNow();
-  let timer: ReturnType<typeof setInterval> | null = setInterval(importWalletNow, PERIOD_MS);
+  const tick = () => importWalletNow();
+  let timer: ReturnType<typeof setInterval> | null = setInterval(tick, PERIOD_MS);
   AppState.addEventListener('change', (s) => {
     if (s === 'active') {
       importWalletNow();
-      if (!timer) timer = setInterval(importWalletNow, PERIOD_MS);
+      if (!timer) timer = setInterval(tick, PERIOD_MS);
     } else if (timer) {
       clearInterval(timer);
       timer = null;

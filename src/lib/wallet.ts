@@ -209,3 +209,35 @@ export function describeWalletMatch(c: MatchableExpense, formatFt: (n: number) =
   const [y, m, d] = c.date.split('-');
   return `${c.store}, ${d}/${m}/${y}${c.time ? ` ${c.time}` : ''}, ${formatFt(c.total)}`;
 }
+
+/**
+ * Wait before a Wallet payment becomes an expense (D108): the notification usually arrives while
+ * the receipt is being scanned, so a scan saved within this time takes the payment as its link
+ * (D94 "reverse order") instead of both being saved and asking to merge.
+ */
+export const WALLET_IMPORT_DELAY_MS = 3 * 60_000;
+
+/**
+ * How many of the queued lines (oldest first) are old enough to import now. Only a leading run
+ * counts, because the native queue drops lines from the front. A line without a readable time
+ * counts as ready so it can never hold the queue up.
+ */
+export function readyWalletLines(
+  lines: readonly string[],
+  now: number,
+  delayMs: number = WALLET_IMPORT_DELAY_MS,
+): number {
+  let n = 0;
+  for (const line of lines) {
+    let posted = NaN;
+    try {
+      const raw = JSON.parse(line) as Partial<RawWalletNotification>;
+      posted = Number(raw?.postTime ?? raw?.when);
+    } catch {
+      // unreadable: ready
+    }
+    if (Number.isFinite(posted) && posted > 0 && now - posted < delayMs) break;
+    n++;
+  }
+  return n;
+}

@@ -34,6 +34,8 @@ import {
   nearMatches,
   parseAmount,
   parseWalletNotification,
+  readyWalletLines,
+  WALLET_IMPORT_DELAY_MS,
   storeFromDescriptor,
   type RawWalletNotification,
 } from '@/lib/wallet';
@@ -478,5 +480,37 @@ describe('No receipt and duplicates (D100)', () => {
     expect(week[0]!.items).toHaveLength(1);
     // Wallet expenses (other payments) are never offered.
     expect(week.some((c) => c.walletKey != null)).toBe(false);
+  });
+});
+
+describe('readyWalletLines (D108, wait before importing)', () => {
+  const NOW = Date.UTC(2026, 11, 9, 12, 0, 0);
+  const line = (minutesAgo: number, field: 'postTime' | 'when' = 'postTime') =>
+    JSON.stringify({ title: 'TESCO', text: 'HUF 958.00', [field]: NOW - minutesAgo * 60_000 });
+
+  it('waits 3 minutes by default', () => {
+    expect(WALLET_IMPORT_DELAY_MS).toBe(180_000);
+    expect(readyWalletLines([line(3)], NOW)).toBe(1);
+    expect(readyWalletLines([line(2.9)], NOW)).toBe(0);
+  });
+
+  it('takes only the leading run of old enough lines', () => {
+    expect(readyWalletLines([line(10), line(5), line(1), line(20)], NOW)).toBe(2);
+    expect(readyWalletLines([line(1), line(10)], NOW)).toBe(0);
+    expect(readyWalletLines([], NOW)).toBe(0);
+  });
+
+  it('uses when if postTime is missing', () => {
+    expect(readyWalletLines([line(4, 'when')], NOW)).toBe(1);
+    expect(readyWalletLines([line(1, 'when')], NOW)).toBe(0);
+  });
+
+  it('never lets an unreadable line hold the queue up', () => {
+    expect(readyWalletLines(['not json', '{"title":"x"}', line(4)], NOW)).toBe(3);
+  });
+
+  it('accepts another delay', () => {
+    expect(readyWalletLines([line(1)], NOW, 0)).toBe(1);
+    expect(readyWalletLines([line(1)], NOW, 2 * 60_000)).toBe(0);
   });
 });
