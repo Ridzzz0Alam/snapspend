@@ -14,7 +14,7 @@ import { showAlert } from '@/components/dialogs';
 import { showToast } from '@/components/Toast';
 import { StoreAvatar } from '@/components/Graphics';
 
-import { Banner } from '@/components/form';
+import { Banner, Segmented } from '@/components/form';
 import { ReceiptForm } from '@/components/ReceiptForm';
 import { Text, View } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
@@ -27,13 +27,18 @@ import { saveStoreAlias } from '@/db/lists';
 import { setWalletNoReceipt } from '@/db/wallet';
 import { formatLogDate } from '@/lib/format';
 import { formatFt } from '@/lib/money';
+import { PASS_CATEGORY } from '@/lib/categories';
 import {
   draftFromStored,
+  draftMode,
   validateDraft,
+  withMode,
   type DraftErrors,
+  type ExpenseMode,
   type ReceiptDraft,
 } from '@/lib/reviewDraft';
 import { receiptTotal, sanityCheck } from '@/lib/totals';
+import { transferDetail } from '@/lib/transfers';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 import { localPhotoUris } from '@/media/receiptPhotos';
 
@@ -140,7 +145,7 @@ function ReceiptView({
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Expense' }} />
+      <Stack.Screen options={{ title: stored.kind === 'transfer' ? 'Transfer' : 'Expense' }} />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={[styles.summary, cardSurface(c)]}>
           <StoreAvatar store={stored.store} size={46} />
@@ -148,11 +153,23 @@ function ReceiptView({
           <Text style={{ color: c.muted }}>
             {formatLogDate(stored.date)}
             {stored.time ? ` at ${stored.time}` : ''}
-            {stored.kind !== 'scanned'
-              ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
-              : ''}
+            {stored.kind === 'transfer'
+              ? ', transfer'
+              : stored.kind !== 'scanned'
+                ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
+                : ''}
           </Text>
           <Text style={[styles.viewTotal, { color: c.link }]}>{formatFt(total)}</Text>
+          {stored.kind === 'transfer' ? (
+            <Text style={{ color: c.muted, textAlign: 'center' }}>
+              {transferDetail(stored)}. Not counted as spending.
+            </Text>
+          ) : null}
+          {stored.validFrom && stored.validUntil ? (
+            <Text style={{ color: c.muted, textAlign: 'center' }}>
+              Valid {formatLogDate(stored.validFrom)} to {formatLogDate(stored.validUntil)}
+            </Text>
+          ) : null}
           {payment ? <Text style={{ color: c.muted }}>{payment}</Text> : null}
           {stored.category ? (
             <View style={[styles.pillBadge, { backgroundColor: c.field }]}>
@@ -292,6 +309,13 @@ function ReceiptView({
   );
 }
 
+const EDIT_MODES: readonly ExpenseMode[] = ['expense', 'transfer', 'pass'];
+const EDIT_MODE_LABELS: Record<ExpenseMode, string> = {
+  expense: 'Expense',
+  transfer: 'Transfer',
+  pass: 'Pass',
+};
+
 /** "1 pcs", "2 × 159 Ft", "0.792 kg × 1,059 Ft/kg". */
 function quantityText(it: StoredReceipt['items'][number]): string {
   if (it.unit === 'kg') {
@@ -325,8 +349,18 @@ function DetailForm({
     setMessage(null);
   };
 
+  // An entry without items can change type (D113), e.g. a big payment that was really a transfer.
+  const canChangeType = stored.items.length === 0 && stored.kind !== 'scanned';
+  const mode = draftMode(draft);
+  // Back from a transfer, an entry is total-only if it has a photo, else added by hand (D56).
+  const expenseKind =
+    stored.kind === 'transfer' ? (images.length ? 'total_only' : 'manual') : stored.kind;
+
   function save() {
-    const result = validateDraft(draft, lists);
+    const result = validateDraft(
+      { ...draft, kind: mode === 'transfer' ? 'transfer' : expenseKind },
+      lists,
+    );
     if (!result.ok) {
       setErrors(result.errors);
       setMessage({
@@ -393,7 +427,9 @@ function DetailForm({
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
-      <Stack.Screen options={{ title: 'Edit expense' }} />
+      <Stack.Screen
+        options={{ title: stored.kind === 'transfer' ? 'Edit transfer' : 'Edit expense' }}
+      />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {images.length > 0 ? (
           <ScrollView horizontal contentContainerStyle={styles.pages}>
@@ -413,6 +449,26 @@ function DetailForm({
         )}
         {images.length > 0 && (
           <Text style={[styles.hint, { color: c.muted }]}>Tap a page to zoom.</Text>
+        )}
+
+        {canChangeType && (
+          <Segmented
+            options={EDIT_MODES}
+            labels={EDIT_MODE_LABELS}
+            value={mode}
+            onChange={(m) => {
+              setErrors({});
+              setDraft((d) =>
+                withMode(d, m, lists.categories?.includes(PASS_CATEGORY) ? PASS_CATEGORY : ''),
+              );
+            }}
+          />
+        )}
+        {canChangeType && mode === 'transfer' && stored.kind !== 'transfer' && (
+          <Banner tone="ok">
+            Saved as a transfer, this leaves the spending totals, graphs and Daily Log. Your main
+            balance stays the same.
+          </Banner>
         )}
 
         <ReceiptForm

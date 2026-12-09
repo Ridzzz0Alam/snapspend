@@ -20,7 +20,7 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 
 import { openDatePicker } from '@/components/dialogs';
 import { EmptyStateGraphic } from '@/components/Graphics';
@@ -29,15 +29,16 @@ import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
 import { Text, View } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { cardSurface, usePalette } from '@/components/ui';
+import { cardSurface, ScrollStatusBarShield, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
 import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
-import { sumTotals } from '@/lib/insights';
+import { monthLabel, sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
+import { summarizeTransfers } from '@/lib/transfers';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 import { syncNow, useSyncState } from '@/sync/syncService';
 
@@ -119,7 +120,7 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per fresh.at
   }, [freshAt]);
 
-  const { days, monthTotal, todayTotal, count } = useMemo(() => {
+  const { days, monthTotal, todayTotal, count, transfers } = useMemo(() => {
     void version;
     const list = listByDateRange(db, `${month}-01`, `${month}-31`);
     const grouped = groupDays(list);
@@ -128,6 +129,10 @@ export default function HomeScreen() {
       monthTotal: sumTotals(list),
       todayTotal: sumTotals(list.filter((r) => r.date === today)),
       count: list.length,
+      // Transfers aren't spending (D113): one row here, the list on their own screen.
+      transfers: summarizeTransfers(
+        listByDateRange(db, `${month}-01`, `${month}-31`, { transfers: 'only' }),
+      ),
     };
   }, [version, month, today]);
 
@@ -176,6 +181,7 @@ export default function HomeScreen() {
 
   const sync = useSyncState();
   const [refreshing, setRefreshing] = useState(false);
+  const scrollY = useSharedValue(0);
 
   async function onRefresh() {
     if (!sync.signedIn) {
@@ -211,171 +217,222 @@ export default function HomeScreen() {
   const atCurrent = month >= thisMonth;
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void onRefresh()}
-          tintColor={c.primary}
-          colors={[c.primary]}
-        />
-      }
-    >
-      <HomeHero
-        month={month}
-        isThisMonth={month === thisMonth}
-        atCurrent={atCurrent}
-        monthTotal={monthTotal}
-        todayTotal={todayTotal}
-        count={count}
-        dayCount={days.length}
-        onPrev={() => changeMonth(-1)}
-        onNext={() => changeMonth(1)}
-        onPickDate={pickDate}
-        onBackToThisMonth={backToThisMonth}
-        onScan={scan}
-        onGallery={fromGallery}
-      />
-      <View style={[styles.body, { backgroundColor: 'transparent' }]}>
-        {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
-
-        <ScanQueueList />
-
-        {days.length === 0 && (
-          <EmptyStateGraphic
-            kind="receipts"
-            title={month === thisMonth ? 'No expenses this month yet' : 'No expenses in this month'}
-            subtitle={
-              month === thisMonth ? 'Scan a receipt or add one by hand to get started.' : undefined
-            }
+    <View style={{ flex: 1 }}>
+      <ScrollStatusBarShield scrollY={scrollY} threshold={120} />
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.container}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          scrollY.set(e.nativeEvent.contentOffset.y);
+        }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={c.primary}
+            colors={[c.primary]}
           />
-        )}
+        }
+      >
+        <HomeHero
+          month={month}
+          isThisMonth={month === thisMonth}
+          atCurrent={atCurrent}
+          monthTotal={monthTotal}
+          todayTotal={todayTotal}
+          count={count}
+          dayCount={days.length}
+          onPrev={() => changeMonth(-1)}
+          onNext={() => changeMonth(1)}
+          onPickDate={pickDate}
+          onBackToThisMonth={backToThisMonth}
+          onScan={scan}
+          onGallery={fromGallery}
+        />
+        <View style={[styles.body, { backgroundColor: 'transparent' }]}>
+          {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
 
-        {days.map((day) => {
-          const open = isOpen(day.date);
-          const isFreshDay = fresh?.date === day.date;
-          return (
-            <Pop
-              key={day.date}
-              trigger={isFreshDay ? fresh.at : null}
-              onLayout={(y) => onDayLayout(day.date, y)}
-              enter={
-                isFreshDay && day.receipts.length === 1 && day.receipts[0]?.receipt.id === fresh.id
-              }
-              style={[
+          <ScanQueueList />
+
+          {transfers.count > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Transfers in ${monthLabel(month)}, ${formatFt(transfers.total)}. Open transfers`}
+              onPress={() => router.push({ pathname: '/transfers', params: { month } })}
+              style={({ pressed }) => [
                 styles.day,
+                styles.dayHead,
                 cardSurface(c),
-                isFreshDay
-                  ? { borderWidth: 1.5, borderColor: c.warn }
-                  : open
-                    ? { borderWidth: 1.5, borderColor: c.primary }
-                    : undefined,
+                pressed && { opacity: 0.7 },
               ]}
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
-                onPress={() => toggle(day.date, open)}
-                style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
+              <View
+                style={[styles.badge, styles.transferBadge, { backgroundColor: c.primarySoft }]}
               >
-                <View style={[styles.badge, { backgroundColor: open ? c.primarySoft : c.field }]}>
-                  <Text style={[styles.badgeDay, open && { color: c.onPrimarySoft }]}>
-                    {day.date.slice(8)}
-                  </Text>
-                  <Text style={[styles.badgeWeek, { color: open ? c.onPrimarySoft : c.muted }]}>
-                    {weekdayShort(day.date)}
-                  </Text>
-                </View>
-                <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
-                  <Text style={styles.dayDate}>
-                    {day.date === today ? 'Today, ' : ''}
-                    {formatLogDate(day.date)}
-                  </Text>
-                  <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
-                    {day.stores.join(', ')}
-                  </Text>
-                </View>
-                <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
-                  <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
-                  <Text style={{ color: c.muted, fontSize: 12 }}>
-                    {shareOfMonth(day.total, monthTotal)}
-                  </Text>
-                </View>
                 <SymbolView
-                  name={
-                    {
-                      android: open ? 'expand_less' : 'expand_more',
-                      ios: open ? 'chevron.up' : 'chevron.down',
-                      web: open ? 'expand_less' : 'expand_more',
-                    } as never
-                  }
-                  tintColor={c.muted}
+                  name={{ android: 'send_money', ios: 'paperplane', web: 'send_money' } as never}
+                  tintColor={c.onPrimarySoft}
                   size={22}
                 />
-              </Pressable>
+              </View>
+              <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
+                <Text style={styles.dayDate}>Transfers</Text>
+                <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                  {transfers.count} in {monthLabel(month, { short: true })}, not spending
+                </Text>
+              </View>
+              <Text style={styles.dayTotal}>{formatFt(transfers.total)}</Text>
+              <SymbolView
+                name={
+                  { android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never
+                }
+                tintColor={c.muted}
+                size={22}
+              />
+            </Pressable>
+          )}
 
-              {open && (
-                <Animated.View
-                  entering={FadeIn.duration(180)}
-                  style={[styles.dayBody, { borderColor: c.border }]}
+          {days.length === 0 && (
+            <EmptyStateGraphic
+              kind="receipts"
+              title={
+                month === thisMonth ? 'No expenses this month yet' : 'No expenses in this month'
+              }
+              subtitle={
+                month === thisMonth
+                  ? 'Scan a receipt or add one by hand to get started.'
+                  : undefined
+              }
+            />
+          )}
+
+          {days.map((day) => {
+            const open = isOpen(day.date);
+            const isFreshDay = fresh?.date === day.date;
+            return (
+              <Pop
+                key={day.date}
+                trigger={isFreshDay ? fresh.at : null}
+                onLayout={(y) => onDayLayout(day.date, y)}
+                enter={
+                  isFreshDay &&
+                  day.receipts.length === 1 &&
+                  day.receipts[0]?.receipt.id === fresh.id
+                }
+                style={[
+                  styles.day,
+                  cardSurface(c),
+                  isFreshDay
+                    ? { borderWidth: 1.5, borderColor: c.warn }
+                    : open
+                      ? { borderWidth: 1.5, borderColor: c.primary }
+                      : undefined,
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
+                  onPress={() => toggle(day.date, open)}
+                  style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
                 >
-                  {day.receipts.map(({ receipt, body, total }) => (
-                    <Glow
-                      key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
-                      active={fresh?.id === receipt.id}
-                      color={c.warnBg}
-                      style={styles.glow}
-                    >
+                  <View style={[styles.badge, { backgroundColor: open ? c.primarySoft : c.field }]}>
+                    <Text style={[styles.badgeDay, open && { color: c.onPrimarySoft }]}>
+                      {day.date.slice(8)}
+                    </Text>
+                    <Text style={[styles.badgeWeek, { color: open ? c.onPrimarySoft : c.muted }]}>
+                      {weekdayShort(day.date)}
+                    </Text>
+                  </View>
+                  <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
+                    <Text style={styles.dayDate}>
+                      {day.date === today ? 'Today, ' : ''}
+                      {formatLogDate(day.date)}
+                    </Text>
+                    <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                      {day.stores.join(', ')}
+                    </Text>
+                  </View>
+                  <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
+                    <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
+                    <Text style={{ color: c.muted, fontSize: 12 }}>
+                      {shareOfMonth(day.total, monthTotal)}
+                    </Text>
+                  </View>
+                  <SymbolView
+                    name={
+                      {
+                        android: open ? 'expand_less' : 'expand_more',
+                        ios: open ? 'chevron.up' : 'chevron.down',
+                        web: open ? 'expand_less' : 'expand_more',
+                      } as never
+                    }
+                    tintColor={c.muted}
+                    size={22}
+                  />
+                </Pressable>
+
+                {open && (
+                  <Animated.View
+                    entering={FadeIn.duration(180)}
+                    style={[styles.dayBody, { borderColor: c.border }]}
+                  >
+                    {day.receipts.map(({ receipt, body, total }) => (
+                      <Glow
+                        key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
+                        active={fresh?.id === receipt.id}
+                        color={c.warnBg}
+                        style={styles.glow}
+                      >
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
+                          onPress={() =>
+                            router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
+                          }
+                          style={({ pressed }) => [
+                            styles.line,
+                            { backgroundColor: pressed ? c.field : 'transparent' },
+                          ]}
+                        >
+                          <Text style={styles.lineText}>
+                            <Text style={styles.store}>{receipt.store}</Text>
+                            <Text style={{ color: c.muted }}>{' => '}</Text>
+                            {body ? <Text>{body}</Text> : null}
+                            {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
+                            <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
+                            {receipt.walletKey ? (
+                              <Text style={{ color: c.muted, fontSize: 12 }}>
+                                {receipt.kind === 'manual' && !receipt.walletNoReceipt
+                                  ? '   Wallet, no receipt yet'
+                                  : '   Wallet'}
+                              </Text>
+                            ) : null}
+                          </Text>
+                        </Pressable>
+                      </Glow>
+                    ))}
+                    <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
+                      <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
-                        onPress={() =>
-                          router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
-                        }
-                        style={({ pressed }) => [
-                          styles.line,
-                          { backgroundColor: pressed ? c.field : 'transparent' },
-                        ]}
+                        onPress={() => void copyDay(day)}
+                        hitSlop={10}
                       >
-                        <Text style={styles.lineText}>
-                          <Text style={styles.store}>{receipt.store}</Text>
-                          <Text style={{ color: c.muted }}>{' => '}</Text>
-                          {body ? <Text>{body}</Text> : null}
-                          {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
-                          <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
-                          {receipt.walletKey ? (
-                            <Text style={{ color: c.muted, fontSize: 12 }}>
-                              {receipt.kind === 'manual' && !receipt.walletNoReceipt
-                                ? '   Wallet, no receipt yet'
-                                : '   Wallet'}
-                            </Text>
-                          ) : null}
+                        <Text style={{ color: c.link }}>
+                          {copied === day.date ? 'Copied' : 'Copy day'}
                         </Text>
                       </Pressable>
-                    </Glow>
-                  ))}
-                  <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
-                    <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => void copyDay(day)}
-                      hitSlop={10}
-                    >
-                      <Text style={{ color: c.link }}>
-                        {copied === day.date ? 'Copied' : 'Copy day'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </Animated.View>
-              )}
-            </Pop>
-          );
-        })}
-      </View>
-    </ScrollView>
+                    </View>
+                  </Animated.View>
+                )}
+              </Pop>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -395,6 +452,7 @@ const styles = StyleSheet.create({
   },
   badge: { width: 42, borderRadius: 12, paddingVertical: 4, alignItems: 'center' },
   badgeDay: { fontSize: 16, fontWeight: '700' },
+  transferBadge: { height: 42, justifyContent: 'center' },
   badgeWeek: { fontSize: 10, textTransform: 'uppercase', fontWeight: '600' },
   dayDate: { fontSize: 14, fontWeight: '600' },
   totalCol: { alignItems: 'flex-end', gap: 1 },

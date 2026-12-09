@@ -33,11 +33,13 @@ object DailyTotalNotifier {
 
   /**
    * Same rule as `receiptTotal` in `src/lib/totals.ts` (D13): a scanned receipt counts its
-   * computed total, a total-only or manual expense its printed total. Deleted rows don't count.
+   * computed total, a total-only or manual expense its printed total. Deleted rows don't count,
+   * and neither do transfers (D113): they lower the balance but aren't spending.
    */
   private const val DAY_TOTAL_SQL =
     "SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'scanned' THEN computed_total " +
-      "ELSE printed_total END), 0) FROM receipts WHERE date = ? AND deleted_at IS NULL"
+      "ELSE printed_total END), 0) FROM receipts WHERE date = ? AND deleted_at IS NULL " +
+      "AND kind <> 'transfer'"
 
   /** Amounts in Wallet notifications: `HUF 958.00`, `1 799,00 Ft`, `€4.50`. */
   private val WALLET_AMOUNT = Regex("""(HUF|Ft|EUR|€|USD|\$|GBP|£)""", RegexOption.IGNORE_CASE)
@@ -110,6 +112,38 @@ object DailyTotalNotifier {
     }
   }
 
+  /**
+   * Passes whose last valid day is `iso` (D113), by name, for the reminder the evening before.
+   * Empty if the database predates passes.
+   */
+  fun passesEnding(context: Context, iso: String): List<String> {
+    val db = openDb(context) ?: return emptyList()
+    return try {
+      db.use {
+        it.rawQuery(
+          "SELECT DISTINCT store FROM receipts WHERE deleted_at IS NULL AND valid_until = ? " +
+            "ORDER BY store",
+          arrayOf(iso),
+        ).use { c ->
+          val names = mutableListOf<String>()
+          while (c.moveToNext()) names.add(c.getString(0))
+          names
+        }
+      }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
+
+  /** Local midnight of an ISO date. */
+  private fun isoMillis(iso: String): Long {
+    val d = iso.split("-").map { p -> p.toInt() }
+    return Calendar.getInstance().apply {
+      set(d[0], d[1] - 1, d[2], 0, 0, 0)
+      set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+  }
+
   private fun localMoment(date: String, time: String): Long {
     val d = date.split("-").map { p -> p.toInt() }
     val t = time.split(":").map { p -> p.toInt() }
@@ -179,9 +213,20 @@ object DailyTotalNotifier {
       1 -> "1 Google Wallet payment isn't counted yet. Open Snap Spend to add it."
       else -> "$pending Google Wallet payments aren't counted yet. Open Snap Spend to add them."
     }
+    val tomorrow = Calendar.getInstance().apply {
+      timeInMillis = isoMillis(iso)
+      add(Calendar.DAY_OF_MONTH, 1)
+    }
+    val passes = passesEnding(context, isoDate(tomorrow))
+    val passNote = when (passes.size) {
+      0 -> null
+      1 -> "Your ${passes[0]} ends tomorrow."
+      else -> "These passes end tomorrow: ${passes.joinToString(", ")}."
+    }
     val text = listOfNotNull(
       balance?.let { b -> "Your current balance is ${formatFt(b)}" },
       walletNote,
+      passNote,
     ).joinToString("\n").ifEmpty { null }
 
     // Tapping opens Home on that day (`app/(tabs)/index.tsx` reads `?day=`).

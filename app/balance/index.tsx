@@ -67,13 +67,13 @@ export default function BalanceScreen() {
                 value={formatFt(summary.since.amount)}
               />
               <Line label="Money added since" value={`+ ${formatFt(summary.added)}`} />
-              <Line label="Spent since" value={`- ${formatFt(summary.spent)}`} />
+              <Line label="Spent and sent since" value={`- ${formatFt(summary.spent)}`} />
             </View>
           </>
         ) : (
           <Text style={styles.emptyText}>
             Set your balance to the amount in your bank account now. Every expense after that lowers
-            it, and money you add raises it.
+            it, and so does every transfer; money you add raises it.
           </Text>
         )}
       </LinearGradient>

@@ -75,12 +75,14 @@ export function ReceiptForm({
 
   const totals = draftTotals(draft);
   const hasItems = draft.items.length > 0;
+  const transfer = draft.kind === 'transfer';
 
   // Duplicate guard (D19): only once store, date and total all parse.
   const duplicates = useMemo(() => {
     const date = parseDisplayDate(draft.date);
     const total = parseHuf(draft.printedTotal);
-    if (!draft.store.trim() || !date || total == null) return [];
+    // A transfer's form shows the amount sent, not the saved total, so it isn't checked (D113).
+    if (draft.kind === 'transfer' || !draft.store.trim() || !date || total == null) return [];
     try {
       return findDuplicates(
         db,
@@ -90,7 +92,7 @@ export function ReceiptForm({
     } catch {
       return [];
     }
-  }, [draft.store, draft.date, draft.printedTotal, excludeId, aliases]);
+  }, [draft.kind, draft.store, draft.date, draft.printedTotal, excludeId, aliases]);
 
   return (
     <View style={[styles.form, { backgroundColor: 'transparent' }]}>
@@ -111,7 +113,10 @@ export function ReceiptForm({
       )}
 
       <Field
-        label="Store"
+        label={transfer ? 'Recipient' : draft.pass ? 'Pass name' : 'Store'}
+        placeholder={
+          transfer ? 'e.g. Mum, Skrill' : draft.pass ? 'e.g. DKV monthly pass' : undefined
+        }
         value={draft.store}
         onChangeText={set('store')}
         error={errors.store}
@@ -138,7 +143,7 @@ export function ReceiptForm({
       </View>
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Field
-          label="Total paid (Ft)"
+          label={transfer ? 'Amount sent (Ft)' : 'Total paid (Ft)'}
           value={draft.printedTotal}
           onChangeText={set('printedTotal')}
           error={errors.printedTotal}
@@ -228,7 +233,70 @@ export function ReceiptForm({
         </>
       )}
 
-      {!showItems && (
+      {transfer && (
+        <>
+          <Field
+            label="Transfer fee (Ft, optional)"
+            value={draft.fee}
+            onChangeText={set('fee')}
+            error={errors.fee}
+            keyboardType="numeric"
+          />
+          <View style={[styles.row, { backgroundColor: 'transparent' }]}>
+            <Field
+              label="Amount received (optional)"
+              value={draft.receivedAmount}
+              onChangeText={set('receivedAmount')}
+              error={errors.receivedAmount}
+              keyboardType="decimal-pad"
+              style={styles.flex2}
+            />
+            <Field
+              label="Currency"
+              value={draft.receivedCurrency}
+              onChangeText={(v) => set('receivedCurrency')(v.toUpperCase().slice(0, 3))}
+              error={errors.receivedCurrency}
+              placeholder="BDT"
+              autoCapitalize="characters"
+              style={styles.flex1}
+            />
+          </View>
+          <Text style={[styles.hint, { color: c.muted }]}>
+            {(() => {
+              const sent = parseHuf(draft.printedTotal) ?? 0;
+              const fee = parseHuf(draft.fee) ?? 0;
+              return fee > 0
+                ? `${formatFt(sent + fee)} leaves your balance. Transfers aren't counted as spending.`
+                : "Transfers lower your balance but aren't counted as spending.";
+            })()}
+          </Text>
+        </>
+      )}
+
+      {draft.pass && !transfer && (
+        <View style={[styles.row, { backgroundColor: 'transparent' }]}>
+          <Field
+            label="Valid from"
+            value={draft.validFrom}
+            onChangeText={set('validFrom')}
+            error={errors.validFrom}
+            placeholder="DD/MM/YYYY"
+            keyboardType="numbers-and-punctuation"
+            style={styles.flex1}
+          />
+          <Field
+            label="Valid until"
+            value={draft.validUntil}
+            onChangeText={set('validUntil')}
+            error={errors.validUntil}
+            placeholder="DD/MM/YYYY"
+            keyboardType="numbers-and-punctuation"
+            style={styles.flex1}
+          />
+        </View>
+      )}
+
+      {!showItems && !transfer && (
         <CategoryField value={draft.category} onChange={set('category')} categories={categories} />
       )}
 

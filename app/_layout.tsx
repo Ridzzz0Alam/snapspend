@@ -15,6 +15,7 @@ import 'react-native-reanimated';
 
 import { db } from '@/db/client';
 import migrations from '@/db/migrations/migrations';
+import { addNewDefaultCategories } from '@/db/lists';
 import { applyRetention } from '@/media/photoRetention';
 import { startDailyTotal } from '@/notifications/dailyTotal';
 import { startSync } from '@/sync/syncService';
@@ -107,6 +108,15 @@ function RootLayoutNav() {
     applyRetention();
   }, []);
 
+  // Non-shop categories (D113): added once to a category list from before them. Never throws.
+  useEffect(() => {
+    try {
+      addNewDefaultCategories(db);
+    } catch {
+      // The list stays as it is; the owner can add them in Settings.
+    }
+  }, []);
+
   // Two-phone sync (D84): starts syncing in the background if this phone is signed in.
   useEffect(() => {
     startSync();
@@ -144,6 +154,7 @@ function RootLayoutNav() {
           <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
           <Stack.Screen name="wallet-match/[id]" options={{ title: 'Match a saved expense' }} />
           <Stack.Screen name="balance/index" options={{ title: 'Main balance' }} />
+          <Stack.Screen name="transfers" options={{ title: 'Transfers' }} />
           <Stack.Screen name="balance/entry" options={{ title: 'Set balance' }} />
         </Stack>
         {/* In-app popups, calendar and time picker (D97). */}
