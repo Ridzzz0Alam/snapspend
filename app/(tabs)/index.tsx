@@ -13,7 +13,14 @@ import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+} from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { openDatePicker } from '@/components/dialogs';
 import { EmptyStateGraphic } from '@/components/Graphics';
@@ -21,6 +28,7 @@ import { Glow, Pop } from '@/components/Highlight';
 import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
 import { Text, View } from '@/components/Themed';
+import { showToast } from '@/components/Toast';
 import { cardSurface, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
@@ -31,6 +39,7 @@ import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from 
 import { sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
 import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
+import { syncNow, useSyncState } from '@/sync/syncService';
 
 export default function HomeScreen() {
   const c = usePalette();
@@ -161,7 +170,25 @@ export default function HomeScreen() {
   async function copyDay(day: HomeDay<StoredReceipt>) {
     await Clipboard.setStringAsync(day.logText);
     setCopied(day.date);
+    showToast(`Copied ${formatLogDate(day.date)}`, 'ok');
     setTimeout(() => setCopied((d) => (d === day.date ? null : d)), 2000);
+  }
+
+  const sync = useSyncState();
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function onRefresh() {
+    if (!sync.signedIn) {
+      showToast('Sign in to Sync in Settings to sync phones');
+      return;
+    }
+    setRefreshing(true);
+    try {
+      await syncNow();
+      showToast('Synced', 'ok');
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   const [scanError, setScanError] = useState<string | null>(null);
@@ -184,7 +211,18 @@ export default function HomeScreen() {
   const atCurrent = month >= thisMonth;
 
   return (
-    <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={styles.container}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void onRefresh()}
+          tintColor={c.primary}
+          colors={[c.primary]}
+        />
+      }
+    >
       <HomeHero
         month={month}
         isThisMonth={month === thisMonth}
@@ -280,7 +318,10 @@ export default function HomeScreen() {
               </Pressable>
 
               {open && (
-                <View style={[styles.dayBody, { borderColor: c.border }]}>
+                <Animated.View
+                  entering={FadeIn.duration(180)}
+                  style={[styles.dayBody, { borderColor: c.border }]}
+                >
                   {day.receipts.map(({ receipt, body, total }) => (
                     <Glow
                       key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
@@ -328,7 +369,7 @@ export default function HomeScreen() {
                       </Text>
                     </Pressable>
                   </View>
-                </View>
+                </Animated.View>
               )}
             </Pop>
           );

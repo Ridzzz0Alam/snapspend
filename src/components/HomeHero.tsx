@@ -6,9 +6,10 @@
  */
 import { router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import Storage from 'expo-sqlite/kv-store';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +25,15 @@ import { useSyncState } from '@/sync/syncService';
 const WHITE = '#fff';
 const SOFT = 'rgba(255,255,255,0.78)';
 const GLASS = 'rgba(255,255,255,0.18)';
+const HIDE_BALANCE_KEY = 'home_hide_balance';
+
+function readHideBalance(): boolean {
+  try {
+    return Storage.getItemSync(HIDE_BALANCE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function HomeHero({
   month,
@@ -58,6 +68,19 @@ export function HomeHero({
   const insets = useSafeAreaInsets();
   const summary = useBalance();
   const sync = useSyncState();
+  const [hidden, setHidden] = useState(readHideBalance);
+
+  function toggleHidden() {
+    setHidden((prev) => {
+      const next = !prev;
+      try {
+        Storage.setItemSync(HIDE_BALANCE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
   const notices = useNotifications().length;
 
   // White status bar icons over the colour band while Home is showing.
@@ -137,27 +160,56 @@ export function HomeHero({
           {syncDot ? <View style={[styles.syncDot, { backgroundColor: syncDot }]} /> : null}
         </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          summary ? `Main balance ${formatFt(summary.balance)}. Open` : 'Set your main balance'
-        }
-        onPress={() => router.push('/balance')}
-        style={({ pressed }) => [styles.balance, pressed && styles.pressed]}
-      >
-        <Text style={styles.balanceLabel}>Main balance</Text>
-        {summary ? (
-          <Text
-            style={[styles.balanceAmount, summary.balance < 0 && styles.negative]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatFt(summary.balance)}
-          </Text>
-        ) : (
-          <Text style={styles.setBalance}>Set your balance</Text>
-        )}
-      </Pressable>
+      <View style={styles.balance}>
+        <View style={styles.balanceLabelRow}>
+          <Text style={styles.balanceLabel}>Main balance</Text>
+          {summary ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+              onPress={toggleHidden}
+              hitSlop={10}
+              style={({ pressed }) => [styles.eyeBtn, pressed && styles.pressed]}
+            >
+              <SymbolView
+                name={
+                  {
+                    android: hidden ? 'visibility_off' : 'visibility',
+                    ios: hidden ? 'eye.slash' : 'eye',
+                    web: hidden ? 'visibility_off' : 'visibility',
+                  } as never
+                }
+                tintColor={SOFT}
+                size={16}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            summary
+              ? hidden
+                ? 'Main balance hidden. Open'
+                : `Main balance ${formatFt(summary.balance)}. Open`
+              : 'Set your main balance'
+          }
+          onPress={() => router.push('/balance')}
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          {summary ? (
+            <Text
+              style={[styles.balanceAmount, !hidden && summary.balance < 0 && styles.negative]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {hidden ? '•••••• Ft' : formatFt(summary.balance)}
+            </Text>
+          ) : (
+            <Text style={styles.setBalance}>Set your balance</Text>
+          )}
+        </Pressable>
+      </View>
 
       <View style={styles.monthRow}>
         <RoundArrow direction="left" label="Previous month" onPress={onPrev} />
@@ -341,6 +393,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   dim: { opacity: 0.35 },
   balance: { alignItems: 'center', minHeight: 40, paddingTop: 2 },
+  balanceLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  eyeBtn: { padding: 2 },
   balanceLabel: { color: SOFT, fontSize: 13 },
   balanceAmount: { color: WHITE, fontSize: 34, fontWeight: '700', marginTop: 1 },
   negative: { color: '#ffcdd2' },

@@ -9,6 +9,7 @@ import { Pressable, ScrollView, Share, StyleSheet, Switch } from 'react-native';
 import { openDatePicker } from '@/components/dialogs';
 
 import { Text, View } from '@/components/Themed';
+import { showToast } from '@/components/Toast';
 import { Button, cardSurface, usePalette } from '@/components/ui';
 import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
@@ -79,6 +80,7 @@ export default function DailyLogScreen() {
   async function copy() {
     await Clipboard.setStringAsync(text);
     setCopied(true);
+    showToast('Copied daily log', 'ok');
   }
 
   async function share() {

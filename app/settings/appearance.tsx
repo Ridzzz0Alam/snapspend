@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { HeroBackdrop } from '@/components/Graphics';
 import { Text } from '@/components/Themed';
+import { showToast } from '@/components/Toast';
 import { cardSurface, usePalette } from '@/components/ui';
 import { setAppTheme, useAppTheme } from '@/hooks/useAppTheme';
 import { APP_THEMES, type ThemeMeta } from '@/lib/themes';
@@ -27,7 +28,10 @@ export default function AppearanceScreen() {
           key={theme.id}
           theme={theme}
           selected={current === theme.id}
-          onSelect={() => setAppTheme(theme.id)}
+          onSelect={() => {
+            setAppTheme(theme.id);
+            showToast(`Switched to ${theme.name}`, 'ok');
+          }}
         />
       ))}
     </ScrollView>

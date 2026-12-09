@@ -299,72 +299,82 @@ function FilterSheet({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.sheet}>
-        <ScrollView contentContainerStyle={styles.sheetContent}>
-          <Text style={styles.sheetTitle}>Filters</Text>
-
-          <Text style={styles.sheetHeading}>Date</Text>
-          <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
-            {RANGE_CHOICES.map((r) => (
-              <Chip
-                key={r.key}
-                label={r.label}
-                selected={filters.range === r.key}
-                onPress={() => setFilters((f) => ({ ...f, range: r.key }))}
-              />
-            ))}
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.sheetBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: c.canvas }]}>
+          <View style={styles.handleWrap}>
+            <View style={[styles.handle, { backgroundColor: c.muted }]} />
           </View>
-          {filters.range === 'custom' && (
-            <View style={[styles.row, { backgroundColor: 'transparent' }]}>
-              <Button
-                label={`From ${formatLogDate(filters.custom.from)}`}
-                kind="secondary"
-                onPress={() => pickDate('from')}
-                style={styles.flex}
-              />
-              <Button
-                label={`To ${formatLogDate(filters.custom.to)}`}
-                kind="secondary"
-                onPress={() => pickDate('to')}
-                style={styles.flex}
-              />
+          <ScrollView contentContainerStyle={styles.sheetContent}>
+            <Text style={styles.sheetTitle}>Filters</Text>
+
+            <Text style={styles.sheetHeading}>Date</Text>
+            <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
+              {RANGE_CHOICES.map((r) => (
+                <Chip
+                  key={r.key}
+                  label={r.label}
+                  selected={filters.range === r.key}
+                  onPress={() => setFilters((f) => ({ ...f, range: r.key }))}
+                />
+              ))}
             </View>
-          )}
+            {filters.range === 'custom' && (
+              <View style={[styles.row, { backgroundColor: 'transparent' }]}>
+                <Button
+                  label={`From ${formatLogDate(filters.custom.from)}`}
+                  kind="secondary"
+                  onPress={() => pickDate('from')}
+                  style={styles.flex}
+                />
+                <Button
+                  label={`To ${formatLogDate(filters.custom.to)}`}
+                  kind="secondary"
+                  onPress={() => pickDate('to')}
+                  style={styles.flex}
+                />
+              </View>
+            )}
 
-          <Text style={styles.sheetHeading}>Stores</Text>
-          {stores.length === 0 && <Text style={{ color: c.muted }}>No stores yet.</Text>}
-          <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
-            {stores.map((s) => (
-              <Chip
-                key={s}
-                label={s}
-                selected={filters.stores.includes(s)}
-                onPress={() => setFilters((f) => ({ ...f, stores: toggle(f.stores, s) }))}
-              />
-            ))}
-          </View>
+            <Text style={styles.sheetHeading}>Stores</Text>
+            {stores.length === 0 && <Text style={{ color: c.muted }}>No stores yet.</Text>}
+            <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
+              {stores.map((s) => (
+                <Chip
+                  key={s}
+                  label={s}
+                  selected={filters.stores.includes(s)}
+                  onPress={() => setFilters((f) => ({ ...f, stores: toggle(f.stores, s) }))}
+                />
+              ))}
+            </View>
 
-          <Text style={styles.sheetHeading}>Categories</Text>
-          <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
-            {categories.map((cat) => (
-              <Chip
-                key={cat}
-                label={cat}
-                selected={filters.categories.includes(cat)}
-                onPress={() => setFilters((f) => ({ ...f, categories: toggle(f.categories, cat) }))}
-              />
-            ))}
+            <Text style={styles.sheetHeading}>Categories</Text>
+            <View style={[styles.wrap, { backgroundColor: 'transparent' }]}>
+              {categories.map((cat) => (
+                <Chip
+                  key={cat}
+                  label={cat}
+                  selected={filters.categories.includes(cat)}
+                  onPress={() =>
+                    setFilters((f) => ({ ...f, categories: toggle(f.categories, cat) }))
+                  }
+                />
+              ))}
+            </View>
+          </ScrollView>
+          <View style={[styles.sheetButtons, { borderColor: c.border, backgroundColor: c.card }]}>
+            <Button
+              label="Clear all"
+              kind="secondary"
+              onPress={() =>
+                setFilters((f) => ({ ...f, range: 'all', stores: [], categories: [] }))
+              }
+              style={styles.flex}
+            />
+            <Button label="Show items" onPress={onClose} style={styles.flex} />
           </View>
-        </ScrollView>
-        <View style={[styles.sheetButtons, { borderColor: c.border }]}>
-          <Button
-            label="Clear all"
-            kind="secondary"
-            onPress={() => setFilters((f) => ({ ...f, range: 'all', stores: [], categories: [] }))}
-            style={styles.flex}
-          />
-          <Button label="Show items" onPress={onClose} style={styles.flex} />
         </View>
       </View>
     </Modal>
@@ -426,7 +436,24 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   footerTotal: { fontSize: 15, fontWeight: '700' },
-  sheet: { flex: 1 },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    maxHeight: '84%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  handleWrap: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 4,
+    backgroundColor: 'transparent',
+  },
+  handle: { width: 38, height: 4, borderRadius: 2, opacity: 0.35 },
   sheetContent: { padding: 14, gap: 10 },
   sheetTitle: { fontSize: 20, fontWeight: '700' },
   sheetHeading: { fontSize: 15, fontWeight: '600', marginTop: 6 },
