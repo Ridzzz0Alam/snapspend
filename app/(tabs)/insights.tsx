@@ -11,11 +11,17 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { CategoryBadge, EmptyStateGraphic, HeroBackdrop, StoreAvatar } from '@/components/Graphics';
 import { Text, View } from '@/components/Themed';
-import { cardSurface, usePalette, type Palette } from '@/components/ui';
+import {
+  cardSurface,
+  ScrollStatusBarShield,
+  useHeroTopPadding,
+  usePalette,
+  type Palette,
+} from '@/components/ui';
 import { hapticTap } from '@/lib/haptics';
 import { categoryVisual } from '@/lib/themes';
 import { FONT } from '@/constants/fonts';
@@ -55,7 +61,7 @@ const GLASS = 'rgba(255,255,255,0.18)';
 
 export default function InsightsScreen() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
+  const topPad = useHeroTopPadding(20);
   const version = useReceiptsVersion();
   const { width } = useWindowDimensions();
   const today = isoFromDate(new Date());
@@ -63,6 +69,7 @@ export default function InsightsScreen() {
   const [selected, setSelected] = useState(months[months.length - 1]!);
   const [view, setView] = useState<'year' | 'month'>('year');
   const [focusedCat, setFocusedCat] = useState<string | null>(null);
+  const scrollY = useSharedValue(0);
 
   useFocusEffect(
     useCallback(() => {
@@ -108,204 +115,218 @@ export default function InsightsScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <LinearGradient
-        colors={c.heroGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: insets.top + 10, overflow: 'hidden' }]}
+    <View style={{ flex: 1 }}>
+      <ScrollStatusBarShield scrollY={scrollY} threshold={90} />
+      <ScrollView
+        contentContainerStyle={styles.container}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          scrollY.set(e.nativeEvent.contentOffset.y);
+        }}
       >
-        <HeroBackdrop />
-        <Text style={styles.heroTitle}>Insights</Text>
+        <LinearGradient
+          colors={c.heroGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { paddingTop: topPad, overflow: 'hidden' }]}
+        >
+          <HeroBackdrop />
+          <Text style={styles.heroTitle}>Insights</Text>
 
-        <View style={styles.segment}>
-          {(
-            [
-              ['year', '12 months'],
-              ['month', 'Month'],
-            ] as const
-          ).map(([key, label]) => (
-            <Pressable
-              key={key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: view === key }}
-              onPress={() => setView(key)}
-              style={[
-                styles.segmentItem,
-                view === key && { backgroundColor: c.themeId === 'wise' ? c.primary : WHITE },
-              ]}
-            >
-              <Text
+          <View style={styles.segment}>
+            {(
+              [
+                ['year', '12 months'],
+                ['month', 'Month'],
+              ] as const
+            ).map(([key, label]) => (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: view === key }}
+                onPress={() => setView(key)}
                 style={[
-                  styles.segmentText,
-                  {
-                    color: view === key ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE,
-                  },
+                  styles.segmentItem,
+                  view === key && { backgroundColor: c.themeId === 'wise' ? c.primary : WHITE },
                 ]}
               >
-                {label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+                <Text
+                  style={[
+                    styles.segmentText,
+                    {
+                      color:
+                        view === key ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE,
+                    },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
 
-        <GestureDetector gesture={swipeMonth}>
-          <View style={styles.monthRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Previous month"
-              disabled={index <= 0}
-              onPress={() => setSelected(months[index - 1]!)}
-              style={[styles.arrow, index <= 0 && styles.dim]}
-            >
-              <SymbolView
-                name={
-                  { android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never
-                }
-                tintColor={WHITE}
-                size={26}
-              />
-            </Pressable>
-            <View style={styles.monthCenter}>
-              <Text style={styles.monthLabel}>{monthLabel(selected)}</Text>
-              <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
-                {formatFt(monthTotal)}
-              </Text>
-              <Text style={styles.monthSub}>
-                {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
-              </Text>
+          <GestureDetector gesture={swipeMonth}>
+            <View style={styles.monthRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
+                disabled={index <= 0}
+                onPress={() => setSelected(months[index - 1]!)}
+                style={[styles.arrow, index <= 0 && styles.dim]}
+              >
+                <SymbolView
+                  name={
+                    { android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never
+                  }
+                  tintColor={WHITE}
+                  size={26}
+                />
+              </Pressable>
+              <View style={styles.monthCenter}>
+                <Text style={styles.monthLabel}>{monthLabel(selected)}</Text>
+                <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
+                  {formatFt(monthTotal)}
+                </Text>
+                <Text style={styles.monthSub}>
+                  {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
+                disabled={index >= months.length - 1}
+                onPress={() => setSelected(months[index + 1]!)}
+                style={[styles.arrow, index >= months.length - 1 && styles.dim]}
+              >
+                <SymbolView
+                  name={
+                    {
+                      android: 'chevron_right',
+                      ios: 'chevron.right',
+                      web: 'chevron_right',
+                    } as never
+                  }
+                  tintColor={WHITE}
+                  size={26}
+                />
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Next month"
-              disabled={index >= months.length - 1}
-              onPress={() => setSelected(months[index + 1]!)}
-              style={[styles.arrow, index >= months.length - 1 && styles.dim]}
-            >
-              <SymbolView
-                name={
-                  { android: 'chevron_right', ios: 'chevron.right', web: 'chevron_right' } as never
-                }
-                tintColor={WHITE}
-                size={26}
+          </GestureDetector>
+        </LinearGradient>
+
+        <View style={[styles.body, { backgroundColor: 'transparent' }]}>
+          {view === 'year' ? (
+            <View style={[styles.chartBox, cardSurface(c)]}>
+              <Text style={[styles.cardTitle, { color: c.text }]}>Last 12 months</Text>
+              <BarChart
+                data={monthly.map((m) => ({
+                  value: m.total,
+                  label: monthLabel(m.month, { short: true }).slice(0, 1),
+                  frontColor: m.month === selected ? c.primary : c.dark ? '#334155' : '#CBD5E1',
+                  onPress: () => setSelected(m.month),
+                }))}
+                width={chartWidth}
+                height={160}
+                barWidth={barSpace * 0.6}
+                spacing={barSpace * 0.4}
+                initialSpacing={barSpace * 0.2}
+                barBorderRadius={5}
+                noOfSections={4}
+                maxValue={Math.ceil((maxMonth * 1.1) / 1000) * 1000 || 1000}
+                yAxisLabelWidth={44}
+                formatYLabel={(v) => compact(Number(v))}
+                yAxisTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+                xAxisLabelTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
+                rulesColor={c.border}
+                yAxisColor="transparent"
+                xAxisColor={c.border}
+                isAnimated
               />
-            </Pressable>
-          </View>
-        </GestureDetector>
-      </LinearGradient>
-
-      <View style={[styles.body, { backgroundColor: 'transparent' }]}>
-        {view === 'year' ? (
-          <View style={[styles.chartBox, cardSurface(c)]}>
-            <Text style={[styles.cardTitle, { color: c.text }]}>Last 12 months</Text>
-            <BarChart
-              data={monthly.map((m) => ({
-                value: m.total,
-                label: monthLabel(m.month, { short: true }).slice(0, 1),
-                frontColor: m.month === selected ? c.primary : c.dark ? '#334155' : '#CBD5E1',
-                onPress: () => setSelected(m.month),
-              }))}
+            </View>
+          ) : (
+            <MonthChart
+              key={selected}
+              receipts={all}
+              month={selected}
+              today={today}
               width={chartWidth}
-              height={160}
-              barWidth={barSpace * 0.6}
-              spacing={barSpace * 0.4}
-              initialSpacing={barSpace * 0.2}
-              barBorderRadius={5}
-              noOfSections={4}
-              maxValue={Math.ceil((maxMonth * 1.1) / 1000) * 1000 || 1000}
-              yAxisLabelWidth={44}
-              formatYLabel={(v) => compact(Number(v))}
-              yAxisTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
-              xAxisLabelTextStyle={{ color: c.muted, fontSize: 10, fontFamily: FONT.regular }}
-              rulesColor={c.border}
-              yAxisColor="transparent"
-              xAxisColor={c.border}
-              isAnimated
+              c={c}
             />
-          </View>
-        ) : (
-          <MonthChart
-            key={selected}
-            receipts={all}
-            month={selected}
-            today={today}
-            width={chartWidth}
-            c={c}
-          />
-        )}
+          )}
 
-        {inMonth.length === 0 ? (
-          <View style={[styles.emptyCard, cardSurface(c)]}>
-            <EmptyStateGraphic
-              kind="insights"
-              title="No spending this month"
-              subtitle="Scan a receipt or switch months to see your breakdown."
-            />
-          </View>
-        ) : (
-          <>
-            <CategoryDonut
-              categories={categories}
-              monthTotal={monthTotal}
-              focused={focusedCat}
-              onFocus={setFocusedCat}
-              c={c}
-            />
-            <Section title="By store" kind="store" rows={stores} monthTotal={monthTotal} c={c} />
-            <Section
-              title="By category"
-              kind="category"
-              rows={categories}
-              monthTotal={monthTotal}
-              c={c}
-            />
-            <Section
-              title="By card"
-              rows={cards.map((k) => ({
-                label: k.card ? `•••• ${k.card}` : 'No card (cash / unknown)',
-                total: k.total,
-                note: `${k.count} expense${k.count === 1 ? '' : 's'}`,
-              }))}
-              monthTotal={monthTotal}
-              c={c}
-            />
-          </>
-        )}
+          {inMonth.length === 0 ? (
+            <View style={[styles.emptyCard, cardSurface(c)]}>
+              <EmptyStateGraphic
+                kind="insights"
+                title="No spending this month"
+                subtitle="Scan a receipt or switch months to see your breakdown."
+              />
+            </View>
+          ) : (
+            <>
+              <CategoryDonut
+                categories={categories}
+                monthTotal={monthTotal}
+                focused={focusedCat}
+                onFocus={setFocusedCat}
+                c={c}
+              />
+              <Section title="By store" kind="store" rows={stores} monthTotal={monthTotal} c={c} />
+              <Section
+                title="By category"
+                kind="category"
+                rows={categories}
+                monthTotal={monthTotal}
+                c={c}
+              />
+              <Section
+                title="By card"
+                rows={cards.map((k) => ({
+                  label: k.card ? `•••• ${k.card}` : 'No card (cash / unknown)',
+                  total: k.total,
+                  note: `${k.count} expense${k.count === 1 ? '' : 's'}`,
+                }))}
+                monthTotal={monthTotal}
+                c={c}
+              />
+            </>
+          )}
 
-        <View style={[styles.sectionCard, cardSurface(c)]}>
-          <Text style={styles.cardTitle}>Most bought (last 12 months)</Text>
-          {top.length === 0 && <Text style={{ color: c.muted }}>No items yet.</Text>}
-          {top.map((t, i) => (
-            <Pressable
-              key={t.key}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.name}, bought ${t.count} times. Price history`}
-              onPress={() => router.push({ pathname: '/item/[key]', params: { key: t.key } })}
-              style={({ pressed }) => [
-                styles.topRow,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
-                pressed && { backgroundColor: c.field },
-              ]}
-            >
-              <View style={[styles.rankBadge, { backgroundColor: c.primarySoft }]}>
-                <Text style={[styles.rank, { color: c.onPrimarySoft }]}>{i + 1}</Text>
-              </View>
-              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-                <Text style={styles.topName} numberOfLines={1}>
-                  {t.name}
-                </Text>
-                <Text style={{ color: c.muted, fontSize: 13 }}>
-                  Bought {t.count} time{t.count === 1 ? '' : 's'}, average{' '}
-                  {formatFt(t.averagePrice)}
-                  {t.unit === 'kg' ? '/kg' : ''}
-                </Text>
-              </View>
-              <Text style={styles.amount}>{formatFt(t.totalSpent)}</Text>
-            </Pressable>
-          ))}
+          <View style={[styles.sectionCard, cardSurface(c)]}>
+            <Text style={styles.cardTitle}>Most bought (last 12 months)</Text>
+            {top.length === 0 && <Text style={{ color: c.muted }}>No items yet.</Text>}
+            {top.map((t, i) => (
+              <Pressable
+                key={t.key}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.name}, bought ${t.count} times. Price history`}
+                onPress={() => router.push({ pathname: '/item/[key]', params: { key: t.key } })}
+                style={({ pressed }) => [
+                  styles.topRow,
+                  i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+                  pressed && { backgroundColor: c.field },
+                ]}
+              >
+                <View style={[styles.rankBadge, { backgroundColor: c.primarySoft }]}>
+                  <Text style={[styles.rank, { color: c.onPrimarySoft }]}>{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                  <Text style={styles.topName} numberOfLines={1}>
+                    {t.name}
+                  </Text>
+                  <Text style={{ color: c.muted, fontSize: 13 }}>
+                    Bought {t.count} time{t.count === 1 ? '' : 's'}, average{' '}
+                    {formatFt(t.averagePrice)}
+                    {t.unit === 'kg' ? '/kg' : ''}
+                  </Text>
+                </View>
+                <Text style={styles.amount}>{formatFt(t.totalSpent)}</Text>
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

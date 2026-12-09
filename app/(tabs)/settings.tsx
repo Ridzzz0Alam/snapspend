@@ -10,7 +10,6 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroBackdrop } from '@/components/Graphics';
 import { Segmented } from '@/components/form';
@@ -18,7 +17,7 @@ import { ScalePressable } from '@/components/ScalePressable';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { cardSurface, usePalette, type Palette } from '@/components/ui';
+import { cardSurface, useHeroTopPadding, usePalette, type Palette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
 import { setAppTheme, setColorMode, useAppTheme, useColorMode } from '@/hooks/useAppTheme';
@@ -51,7 +50,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export default function SettingsScreen() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
+  const topPad = useHeroTopPadding(20);
   const themeId = useAppTheme();
   const colorMode = useColorMode();
   const categories = useCategories();
@@ -136,12 +135,12 @@ export default function SettingsScreen() {
   const open = (href: Href) => () => router.push(href);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={{ flex: 1, backgroundColor: c.canvas }}>
       <LinearGradient
         colors={c.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: insets.top + 12 }]}
+        style={[styles.hero, { paddingTop: topPad }]}
       >
         <HeroBackdrop />
         <View style={styles.heroTop}>
@@ -178,7 +177,7 @@ export default function SettingsScreen() {
         </View>
       </LinearGradient>
 
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionLabel, { color: c.muted }]}>APPEARANCE</Text>
           <Pressable
@@ -314,8 +313,8 @@ export default function SettingsScreen() {
             />
           </SettingsGroup>
         )}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -429,7 +428,7 @@ const styles = StyleSheet.create({
   },
   statusPillText: { color: WHITE, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   statusDot: { width: 7, height: 7, borderRadius: 3.5 },
-  body: { padding: 12, gap: 12 },
+  body: { padding: 12, gap: 12, paddingBottom: 36 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,14 +8,13 @@ import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openDatePicker } from '@/components/dialogs';
 import { HeroBackdrop } from '@/components/Graphics';
 
 import { Text, View } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { Button, cardSurface, usePalette } from '@/components/ui';
+import { Button, cardSurface, useHeroTopPadding, usePalette } from '@/components/ui';
 import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
@@ -42,7 +41,7 @@ const GLASS = 'rgba(255,255,255,0.18)';
 
 export default function DailyLogScreen() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
+  const topPad = useHeroTopPadding(20);
   const today = isoFromDate(new Date());
 
   useFocusEffect(
@@ -105,12 +104,12 @@ export default function DailyLogScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <View style={{ flex: 1 }}>
       <LinearGradient
         colors={c.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: insets.top + 12 }]}
+        style={[styles.hero, { paddingTop: topPad }]}
       >
         <HeroBackdrop />
         <View style={[styles.heroTop, { backgroundColor: 'transparent' }]}>
@@ -154,7 +153,7 @@ export default function DailyLogScreen() {
         </ScrollView>
       </LinearGradient>
 
-      <View style={[styles.body, { backgroundColor: 'transparent' }]}>
+      <ScrollView contentContainerStyle={styles.body}>
         {choice === 'custom' && (
           <View style={[styles.row, { backgroundColor: 'transparent' }]}>
             <Button
@@ -210,8 +209,8 @@ export default function DailyLogScreen() {
             style={styles.flex}
           />
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -229,7 +228,7 @@ const styles = StyleSheet.create({
   heroTitle: { color: WHITE, fontSize: 22, fontWeight: '700' },
   heroSub: { color: SOFT, fontSize: 12, marginTop: 2 },
   heroTotal: { color: WHITE, fontSize: 19, fontWeight: '700' },
-  body: { padding: 12, gap: 10 },
+  body: { padding: 12, gap: 10, paddingBottom: 32 },
   chips: { gap: 6, paddingVertical: 2 },
   chip: {
     minHeight: 34,

@@ -10,13 +10,12 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openDatePicker } from '@/components/dialogs';
 import { CategoryBadge, EmptyStateGraphic, HeroBackdrop } from '@/components/Graphics';
 
 import { Text, View } from '@/components/Themed';
-import { Button, cardSurface, usePalette } from '@/components/ui';
+import { Button, cardSurface, useHeroTopPadding, usePalette } from '@/components/ui';
 import { FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listItems, listStores, type ItemListRow, type ItemSortKey } from '@/db/repository';
@@ -79,7 +78,7 @@ const GLASS = 'rgba(255,255,255,0.18)';
 
 export default function ItemsScreen() {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
+  const topPad = useHeroTopPadding(20);
   const version = useReceiptsVersion();
   const today = isoFromDate(new Date());
 
@@ -141,7 +140,7 @@ export default function ItemsScreen() {
         colors={c.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: insets.top + 10 }]}
+        style={[styles.hero, { paddingTop: topPad }]}
       >
         <HeroBackdrop />
         <View style={[styles.heroTop, { backgroundColor: 'transparent' }]}>

@@ -12,12 +12,11 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroBackdrop } from '@/components/Graphics';
 import { ScalePressable } from '@/components/ScalePressable';
 import { Text } from '@/components/Themed';
-import { usePalette } from '@/components/ui';
+import { useHeroTopPadding, usePalette } from '@/components/ui';
 import { useBalance } from '@/hooks/useBalance';
 import { hapticTap } from '@/lib/haptics';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -68,7 +67,7 @@ export function HomeHero({
   onGallery: () => void;
 }) {
   const c = usePalette();
-  const insets = useSafeAreaInsets();
+  const topPad = useHeroTopPadding(20);
   const summary = useBalance();
   const sync = useSyncState();
   const [hidden, setHidden] = useState(readHideBalance);
@@ -122,7 +121,7 @@ export function HomeHero({
       colors={c.heroGradient}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
-      style={[styles.hero, { paddingTop: insets.top + 8 }]}
+      style={[styles.hero, { paddingTop: topPad }]}
     >
       <HeroBackdrop />
       <View style={styles.topBar}>

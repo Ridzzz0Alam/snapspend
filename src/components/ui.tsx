@@ -1,6 +1,20 @@
 /** Small shared UI pieces: theme palette and a 44dp+ button (SPEC §7 accessibility). */
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { paletteFor, type ThemePalette } from '@/lib/themes';
@@ -19,6 +33,54 @@ export function usePalette(): ThemePalette {
   const dark = useColorScheme() === 'dark';
   const themeId = useAppTheme();
   return paletteFor(themeId, dark);
+}
+
+/** Height of the top status bar / display cutout area. */
+export function useStatusBarHeight(): number {
+  const { top } = useSafeAreaInsets();
+  const statusBar = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0;
+  return Math.max(top, statusBar);
+}
+
+/** Generous top padding for custom gradient headers so controls stay well clear of Android's status/notification bar. */
+export function useHeroTopPadding(extra = 20): number {
+  return useStatusBarHeight() + extra;
+}
+
+/**
+ * Slim theme-colored bar pinned behind the Android status/notification icons that fades in as
+ * soon as a scrollable hero screen scrolls down, so cards never clash with the clock or icons.
+ */
+export function ScrollStatusBarShield({
+  scrollY,
+  threshold = 80,
+}: {
+  scrollY: SharedValue<number>;
+  threshold?: number;
+}) {
+  const c = usePalette();
+  const height = useStatusBarHeight();
+  const anim = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, threshold], [0, 1], Extrapolation.CLAMP),
+  }));
+  if (height <= 0) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height,
+          backgroundColor: c.heroGradient[0],
+          zIndex: 20,
+        },
+        anim,
+      ]}
+    />
+  );
 }
 
 /** Subtle elevation for cards on light canvas; clean surface contrast on dark. */
