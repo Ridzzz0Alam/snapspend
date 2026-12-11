@@ -13,7 +13,8 @@ import { FONT } from '@/constants/fonts';
 import { isoFromDate } from '@/lib/dates';
 import {
   addMonths,
-  formatClock,
+  formatClock12,
+  from12Hour,
   isSelectable,
   minuteChoices,
   MONTH_NAMES,
@@ -21,6 +22,7 @@ import {
   monthBefore,
   monthGrid,
   monthTitle,
+  to12Hour,
   WEEKDAY_INITIALS,
 } from '@/lib/calendar';
 
@@ -420,6 +422,9 @@ function ArrowButton({
 // ---------------------------------------------------------------------------------------------
 // Time
 
+/** Hours as on a 12-hour clock (D116); AM / PM is picked below them. */
+const HOURS_12 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
 function TimeBody({
   options,
   close,
@@ -438,17 +443,29 @@ function TimeBody({
         <Text style={[styles.overline, { color: c.muted }]}>{options.title}</Text>
       ) : null}
       <Text style={styles.clock} accessibilityLiveRegion="polite">
-        {formatClock(hour, minute)}
+        {formatClock12(hour, minute)}
       </Text>
       <Text style={[styles.section, { color: c.muted }]}>Hour</Text>
       <View style={styles.chips}>
-        {Array.from({ length: 24 }, (_, h) => (
+        {HOURS_12.map((h12) => (
           <Chip
-            key={h}
-            label={String(h).padStart(2, '0')}
-            selected={h === hour}
-            onPress={() => setHour(h)}
-            accessibilityLabel={`${h} hours`}
+            key={h12}
+            label={String(h12)}
+            selected={h12 === to12Hour(hour).hour12}
+            onPress={() => setHour(from12Hour(h12, to12Hour(hour).pm))}
+            accessibilityLabel={`${h12} o'clock`}
+            c={c}
+          />
+        ))}
+      </View>
+      <View style={[styles.chips, { marginTop: 8 }]}>
+        {(['AM', 'PM'] as const).map((half) => (
+          <Chip
+            key={half}
+            label={half}
+            selected={(half === 'PM') === to12Hour(hour).pm}
+            onPress={() => setHour(from12Hour(to12Hour(hour).hour12, half === 'PM'))}
+            accessibilityLabel={half}
             c={c}
           />
         ))}

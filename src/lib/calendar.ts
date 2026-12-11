@@ -98,6 +98,31 @@ export function formatClock(hour: number, minute: number): string {
   return `${pad(hour)}:${pad(minute)}`;
 }
 
+/** `{ hour: 15, minute: 5 }` → `3:05 PM`, `0:30` → `12:30 AM` (shown on screen, D116). */
+export function formatClock12(hour: number, minute: number): string {
+  const { hour12, pm } = to12Hour(hour);
+  return `${hour12}:${pad(minute)} ${pm ? 'PM' : 'AM'}`;
+}
+
+/** 0–23 → 1–12 plus AM/PM. */
+export function to12Hour(hour: number): { hour12: number; pm: boolean } {
+  return { hour12: hour % 12 === 0 ? 12 : hour % 12, pm: hour >= 12 };
+}
+
+/** 1–12 plus AM/PM → 0–23. */
+export function from12Hour(hour12: number, pm: boolean): number {
+  return (hour12 % 12) + (pm ? 12 : 0);
+}
+
+/** A stored `HH:MM` as hour and minute, or null when empty or malformed. */
+export function parseClock(value: string): { hour: number; minute: number } | null {
+  const m = /^(\d{1,2})[:.](\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  return hour <= 23 && minute <= 59 ? { hour, minute } : null;
+}
+
 /** Minutes offered by the time picker: every 5 minutes, plus the current one if it is off-grid. */
 export function minuteChoices(current: number): number[] {
   const grid = Array.from({ length: 12 }, (_, i) => i * 5);

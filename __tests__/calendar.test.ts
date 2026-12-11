@@ -2,12 +2,16 @@ import {
   addMonths,
   daysInMonth,
   formatClock,
+  formatClock12,
+  from12Hour,
   isSelectable,
   minuteChoices,
   monthAfter,
   monthBefore,
   monthGrid,
   monthTitle,
+  parseClock,
+  to12Hour,
 } from '@/lib/calendar';
 
 describe('calendar', () => {
@@ -63,5 +67,22 @@ describe('calendar', () => {
     expect(formatClock(7, 5)).toBe('07:05');
     expect(minuteChoices(30)).toHaveLength(12);
     expect(minuteChoices(17)).toEqual([0, 5, 10, 15, 17, 20, 25, 30, 35, 40, 45, 50, 55]);
+  });
+
+  test('12-hour clock with AM / PM (D116)', () => {
+    expect(formatClock12(15, 5)).toBe('3:05 PM');
+    expect(formatClock12(0, 30)).toBe('12:30 AM');
+    expect(formatClock12(12, 0)).toBe('12:00 PM');
+    expect(formatClock12(9, 45)).toBe('9:45 AM');
+    for (let h = 0; h < 24; h++) {
+      const { hour12, pm } = to12Hour(h);
+      expect(hour12).toBeGreaterThanOrEqual(1);
+      expect(hour12).toBeLessThanOrEqual(12);
+      expect(from12Hour(hour12, pm)).toBe(h);
+    }
+    expect(parseClock('07:05')).toEqual({ hour: 7, minute: 5 });
+    expect(parseClock('7.05')).toEqual({ hour: 7, minute: 5 });
+    expect(parseClock('')).toBeNull();
+    expect(parseClock('24:00')).toBeNull();
   });
 });
