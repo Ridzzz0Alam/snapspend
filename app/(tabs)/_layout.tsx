@@ -1,145 +1,141 @@
+/**
+ * Tabs in the Monex kit style (D115): a bottom bar with Home, Daily Log, a raised round "+" in
+ * the middle, Insights and Settings. "+" opens the Add menu (Scan receipt, From gallery, Add
+ * expense, Add money). Items is still a screen in this navigator (the search on Home opens it)
+ * but has no tab of its own. The bar leaves room for the gesture bar (D112).
+ */
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
-import { StyleSheet, View, type ColorValue } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState, type ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { usePalette, type Palette } from '@/components/ui';
+import { AddSheet } from '@/components/AddSheet';
+import { ScalePressable } from '@/components/ScalePressable';
+import { Text } from '@/components/Themed';
+import { glowStyle, usePalette } from '@/components/ui';
 
-function TabIcon({
-  name,
-  color,
-  focused,
-  c,
-}: {
-  name: { ios: string; android: string; web: string };
-  color: ColorValue;
-  focused: boolean;
-  c: Palette;
-}) {
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+/** The four tabs in the bar; "+" sits between the second and third. */
+const TABS: { name: string; title: string; icon: string }[] = [
+  { name: 'index', title: 'Home', icon: 'home' },
+  { name: 'log', title: 'Daily Log', icon: 'receipt_long' },
+  { name: 'insights', title: 'Insights', icon: 'bar_chart' },
+  { name: 'settings', title: 'Settings', icon: 'settings' },
+];
+
+function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
+  const c = usePalette();
+  const { bottom } = useSafeAreaInsets();
+  const [addOpen, setAddOpen] = useState(false);
+  const focusedName = state.routes[state.index]?.name;
+
+  function tab(t: (typeof TABS)[number]) {
+    const route = state.routes.find((r) => r.name === t.name);
+    if (!route) return null;
+    const focused = focusedName === t.name;
+    const onPress = () => {
+      const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+    };
+    const color = focused ? c.primary : c.faint;
+    return (
+      <Pressable
+        key={t.name}
+        accessibilityRole="tab"
+        accessibilityLabel={t.title}
+        accessibilityState={{ selected: focused }}
+        onPress={onPress}
+        style={({ pressed }) => [styles.tab, pressed && { opacity: 0.6 }]}
+      >
+        <SymbolView
+          name={{ android: t.icon, ios: 'circle', web: t.icon } as never}
+          tintColor={color}
+          size={26}
+        />
+        <Text style={[styles.label, { color }]} numberOfLines={1}>
+          {t.title}
+        </Text>
+      </Pressable>
+    );
+  }
+
   return (
-    <View style={[styles.pill, focused && { backgroundColor: c.primarySoft }]}>
-      <SymbolView name={name as never} tintColor={color} size={21} />
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: c.navBg,
+          borderTopColor: c.border,
+          paddingBottom: 6 + bottom,
+          shadowColor: c.shadow,
+        },
+      ]}
+    >
+      <View style={styles.row}>
+        {TABS.slice(0, 2).map(tab)}
+        <View style={styles.fabSlot}>
+          <ScalePressable
+            accessibilityLabel="Add. Scan receipt, from gallery, add expense or add money"
+            onPress={() => setAddOpen(true)}
+            haptic
+            scaleTo={0.92}
+            style={[styles.fab, glowStyle(c)]}
+          >
+            <LinearGradient
+              colors={c.gradient}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={[StyleSheet.absoluteFill, styles.fabFill]}
+            />
+            <SymbolView
+              name={{ android: 'add', ios: 'plus', web: 'add' } as never}
+              tintColor="#fff"
+              size={32}
+            />
+          </ScalePressable>
+        </View>
+        {TABS.slice(2).map(tab)}
+      </View>
+      <AddSheet visible={addOpen} onClose={() => setAddOpen(false)} />
     </View>
   );
 }
 
 export default function TabLayout() {
-  const c = usePalette();
-  // A fixed height replaces React Navigation's own room for the gesture bar, so add it back:
-  // without it the labels sit on the gesture line at the very bottom (owner's report 2026-12-09).
-  const { bottom } = useSafeAreaInsets();
-
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: c.link,
-        tabBarInactiveTintColor: c.muted,
-        tabBarStyle: {
-          backgroundColor: c.card,
-          borderTopColor: c.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-          height: 64 + bottom,
-          paddingTop: 6,
-          paddingBottom: 8 + bottom,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-          marginTop: 2,
-        },
-        headerShown: true,
-        headerStyle: {
-          backgroundColor: c.canvas,
-        },
-        headerShadowVisible: false,
-        headerTintColor: c.text,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          headerShown: false,
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={{ ios: 'house', android: 'home', web: 'home' }}
-              color={color}
-              focused={focused}
-              c={c}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="log"
-        options={{
-          title: 'Daily Log',
-          headerShown: false,
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={{ ios: 'list.bullet.rectangle', android: 'receipt_long', web: 'receipt_long' }}
-              color={color}
-              focused={focused}
-              c={c}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="items"
-        options={{
-          title: 'Items',
-          headerShown: false,
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={{ ios: 'cart', android: 'shopping_cart', web: 'shopping_cart' }}
-              color={color}
-              focused={focused}
-              c={c}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="insights"
-        options={{
-          title: 'Insights',
-          headerShown: false,
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={{ ios: 'chart.bar', android: 'bar_chart', web: 'bar_chart' }}
-              color={color}
-              focused={focused}
-              c={c}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          headerShown: false,
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon
-              name={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
-              color={color}
-              focused={focused}
-              c={c}
-            />
-          ),
-        }}
-      />
+    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="log" options={{ title: 'Daily Log' }} />
+      <Tabs.Screen name="items" options={{ title: 'Items' }} />
+      <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    width: 48,
-    height: 28,
-    borderRadius: 14,
+  bar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 6,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', height: 56 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 48 },
+  label: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  fabSlot: { width: 76, alignItems: 'center' },
+  fab: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    marginTop: -26,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fabFill: { borderRadius: 32 },
 });
