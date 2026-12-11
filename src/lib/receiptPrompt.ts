@@ -5,13 +5,14 @@
  */
 import { DEFAULT_CATEGORIES } from './categories';
 
-export const RECEIPT_PROMPT_TEMPLATE = `You are reading a shop receipt, most likely from Hungary (Hungarian language, HUF currency).
+export const RECEIPT_PROMPT_TEMPLATE = `You are reading a shop receipt, most likely from Hungary (Hungarian language, HUF currency), sometimes from abroad (EUR or USD).
 Extract every purchased line item. Rules:
 - nameEn: short natural English product name (translate Hungarian; keep brand names such as Milka, Nescafé).
 - nameOriginal: the text exactly as printed.
 - sizeLabel: package size if printed or implied (e.g. "100g", "1L", "450g", "3pcs"), else null.
 - quantity + unit: "2 db x 159" → quantity 2, unit "pcs", unitPrice 159. Weighed goods "0,792 kg x 1059 Ft/kg" → quantity 0.792, unit "kg", unitPrice 1059.
-- All money values are integers in forints. Hungarian receipts use "." or space as thousands separator and "," as decimal separator.
+- currency: "HUF" for forints (Ft), "EUR" for euros (€), "USD" for US dollars ($), as printed on the receipt.
+- All money values are in that currency: whole numbers for HUF, with the cents for EUR and USD (e.g. 1.29). Hungarian receipts use "." or space as thousands separator and "," as decimal separator.
 - lineTotal is the amount charged for that line before receipt-level discounts.
 - Copy every amount exactly as printed. Never change an amount so that the items add up to the total; if they don't add up, return them as printed and say so in notes. The app checks the sum itself.
 - Put loyalty discounts (Tesco Clubcard, "kedvezmény"), coupons and loyalty-point payments (SPAR Repont) in adjustments, not in items. Service charges and bottle deposits are adjustments of type "charge".
@@ -50,6 +51,10 @@ export const RECEIPT_RESPONSE_SCHEMA = {
       type: 'STRING',
       nullable: true,
     },
+    currency: {
+      type: 'STRING',
+      enum: ['HUF', 'EUR', 'USD'],
+    },
     items: {
       type: 'ARRAY',
       items: {
@@ -74,11 +79,11 @@ export const RECEIPT_RESPONSE_SCHEMA = {
             enum: ['pcs', 'kg'],
           },
           unitPrice: {
-            type: 'INTEGER',
+            type: 'NUMBER',
             nullable: true,
           },
           lineTotal: {
-            type: 'INTEGER',
+            type: 'NUMBER',
           },
           category: {
             type: 'STRING',
@@ -100,7 +105,7 @@ export const RECEIPT_RESPONSE_SCHEMA = {
             type: 'STRING',
           },
           amount: {
-            type: 'INTEGER',
+            type: 'NUMBER',
           },
           appliesTo: {
             type: 'STRING',
@@ -111,7 +116,7 @@ export const RECEIPT_RESPONSE_SCHEMA = {
       },
     },
     printedTotal: {
-      type: 'INTEGER',
+      type: 'NUMBER',
     },
     confidence: {
       type: 'NUMBER',
@@ -123,7 +128,7 @@ export const RECEIPT_RESPONSE_SCHEMA = {
       },
     },
   },
-  required: ['kind', 'store', 'date', 'items', 'adjustments', 'printedTotal'],
+  required: ['kind', 'store', 'date', 'currency', 'items', 'adjustments', 'printedTotal'],
 } as const;
 
 /** The prompt with `{CATEGORY_LIST}` filled in (comma separated). */

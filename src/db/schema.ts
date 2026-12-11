@@ -53,6 +53,13 @@ export const receipts = sqliteTable(
     /** Passes (D113): first and last valid day, ISO `YYYY-MM-DD`. Null for everything else. */
     validFrom: text('valid_from'),
     validUntil: text('valid_until'),
+    /**
+     * `HUF`, `EUR` or `USD` (D117): the currency the expense was paid in. Money columns of this
+     * receipt and its items are whole forints for HUF, cents for EUR / USD; nothing is converted.
+     */
+    currency: text('currency', { enum: ['HUF', 'EUR', 'USD'] })
+      .notNull()
+      .default('HUF'),
     /** Epoch ms. */
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),

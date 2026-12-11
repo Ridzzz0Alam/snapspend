@@ -1,6 +1,52 @@
 /**
- * Money helpers. All money in Snap Spend is integer forints (HUF).
+ * Money helpers. Money is always an integer: whole forints for HUF, cents for EUR and USD (D117).
+ * An expense keeps the currency it was paid in; nothing is converted.
  */
+
+export const CURRENCIES = ['HUF', 'EUR', 'USD'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+export const HOME_CURRENCY: Currency = 'HUF';
+
+export function isCurrency(v: unknown): v is Currency {
+  return typeof v === 'string' && (CURRENCIES as readonly string[]).includes(v);
+}
+
+/** A receipt's currency; missing or unknown (older data) means HUF. */
+export function currencyOf(r: { currency?: string | null }): Currency {
+  return isCurrency(r.currency) ? r.currency : HOME_CURRENCY;
+}
+
+/** `1234567` cents → `12,345.67`, always two decimals. */
+function centsText(cents: number): string {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(cents));
+  const whole = String(Math.trunc(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${sign}${whole}.${String(abs % 100).padStart(2, '0')}`;
+}
+
+/** On screen (D117): HUF as `3,894.00 Ft` (D31), others as `12.50 EUR`. */
+export function formatMoney(n: number, currency: Currency): string {
+  return currency === 'HUF' ? formatFt(n) : `${centsText(n)} ${currency}`;
+}
+
+/** Daily Log number (SPEC §6): HUF `3,894`, others `12.50` (cents). */
+export function formatLogMoney(n: number, currency: Currency): string {
+  return currency === 'HUF' ? formatAmount(n) : centsText(n);
+}
+
+/** Parses an amount typed or read in `currency`: whole forints, or cents for EUR / USD. */
+export function parseMoney(input: string, currency: Currency): number | null {
+  if (currency === 'HUF') return parseHuf(input);
+  const value = parseDecimal(input.replace(/eur$|usd$|€|\$/gi, '').replace(/^(eur|usd)/i, ''));
+  if (value == null) return null;
+  const cents = Math.round(value * 100);
+  return Object.is(cents, -0) ? 0 : cents;
+}
+
+/** A stored amount back to editable text: `3894`, or `12.50` for cents. */
+export function moneyInputText(n: number, currency: Currency): string {
+  return currency === 'HUF' ? String(n) : centsText(n).replace(/,/g, '');
+}
 
 /**
  * Daily Log number style (SPEC §6, D57): `,` thousands separators, no decimals,

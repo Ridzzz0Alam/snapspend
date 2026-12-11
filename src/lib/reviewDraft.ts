@@ -6,7 +6,15 @@
 import { cleanName, coerceCategory, DEFAULT_CATEGORIES, FALLBACK_CATEGORY } from './categories';
 import { parseDisplayDate, parseTime, passEndFor } from './dates';
 import { formatLogDate } from './format';
-import { formatMinorUnits, parseHuf, parseMinorUnits } from './money';
+import {
+  currencyOf,
+  formatMinorUnits,
+  moneyInputText,
+  parseHuf,
+  parseMinorUnits,
+  parseMoney,
+  type Currency,
+} from './money';
 import {
   applyStoreAlias,
   DEFAULT_STORE_ALIASES,
@@ -69,6 +77,8 @@ export interface ReceiptDraft {
    */
   simple: boolean;
   what: string;
+  /** What the amounts are in (D117); transfers are always HUF. */
+  currency: Currency;
 }
 
 /** The non-shop fields of a draft that has none of them. */
@@ -102,6 +112,7 @@ export interface DraftInput {
   receivedCurrency: string | null;
   validFrom: string | null;
   validUntil: string | null;
+  currency: Currency;
   items: Required<LineItem>[];
   adjustments: Adjustment[];
 }
@@ -109,6 +120,9 @@ export interface DraftInput {
 export type DraftErrors = Record<string, string>;
 
 const text = (v: number | null | undefined) => (v == null ? '' : String(v));
+/** A stored amount as form text in its currency: `3894`, or `12.50` for cents (D117). */
+const moneyText = (v: number | null | undefined, currency: Currency) =>
+  v == null ? '' : moneyInputText(v, currency);
 
 export function blankItem(newKey: () => string, category: string = FALLBACK_CATEGORY): ItemDraft {
   return {
@@ -140,7 +154,7 @@ export function draftFromExtracted(
     time: r.time ?? '',
     cardLast4: r.cardLast4 ?? '',
     paymentMethod: r.paymentMethod,
-    printedTotal: text(r.printedTotal),
+    printedTotal: moneyText(r.printedTotal, r.currency),
     note: '',
     category: '',
     items: r.items.map((it) => ({
@@ -150,19 +164,20 @@ export function draftFromExtracted(
       sizeLabel: it.sizeLabel ?? '',
       quantity: text(it.quantity),
       unit: it.unit,
-      unitPrice: text(it.unitPrice),
-      lineTotal: text(it.lineTotal),
+      unitPrice: moneyText(it.unitPrice, r.currency),
+      lineTotal: moneyText(it.lineTotal, r.currency),
       category: it.category,
     })),
     adjustments: r.adjustments.map((a) => ({
       key: newKey(),
       type: a.type,
       label: a.label,
-      amount: text(a.amount),
+      amount: moneyText(a.amount, r.currency),
       appliesTo: a.appliesTo,
     })),
     rawGeminiJson: rawJson,
     ...NO_EXTRAS,
+    currency: r.currency,
   };
 }
 
@@ -184,6 +199,7 @@ export function draftFromStored(
     receivedCurrency?: string | null;
     validFrom?: string | null;
     validUntil?: string | null;
+    currency?: string | null;
     items: readonly {
       nameEn: string;
       nameOriginal: string | null;
@@ -203,6 +219,7 @@ export function draftFromStored(
   },
   newKey: () => string,
 ): ReceiptDraft {
+  const cur = currencyOf(r);
   const draft: ReceiptDraft = {
     kind: r.kind,
     store: r.store,
@@ -210,7 +227,7 @@ export function draftFromStored(
     time: r.time ?? '',
     cardLast4: r.cardLast4 ?? '',
     paymentMethod: r.paymentMethod,
-    printedTotal: text(r.printedTotal),
+    printedTotal: moneyText(r.printedTotal, cur),
     note: r.note ?? '',
     category: r.category ?? '',
     items: r.items.map((it) => ({
@@ -220,15 +237,15 @@ export function draftFromStored(
       sizeLabel: it.sizeLabel ?? '',
       quantity: text(it.quantity),
       unit: it.unit,
-      unitPrice: text(it.unitPrice),
-      lineTotal: text(it.lineTotal),
+      unitPrice: moneyText(it.unitPrice, cur),
+      lineTotal: moneyText(it.lineTotal, cur),
       category: it.category,
     })),
     adjustments: r.adjustments.map((a) => ({
       key: newKey(),
       type: a.type,
       label: a.label,
-      amount: text(a.amount),
+      amount: moneyText(a.amount, cur),
       appliesTo: a.appliesTo,
     })),
     rawGeminiJson: r.rawGeminiJson,
@@ -241,6 +258,7 @@ export function draftFromStored(
     validFrom: r.validFrom ? formatLogDate(r.validFrom) : '',
     validUntil: r.validUntil ? formatLogDate(r.validUntil) : '',
     ...NO_EXTRAS_SIMPLE,
+    currency: cur,
   };
   return simpleFieldsFromStored(r, draft);
 }
@@ -291,6 +309,7 @@ export function emptyDraft(kind: ReceiptKind, todayIso: string): ReceiptDraft {
     adjustments: [],
     rawGeminiJson: null,
     ...NO_EXTRAS,
+    currency: 'HUF',
   };
 }
 
@@ -306,7 +325,10 @@ export function draftMode(d: Pick<ReceiptDraft, 'kind' | 'pass'>): ExpenseMode {
  * starts on the draft's date and runs a month, in `passCategory` unless one was picked.
  */
 export function withMode(d: ReceiptDraft, mode: ExpenseMode, passCategory: string): ReceiptDraft {
-  if (mode === 'transfer') return { ...d, kind: 'transfer', pass: false, category: '' };
+  // Transfers are in Ft (D113, D117).
+  if (mode === 'transfer') {
+    return { ...d, kind: 'transfer', pass: false, category: '', currency: 'HUF' };
+  }
   const base: ReceiptDraft = {
     ...d,
     kind: 'manual',
@@ -357,22 +379,22 @@ export function parseQuantity(input: string): number | null {
   return n > 0 ? n : null;
 }
 
-const moneyOrZero = (s: string) => parseHuf(s) ?? 0;
+const moneyOrZero = (s: string, currency: Currency) => parseMoney(s, currency) ?? 0;
 
 /** Live sanity check for the banner; half-typed numbers count as 0. */
 export function draftTotals(d: ReceiptDraft): SanityCheck {
   return sanityCheck({
-    printedTotal: moneyOrZero(d.printedTotal),
+    printedTotal: moneyOrZero(d.printedTotal, d.currency),
     items: d.items.map((it) => ({
       nameEn: it.nameEn,
       quantity: parseQuantity(it.quantity) ?? 0,
       unit: it.unit,
-      lineTotal: moneyOrZero(it.lineTotal),
+      lineTotal: moneyOrZero(it.lineTotal, d.currency),
     })),
     adjustments: d.adjustments.map((a) => ({
       type: a.type,
       label: a.label,
-      amount: Math.abs(moneyOrZero(a.amount)),
+      amount: Math.abs(moneyOrZero(a.amount, d.currency)),
     })),
   });
 }
@@ -402,9 +424,13 @@ export function validateDraft(
   const transfer = d.kind === 'transfer';
   if (transfer && !store) errors.store = 'Enter who received it';
 
-  const printedTotal = parseHuf(d.printedTotal);
+  const currency: Currency = transfer ? 'HUF' : d.currency;
+  const unitName = currency === 'HUF' ? 'Ft' : currency;
+  const printedTotal = parseMoney(d.printedTotal, currency);
   if (printedTotal == null || printedTotal < 0)
-    errors.printedTotal = transfer ? 'Enter the amount sent in Ft' : 'Enter the total in Ft';
+    errors.printedTotal = transfer
+      ? 'Enter the amount sent in Ft'
+      : `Enter the total in ${unitName}`;
 
   // Transfers (D113): fee, and what arrived in the other currency (both or neither).
   let transferFee: number | null = null;
@@ -446,12 +472,13 @@ export function validateDraft(
     if (!nameEn) errors[at('nameEn')] = 'Name needed';
     const quantity = parseQuantity(it.quantity);
     if (quantity == null) errors[at('quantity')] = 'More than 0';
-    const lineTotal = parseHuf(it.lineTotal);
-    if (lineTotal == null) errors[at('lineTotal')] = 'Amount in Ft';
+    const lineTotal = parseMoney(it.lineTotal, currency);
+    if (lineTotal == null) errors[at('lineTotal')] = `Amount in ${unitName}`;
     let unitPrice: number | null = null;
     if (it.unitPrice.trim()) {
-      unitPrice = parseHuf(it.unitPrice);
-      if (unitPrice == null || unitPrice < 0) errors[at('unitPrice')] = 'Price in Ft or empty';
+      unitPrice = parseMoney(it.unitPrice, currency);
+      if (unitPrice == null || unitPrice < 0)
+        errors[at('unitPrice')] = `Price in ${unitName} or empty`;
     }
     items.push({
       nameEn,
@@ -470,8 +497,8 @@ export function validateDraft(
     const at = (f: string) => `adjustments.${a.key}.${f}`;
     const label = a.label.trim();
     if (!label) errors[at('label')] = 'Label needed';
-    const amount = parseHuf(a.amount);
-    if (amount == null || amount < 0) errors[at('amount')] = 'Positive amount in Ft';
+    const amount = parseMoney(a.amount, currency);
+    if (amount == null || amount < 0) errors[at('amount')] = `Positive amount in ${unitName}`;
     adjustments.push({ type: a.type, label, amount: amount ?? 0, appliesTo: a.appliesTo });
   }
 
@@ -498,6 +525,7 @@ export function validateDraft(
       receivedCurrency,
       validFrom,
       validUntil,
+      currency,
       items,
       adjustments,
     },

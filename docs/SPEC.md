@@ -135,13 +135,14 @@ Timeout 90s per attempt, one automatic retry on 5xx/429/timeout with backoff. Ge
 
 **Prompt text:**
 ```
-You are reading a shop receipt, most likely from Hungary (Hungarian language, HUF currency).
+You are reading a shop receipt, most likely from Hungary (Hungarian language, HUF currency), sometimes from abroad (EUR or USD).
 Extract every purchased line item. Rules:
 - nameEn: short natural English product name (translate Hungarian; keep brand names such as Milka, Nescafé).
 - nameOriginal: the text exactly as printed.
 - sizeLabel: package size if printed or implied (e.g. "100g", "1L", "450g", "3pcs"), else null.
 - quantity + unit: "2 db x 159" → quantity 2, unit "pcs", unitPrice 159. Weighed goods "0,792 kg x 1059 Ft/kg" → quantity 0.792, unit "kg", unitPrice 1059.
-- All money values are integers in forints. Hungarian receipts use "." or space as thousands separator and "," as decimal separator.
+- currency: "HUF" for forints (Ft), "EUR" for euros (€), "USD" for US dollars ($), as printed on the receipt.
+- All money values are in that currency: whole numbers for HUF, with the cents for EUR and USD (e.g. 1.29). Hungarian receipts use "." or space as thousands separator and "," as decimal separator.
 - lineTotal is the amount charged for that line before receipt-level discounts.
 - Copy every amount exactly as printed. Never change an amount so that the items add up to the total; if they don't add up, return them as printed and say so in notes. The app checks the sum itself.
 - Put loyalty discounts (Tesco Clubcard, "kedvezmény"), coupons and loyalty-point payments (SPAR Repont) in adjustments, not in items. Service charges and bottle deposits are adjustments of type "charge".
@@ -166,6 +167,7 @@ Categories: {CATEGORY_LIST}
     "time": { "type": "STRING", "nullable": true },
     "cardLast4": { "type": "STRING", "nullable": true },
     "paymentMethod": { "type": "STRING", "nullable": true },
+    "currency": { "type": "STRING", "enum": ["HUF", "EUR", "USD"] },
     "items": {
       "type": "ARRAY",
       "items": {
@@ -176,8 +178,8 @@ Categories: {CATEGORY_LIST}
           "sizeLabel": { "type": "STRING", "nullable": true },
           "quantity": { "type": "NUMBER" },
           "unit": { "type": "STRING", "enum": ["pcs", "kg"] },
-          "unitPrice": { "type": "INTEGER", "nullable": true },
-          "lineTotal": { "type": "INTEGER" },
+          "unitPrice": { "type": "NUMBER", "nullable": true },
+          "lineTotal": { "type": "NUMBER" },
           "category": { "type": "STRING" }
         },
         "required": ["nameEn", "quantity", "unit", "lineTotal", "category"]
@@ -190,17 +192,17 @@ Categories: {CATEGORY_LIST}
         "properties": {
           "type": { "type": "STRING", "enum": ["discount", "charge", "points"] },
           "label": { "type": "STRING" },
-          "amount": { "type": "INTEGER" },
+          "amount": { "type": "NUMBER" },
           "appliesTo": { "type": "STRING", "nullable": true }
         },
         "required": ["type", "label", "amount"]
       }
     },
-    "printedTotal": { "type": "INTEGER" },
+    "printedTotal": { "type": "NUMBER" },
     "confidence": { "type": "NUMBER" },
     "notes": { "type": "ARRAY", "items": { "type": "STRING" } }
   },
-  "required": ["kind", "store", "date", "items", "adjustments", "printedTotal"]
+  "required": ["kind", "store", "date", "currency", "items", "adjustments", "printedTotal"]
 }
 ```
 Mirror this exactly in `src/lib/receiptSchema.ts` with zod. After parsing: apply store aliases, compute
@@ -223,6 +225,7 @@ Mirror this exactly in `src/lib/receiptSchema.ts` with zod. After parsing: apply
 - Range footer (optional): blank line, then `GRAND TOTAL - {sum} Ft`
 - Numbers: thousands separator `,`, no separator below 1000. `847`, `3,894`, `10,076` (owner's choice 2026-11-28, DECISIONS D57; was `.` before).
 - Use the Unicode `×` (U+00D7) and `−` (U+2212) characters.
+- Other currencies (D117): an expense paid in EUR or USD prints its amounts with two decimals and the code after a space instead of `Ft`: `EDEKA => Milk 1.29 EUR + Bread 2Db×1.05 EUR/Db 2.10 EUR = 3.39 EUR`. Currencies are never added together: a day ends with one `TOTAL - …` line per currency it has, HUF first (`TOTAL - 4,741 Ft`, then `TOTAL - 3.39 EUR`), and the range footer has one `GRAND TOTAL - …` line per currency. A HUF-only log is exactly as above.
 
 ### Golden test 1 (must match byte for byte)
 ```

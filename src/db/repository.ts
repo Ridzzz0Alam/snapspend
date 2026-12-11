@@ -22,6 +22,7 @@ import { mergePhotosColumns, photoNamesFromPaths, photosColumn } from '@/lib/pho
 import { normalizedKey } from '@/lib/normalize';
 import { matchesSearch } from '@/lib/search';
 import { computedTotal } from '@/lib/totals';
+import { currencyOf } from '@/lib/money';
 import type { Adjustment, ItemUnit, ReceiptKind } from '@/lib/types';
 
 import { newId as defaultNewId } from './ids';
@@ -69,6 +70,8 @@ export interface ReceiptInput {
   /** Passes (D113): ISO first and last valid day. */
   validFrom?: string | null;
   validUntil?: string | null;
+  /** `HUF` (default), `EUR` or `USD` (D117); amounts are cents for EUR / USD. */
+  currency?: string | null;
   items: ItemInput[];
   adjustments: Adjustment[];
 }
@@ -151,6 +154,7 @@ function receiptFields(input: ReceiptInput) {
     receivedCurrency: input.receivedCurrency ?? null,
     validFrom: input.validFrom ?? null,
     validUntil: input.validUntil ?? null,
+    currency: currencyOf(input),
   };
 }
 
@@ -261,19 +265,24 @@ function transferWhere(transfers: TransferFilter): SQL | undefined {
 
 /**
  * Live receipts with `from <= date <= to` (ISO dates, inclusive), ordered by date, time, createdAt.
- * Transfers are left out unless `transfers` says otherwise (D113).
+ * Transfers are left out unless `transfers` says otherwise (D113). Only HUF expenses unless
+ * `currencies: 'all'` (D117), so totals, Insights and the balance never mix currencies.
  */
 export function listByDateRange(
   db: AppDatabase,
   from: string,
   to: string,
-  { transfers = 'exclude' }: { transfers?: TransferFilter } = {},
+  {
+    transfers = 'exclude',
+    currencies = 'huf',
+  }: { transfers?: TransferFilter; currencies?: 'huf' | 'all' } = {},
 ): StoredReceipt[] {
   const inRange = and(
     gte(receipts.date, from),
     lte(receipts.date, to),
     notDeleted,
     transferWhere(transfers),
+    currencies === 'huf' ? eq(receipts.currency, 'HUF') : undefined,
   );
   const rows = db
     .select()
@@ -365,7 +374,8 @@ export function listItems(
   filters: ItemFilters = {},
   sort: ItemSort = { by: 'date', dir: 'desc' },
 ): ItemListRow[] {
-  const where: SQL[] = [notDeleted];
+  // HUF only (D117): the tracker's totals and price history never mix currencies.
+  const where: SQL[] = [notDeleted, eq(receipts.currency, 'HUF')];
   if (filters.from) where.push(gte(receipts.date, filters.from));
   if (filters.to) where.push(lte(receipts.date, filters.to));
   if (filters.stores?.length) where.push(inArray(receipts.store, filters.stores));

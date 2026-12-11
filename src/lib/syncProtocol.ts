@@ -65,6 +65,8 @@ export const receiptDocSchema = z.object({
   receivedCurrency: nullableText.optional(),
   validFrom: nullableText.optional(),
   validUntil: nullableText.optional(),
+  /** `HUF`, `EUR` or `USD` (D117); missing in older documents, which are HUF. */
+  currency: z.enum(['HUF', 'EUR', 'USD']).optional(),
   createdAt: int,
   updatedAt: int,
   deletedAt: int.nullable(),

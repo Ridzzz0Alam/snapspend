@@ -270,6 +270,7 @@ describe('draftFromStored (Receipt detail edit)', () => {
       rawGeminiJson: '{}',
       note: 'n',
       category: null,
+      currency: 'HUF',
       transferFee: null,
       receivedAmount: null,
       receivedCurrency: null,

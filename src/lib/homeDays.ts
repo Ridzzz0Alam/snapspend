@@ -3,6 +3,14 @@
  * each receipt reads like a Daily Log line (SPEC §6), so Home looks like the owner's notes.
  */
 import { compareInDay, formatDailyLog, formatReceiptBody } from './format';
+import {
+  CURRENCIES,
+  currencyOf,
+  formatLogMoney,
+  formatMoney,
+  HOME_CURRENCY,
+  type Currency,
+} from './money';
 import { receiptTotal } from './totals';
 import type { ReceiptData } from './types';
 
@@ -10,13 +18,25 @@ export interface HomeReceiptLine<R> {
   receipt: R;
   /** Items and adjustments as in the Daily Log; '' for manual / total-only entries. */
   body: string;
+  /** In `currency`: whole forints, or cents for EUR / USD (D117). */
+  total: number;
+  currency: Currency;
+}
+
+/** A sum in one currency other than HUF. */
+export interface OtherTotal {
+  currency: Currency;
   total: number;
 }
 
 export interface HomeDay<R> {
   /** ISO `YYYY-MM-DD`. */
   date: string;
+  /** HUF only (D117); EUR / USD expenses are summed in `others`, never mixed in. */
   total: number;
+  /** True when the day has at least one HUF expense. */
+  hasHuf: boolean;
+  others: OtherTotal[];
   receipts: HomeReceiptLine<R>[];
   /** Store names in the day's order, each once ("Rossmann", "Tesco"). */
   stores: string[];
@@ -41,10 +61,14 @@ export function groupDays<R extends ReceiptData>(receipts: readonly R[]): HomeDa
         receipt,
         body: formatReceiptBody(receipt),
         total: receiptTotal(receipt),
+        currency: currencyOf(receipt),
       }));
+      const huf = lines.filter((l) => l.currency === HOME_CURRENCY);
       return {
         date,
-        total: lines.reduce((sum, l) => sum + l.total, 0),
+        total: huf.reduce((sum, l) => sum + l.total, 0),
+        hasHuf: huf.length > 0,
+        others: otherTotals(lines),
         receipts: lines,
         stores: [...new Set(list.map((r) => r.store))],
         logText: formatDailyLog(list, { grandTotal: false }),
@@ -73,4 +97,52 @@ export function shareOfMonth(dayTotal: number, monthTotal: number): string {
   if (monthTotal <= 0) return '';
   const pct = Math.round((dayTotal / monthTotal) * 100);
   return pct < 1 && dayTotal > 0 ? '<1% of month' : `${pct}% of month`;
+}
+
+/** Sums per currency other than HUF, in EUR, USD order (D117). */
+export function otherTotals(lines: readonly { total: number; currency: Currency }[]): OtherTotal[] {
+  return CURRENCIES.filter((cur) => cur !== HOME_CURRENCY)
+    .map((currency) => ({
+      currency,
+      total: lines.filter((l) => l.currency === currency).reduce((s, l) => s + l.total, 0),
+      count: lines.filter((l) => l.currency === currency).length,
+    }))
+    .filter((t) => t.count > 0)
+    .map(({ currency, total }) => ({ currency, total }));
+}
+
+/** `12.50 EUR, 3.00 USD` ('' when there are none). */
+export function otherTotalsText(others: readonly OtherTotal[]): string {
+  return others.map((o) => formatMoney(o.total, o.currency)).join(', ');
+}
+
+/** A day row's big amount and the small line under it (D117). */
+export function dayHeadline(
+  day: Pick<HomeDay<ReceiptData>, 'total' | 'hasHuf' | 'others'>,
+  monthTotal: number,
+): { main: string; sub: string } {
+  if (!day.hasHuf && day.others[0]) {
+    const [first, ...rest] = day.others;
+    return { main: formatMoney(first.total, first.currency), sub: otherTotalsText(rest) };
+  }
+  const extra = otherTotalsText(day.others);
+  return {
+    main: formatMoney(day.total, 'HUF'),
+    sub: extra ? `+ ${extra}` : shareOfMonth(day.total, monthTotal),
+  };
+}
+
+/** A line's total as in the Daily Log: `3,894 Ft`, `12.50 EUR`. */
+export function lineTotalText(total: number, currency: Currency): string {
+  return `${formatLogMoney(total, currency)} ${currency === 'HUF' ? 'Ft' : currency}`;
+}
+
+/** The day footer, one `TOTAL - …` per currency, HUF first (like the Daily Log). */
+export function dayTotalLines(
+  day: Pick<HomeDay<ReceiptData>, 'total' | 'hasHuf' | 'others'>,
+): string[] {
+  return [
+    ...(day.hasHuf ? [`TOTAL - ${lineTotalText(day.total, 'HUF')}`] : []),
+    ...day.others.map((o) => `TOTAL - ${lineTotalText(o.total, o.currency)}`),
+  ];
 }

@@ -40,7 +40,11 @@ const optionalText = z
     return t ? t : null;
   });
 
-const forints = z.number().int('Money must be whole forints');
+/**
+ * Money as printed, in the receipt's currency (D117): whole forints for HUF, with cents for EUR / USD.
+ * `geminiReceiptSchema` turns EUR / USD into integer cents and rejects HUF with decimals.
+ */
+const forints = z.number();
 
 export const lineItemSchema = z.object({
   nameEn: z.string().trim().min(1, 'Item name is empty'),
@@ -64,27 +68,69 @@ export const adjustmentSchema = z.object({
   appliesTo: optionalText,
 });
 
-export const geminiReceiptSchema = z.object({
-  kind: z.enum(['scanned', 'total_only']),
-  store: z.string().trim().min(1, 'Store name is empty'),
-  date: isoDate,
-  time,
-  cardLast4,
-  paymentMethod: optionalText,
-  items: z.array(lineItemSchema),
-  adjustments: z.array(adjustmentSchema),
-  printedTotal: forints.nonnegative(),
-  confidence: z
-    .number()
-    .min(0)
-    .max(1)
-    .nullish()
-    .transform((v) => v ?? null),
-  notes: z
-    .array(z.string())
-    .nullish()
-    .transform((v) => v ?? []),
-});
+export const geminiReceiptSchema = z
+  .object({
+    kind: z.enum(['scanned', 'total_only']),
+    store: z.string().trim().min(1, 'Store name is empty'),
+    date: isoDate,
+    time,
+    cardLast4,
+    paymentMethod: optionalText,
+    /** Missing (older prompts, other readers) means HUF. */
+    currency: z
+      .enum(['HUF', 'EUR', 'USD'])
+      .nullish()
+      .transform((v) => v ?? 'HUF'),
+    items: z.array(lineItemSchema),
+    adjustments: z.array(adjustmentSchema),
+    printedTotal: forints.nonnegative(),
+    confidence: z
+      .number()
+      .min(0)
+      .max(1)
+      .nullish()
+      .transform((v) => v ?? null),
+    notes: z
+      .array(z.string())
+      .nullish()
+      .transform((v) => v ?? []),
+  })
+  .superRefine((r, ctx) => {
+    if (r.currency !== 'HUF') return;
+    const whole = (n: number | null, path: (string | number)[]) => {
+      if (n != null && !Number.isInteger(n)) {
+        ctx.addIssue({ code: 'custom', message: 'Money must be whole forints', path });
+      }
+    };
+    whole(r.printedTotal, ['printedTotal']);
+    r.items.forEach((it, i) => {
+      whole(it.lineTotal, ['items', i, 'lineTotal']);
+      whole(it.unitPrice, ['items', i, 'unitPrice']);
+    });
+    r.adjustments.forEach((a, i) => whole(a.amount, ['adjustments', i, 'amount']));
+  })
+  .transform((r) => (r.currency === 'HUF' ? r : toCents(r)));
+
+/** EUR / USD amounts as integer cents, the way they are stored (D117). */
+function toCents<
+  T extends {
+    printedTotal: number;
+    items: { lineTotal: number; unitPrice: number | null }[];
+    adjustments: { amount: number }[];
+  },
+>(r: T): T {
+  const c = (n: number) => Math.round(n * 100);
+  return {
+    ...r,
+    printedTotal: c(r.printedTotal),
+    items: r.items.map((it) => ({
+      ...it,
+      lineTotal: c(it.lineTotal),
+      unitPrice: it.unitPrice == null ? null : c(it.unitPrice),
+    })),
+    adjustments: r.adjustments.map((a) => ({ ...a, amount: c(a.amount) })),
+  };
+}
 
 export type GeminiReceipt = z.output<typeof geminiReceiptSchema>;
 export type GeminiLineItem = z.output<typeof lineItemSchema>;

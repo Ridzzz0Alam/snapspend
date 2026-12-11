@@ -46,4 +46,9 @@ export interface ReceiptData {
   adjustments: Adjustment[];
   /** Epoch ms; tie-breaker for ordering receipts within a day. */
   createdAt?: number;
+  /**
+   * `HUF` (default when missing), `EUR` or `USD` (D117). Amounts are whole forints for HUF and
+   * cents for EUR / USD; nothing is converted.
+   */
+  currency?: string | null;
 }

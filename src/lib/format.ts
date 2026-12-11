@@ -1,7 +1,7 @@
 /**
  * Daily Log text format. SPEC §6 is the contract; golden tests in __tests__/format.test.ts.
  */
-import { formatAmount } from './money';
+import { CURRENCIES, currencyOf, formatAmount, formatLogMoney, type Currency } from './money';
 import { receiptTotal } from './totals';
 import type { Adjustment, LineItem, ReceiptData } from './types';
 
@@ -25,23 +25,34 @@ function unitPriceOf(item: LineItem): number {
   return item.quantity === 0 ? 0 : Math.round(item.lineTotal / item.quantity);
 }
 
-export function formatItemToken(item: LineItem): string {
+/** `847Ft` for HUF (no space, SPEC §6); `1.29 EUR` for other currencies (D117). */
+function itemMoney(n: number, currency: Currency): string {
+  return currency === 'HUF' ? `${formatAmount(n)}Ft` : `${formatLogMoney(n, currency)} ${currency}`;
+}
+
+export function formatItemToken(item: LineItem, currency: Currency = 'HUF'): string {
   const name = item.sizeLabel ? `${item.nameEn} ${item.sizeLabel}` : item.nameEn;
-  const total = `${formatAmount(item.lineTotal)}Ft`;
+  const total = itemMoney(item.lineTotal, currency);
+  const unitPrice = itemMoney(unitPriceOf(item), currency);
 
   if (item.unit === 'kg') {
     const qty = item.quantity.toFixed(3);
-    return `${name} ${qty}Kg${TIMES}${formatAmount(unitPriceOf(item))}Ft/Kg ${total}`;
+    return `${name} ${qty}Kg${TIMES}${unitPrice}/Kg ${total}`;
   }
   if (item.quantity === 1) return `${name} ${total}`;
-  return `${name} ${item.quantity}Db${TIMES}${formatAmount(unitPriceOf(item))}Ft/Db ${total}`;
+  return `${name} ${item.quantity}Db${TIMES}${unitPrice}/Db ${total}`;
 }
 
 /** Adjustment suffix including its leading separator, or '' for `points` (DECISIONS D14). */
-function formatAdjustment(adj: Adjustment): string {
-  if (adj.type === 'discount') return ` ${MINUS} ${adj.label} ${formatAmount(adj.amount)}Ft`;
-  if (adj.type === 'charge') return ` + ${adj.label} ${formatAmount(adj.amount)}Ft`;
+function formatAdjustment(adj: Adjustment, currency: Currency): string {
+  if (adj.type === 'discount') return ` ${MINUS} ${adj.label} ${itemMoney(adj.amount, currency)}`;
+  if (adj.type === 'charge') return ` + ${adj.label} ${itemMoney(adj.amount, currency)}`;
   return '';
+}
+
+/** `3,894 Ft` for HUF (space before Ft, SPEC §6), `12.50 EUR` otherwise. */
+function totalMoney(n: number, currency: Currency): string {
+  return `${formatLogMoney(n, currency)} ${currency === 'HUF' ? 'Ft' : currency}`;
 }
 
 /**
@@ -50,13 +61,14 @@ function formatAdjustment(adj: Adjustment): string {
  */
 export function formatReceiptBody(receipt: ReceiptData): string {
   if (receipt.kind !== 'scanned' && receipt.items.length === 0) return '';
-  const items = receipt.items.map(formatItemToken).join(' + ');
-  const adjustments = receipt.adjustments.map(formatAdjustment).join('');
+  const currency = currencyOf(receipt);
+  const items = receipt.items.map((it) => formatItemToken(it, currency)).join(' + ');
+  const adjustments = receipt.adjustments.map((a) => formatAdjustment(a, currency)).join('');
   return `${items}${adjustments}`;
 }
 
 export function formatReceiptLine(receipt: ReceiptData): string {
-  const total = `${formatAmount(receiptTotal(receipt))} Ft`;
+  const total = totalMoney(receiptTotal(receipt), currencyOf(receipt));
   if (!formatReceiptBody(receipt)) return `${receipt.store} => ${total}`;
   return `${receipt.store} => ${formatReceiptBody(receipt)} = ${total}`;
 }
@@ -86,21 +98,32 @@ export function formatDailyLog(receipts: readonly ReceiptData[], options: DailyL
   }
   const days = [...byDay.keys()].sort();
 
-  let grand = 0;
+  // One total per currency, HUF first; a HUF-only log reads exactly as SPEC §6 (D117).
+  const grand = new Map<Currency, number>();
   const blocks = days.map((day) => {
     const dayReceipts = [...(byDay.get(day) ?? [])].sort(compareInDay);
-    let dayTotal = 0;
+    const dayTotals = new Map<Currency, number>();
     const lines = [formatLogDate(day)];
     for (const r of dayReceipts) {
       lines.push(formatReceiptLine(r));
-      dayTotal += receiptTotal(r);
+      const cur = currencyOf(r);
+      dayTotals.set(cur, (dayTotals.get(cur) ?? 0) + receiptTotal(r));
+      grand.set(cur, (grand.get(cur) ?? 0) + receiptTotal(r));
     }
-    lines.push(`TOTAL - ${formatAmount(dayTotal)} Ft`);
-    grand += dayTotal;
+    for (const cur of CURRENCIES) {
+      const t = dayTotals.get(cur);
+      if (t != null) lines.push(`TOTAL - ${totalMoney(t, cur)}`);
+    }
     return lines.join('\n');
   });
 
   if (blocks.length === 0) return '';
-  if (options.grandTotal) blocks.push(`GRAND TOTAL - ${formatAmount(grand)} Ft`);
+  if (options.grandTotal) {
+    blocks.push(
+      CURRENCIES.filter((cur) => grand.has(cur))
+        .map((cur) => `GRAND TOTAL - ${totalMoney(grand.get(cur)!, cur)}`)
+        .join('\n'),
+    );
+  }
   return blocks.join('\n\n');
 }
