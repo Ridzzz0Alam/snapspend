@@ -3,6 +3,16 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-11, after v2026.12.11)
+
+**Where we stopped:** the restyle to the Monex UI kit (DECISIONS D115) started. Step 1 is done, checked on the OnePlus, committed, pushed and in GitHub Release **`v2026.12.11`**: kit colours (one look, the Revolut/Wise/Aurora themes and the Appearance screen are gone; System/Light/Dark stays), Inter font, kit buttons and inputs, the bottom bar with Home, Daily Log, a raised "+", Insights, Settings ("+" opens Scan receipt, From gallery, Add expense, Add money; Items has no tab, Home's search opens it), and Home as the kit "Overview" (top bar, month switcher, stat cards, days on a white panel).
+
+**The kit:** the owner's folder `monex-expense-ui/monex-ui/` (untracked, keep it out of git, like `SS01.jpeg`, `uiux.md` and `.vscode/`). Read its `CLAUDE.md`, `SCREENS.md` and the screen `spec.md` files before restyling a screen. Don't use the "monex" name or logo; amounts stay `Ft` with the D31 format.
+
+**Next (one screen at a time, owner checks each on the phone):** Daily Log, Insights (kit "Total Expenses": month card, ring, Spends / Categories tabs, half-donut), Settings, Items, then the inner screens (expense, review, add expense, balance, notifications, popups and calendar). They still have the old blue header band, now in the kit blue.
+
+**Still open from before:** S23 needs the latest release; read-later Inbox (D114 step 2); quick buttons on Add expense; Insights split shopping vs other; reading transfer/ticket screenshots with the LLM; the Tesco 04/12/2024 date (should be 2026-12-04).
+
 ## HANDOFF — read this first (2026-12-09, after v2026.12.09.5)
 
 **Where we stopped:** non-shop expenses (DECISIONS D113) were checked by the owner on the OnePlus, committed, pushed and published as GitHub Release **`v2026.12.09.4`**, together with the owner's status bar padding change (`useHeroTopPadding`). The S23 still needs this release (install from GitHub) before it receives a transfer; the Worker with the new sync schema is already deployed (version 9fbce703). The working tree is clean except the owner's untracked `SS01.jpeg`, `uiux.md` and `.vscode/`; leave them out of git.
