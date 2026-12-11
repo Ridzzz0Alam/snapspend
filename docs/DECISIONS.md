@@ -437,3 +437,9 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Scanning:** the prompt asks for `currency` and amounts in that currency with cents for EUR / USD (SPEC §5, money types now `NUMBER`); `validateReceipt` turns EUR / USD into cents and still rejects HUF with decimals. A missing currency means HUF.
   - **Kept apart:** `listByDateRange` returns HUF only unless `{ currencies: 'all' }`, so Insights, the main balance, the Items tracker and price history, the Excel export and Wallet matching are HUF only; the native 23:30 total and balance add `AND currency = 'HUF'` (when the column exists). Home and the Daily Log show every currency: lines and the day's footer in their own currency, the day row's amount in HUF with "+ 12.50 EUR" under it (a day with only EUR shows EUR), and the month line "…, also 12.50 EUR". Daily Log format: SPEC §6 "Other currencies".
   - **Sync:** the receipt document has an optional `currency`; older documents are HUF. The Worker validates with the same schema, so it was deployed before the phones sync EUR / USD expenses, and both phones need this version.
+- **D118. The Settings type size everywhere** (owner's choice 2026-12-11: "font style small size like the settings page").
+  - The shared `Text` (`src/components/Themed.tsx`) applies `settingsType` (`src/constants/fonts.ts`, tested in `__tests__/fonts.test.ts`) to Inter text, with the line height scaled to match:
+    - 16 or 17 (rows, amounts, buttons) → **15**, the size of a Settings row, **medium** weight at most (owner asked for medium "like settings").
+    - 15 and bold (card headings like "Spending mix") → semibold.
+    - 18 to 22 (headings, card numbers, dialog titles) → **17**, semibold at most.
+  - Left alone: page titles and hero totals (24 and up), text under 15, and other fonts (the monospace Daily Log, SPEC §6). Settings rows (15 medium) look the same as before.

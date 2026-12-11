@@ -8,7 +8,7 @@ import { Text as DefaultText, View as DefaultView, StyleSheet } from 'react-nati
 import { useColorScheme } from './useColorScheme';
 
 import Colors from '@/constants/Colors';
-import { fontForWeight } from '@/constants/fonts';
+import { settingsType } from '@/constants/fonts';
 import { paletteFor } from '@/lib/themes';
 
 type ThemeProps = {
@@ -39,8 +39,13 @@ export function Text(props: TextProps) {
   const override = dark ? darkColor : lightColor;
   const color = override ?? paletteFor(dark).text;
   // Inter everywhere (D115): choose the family for the weight, unless a font is set explicitly.
+  // Body text at 16-17 takes the Settings size and a lighter weight (D118).
   const flat = StyleSheet.flatten(style) ?? {};
-  const fontFamily = flat.fontFamily ?? fontForWeight(flat.fontWeight);
+  const { fontSize, fontFamily } = settingsType(flat.fontSize, flat.fontWeight, flat.fontFamily);
+  const scaledLine =
+    fontSize !== flat.fontSize && flat.lineHeight != null && flat.fontSize
+      ? Math.round((flat.lineHeight * (fontSize ?? flat.fontSize)) / flat.fontSize)
+      : flat.lineHeight;
 
   return (
     <DefaultText
@@ -49,10 +54,12 @@ export function Text(props: TextProps) {
         style,
         {
           fontFamily,
+          fontSize,
+          lineHeight: scaledLine,
           fontWeight: flat.fontFamily ? flat.fontWeight : 'normal',
           // The kit's body text has +2% tracking; a font set on purpose (the monospace log) keeps its own.
           letterSpacing:
-            flat.letterSpacing ?? (flat.fontFamily ? undefined : (flat.fontSize ?? 14) * 0.02),
+            flat.letterSpacing ?? (flat.fontFamily ? undefined : (fontSize ?? 14) * 0.02),
         },
       ]}
       {...otherProps}
