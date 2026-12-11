@@ -4,21 +4,20 @@
  * most-bought items over the last 12 months (D68).
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
-import { SymbolView } from 'expo-symbols';
-import { useCallback, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
-import { useSharedValue } from 'react-native-reanimated';
 
-import { CategoryBadge, EmptyStateGraphic, HeroBackdrop, StoreAvatar } from '@/components/Graphics';
+import { Segmented } from '@/components/form';
+import { CategoryBadge, EmptyStateGraphic, StoreAvatar } from '@/components/Graphics';
 import { Text, View } from '@/components/Themed';
 import {
   cardSurface,
-  ScrollStatusBarShield,
-  useHeroTopPadding,
+  GhostButton,
+  glowStyle,
+  TopBar,
   usePalette,
   type Palette,
 } from '@/components/ui';
@@ -56,12 +55,10 @@ function compact(n: number): string {
 }
 
 const WHITE = '#fff';
-const SOFT = 'rgba(255,255,255,0.78)';
-const GLASS = 'rgba(255,255,255,0.18)';
+const SOFT = 'rgba(255,255,255,0.82)';
 
 export default function InsightsScreen() {
   const c = usePalette();
-  const topPad = useHeroTopPadding(20);
   const version = useReceiptsVersion();
   const { width } = useWindowDimensions();
   const today = isoFromDate(new Date());
@@ -69,14 +66,6 @@ export default function InsightsScreen() {
   const [selected, setSelected] = useState(months[months.length - 1]!);
   const [view, setView] = useState<'year' | 'month'>('year');
   const [focusedCat, setFocusedCat] = useState<string | null>(null);
-  const scrollY = useSharedValue(0);
-
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle('auto');
-    }, []),
-  );
 
   const all = useMemo(() => {
     void version;
@@ -116,101 +105,59 @@ export default function InsightsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollStatusBarShield scrollY={scrollY} threshold={90} />
-      <ScrollView
-        contentContainerStyle={styles.container}
-        scrollEventThrottle={16}
-        onScroll={(e) => {
-          scrollY.set(e.nativeEvent.contentOffset.y);
-        }}
-      >
-        <LinearGradient
-          colors={c.heroGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[styles.hero, { paddingTop: topPad, overflow: 'hidden' }]}
-        >
-          <HeroBackdrop />
-          <Text style={styles.heroTitle}>Insights</Text>
-
-          <View style={styles.segment}>
-            {(
-              [
-                ['year', '12 months'],
-                ['month', 'Month'],
-              ] as const
-            ).map(([key, label]) => (
-              <Pressable
-                key={key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: view === key }}
-                onPress={() => setView(key)}
-                style={[styles.segmentItem, view === key && { backgroundColor: WHITE }]}
-              >
-                <Text
-                  style={[
-                    styles.segmentText,
-                    {
-                      color: view === key ? c.primary : WHITE,
-                    },
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <GestureDetector gesture={swipeMonth}>
-            <View style={styles.monthRow}>
-              <Pressable
-                accessibilityRole="button"
+      <TopBar title="Insights" />
+      <ScrollView contentContainerStyle={styles.container}>
+        <GestureDetector gesture={swipeMonth}>
+          <View style={styles.monthRow}>
+            <View
+              style={index <= 0 ? styles.dim : undefined}
+              pointerEvents={index <= 0 ? 'none' : 'auto'}
+            >
+              <GhostButton
+                icon="chevron_left"
                 accessibilityLabel="Previous month"
-                disabled={index <= 0}
                 onPress={() => setSelected(months[index - 1]!)}
-                style={[styles.arrow, index <= 0 && styles.dim]}
-              >
-                <SymbolView
-                  name={
-                    { android: 'chevron_left', ios: 'chevron.left', web: 'chevron_left' } as never
-                  }
-                  tintColor={WHITE}
-                  size={26}
-                />
-              </Pressable>
-              <View style={styles.monthCenter}>
-                <Text style={styles.monthLabel}>{monthLabel(selected)}</Text>
-                <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
-                  {formatFt(monthTotal)}
-                </Text>
-                <Text style={styles.monthSub}>
-                  {inMonth.length} expense{inMonth.length === 1 ? '' : 's'}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Next month"
-                disabled={index >= months.length - 1}
-                onPress={() => setSelected(months[index + 1]!)}
-                style={[styles.arrow, index >= months.length - 1 && styles.dim]}
-              >
-                <SymbolView
-                  name={
-                    {
-                      android: 'chevron_right',
-                      ios: 'chevron.right',
-                      web: 'chevron_right',
-                    } as never
-                  }
-                  tintColor={WHITE}
-                  size={26}
-                />
-              </Pressable>
+                size={36}
+              />
             </View>
-          </GestureDetector>
-        </LinearGradient>
+            <Text style={styles.monthTitle}>{monthLabel(selected)}</Text>
+            <View
+              style={index >= months.length - 1 ? styles.dim : undefined}
+              pointerEvents={index >= months.length - 1 ? 'none' : 'auto'}
+            >
+              <GhostButton
+                icon="chevron_right"
+                accessibilityLabel="Next month"
+                onPress={() => setSelected(months[index + 1]!)}
+                size={36}
+              />
+            </View>
+          </View>
+        </GestureDetector>
 
         <View style={[styles.body, { backgroundColor: 'transparent' }]}>
+          <View style={[styles.totalCard, glowStyle(c)]}>
+            <LinearGradient
+              colors={c.gradient}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={[StyleSheet.absoluteFill, styles.totalCardFill]}
+            />
+            <Text style={styles.monthLabel}>Total expenses</Text>
+            <Text style={styles.monthAmount} adjustsFontSizeToFit numberOfLines={1}>
+              {formatFt(monthTotal)}
+            </Text>
+            <Text style={styles.monthSub}>
+              {inMonth.length} expense{inMonth.length === 1 ? '' : 's'} in {monthLabel(selected)}
+            </Text>
+          </View>
+
+          <Segmented
+            options={['year', 'month'] as const}
+            value={view}
+            labels={{ year: '12 months', month: 'Month' }}
+            onChange={setView}
+          />
           {view === 'year' ? (
             <View style={[styles.chartBox, cardSurface(c)]}>
               <Text style={[styles.cardTitle, { color: c.text }]}>Last 12 months</Text>
@@ -598,40 +545,40 @@ function Section({
 }
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 32 },
-  hero: {
-    paddingHorizontal: 14,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 10,
+  container: { paddingBottom: 60 },
+  monthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 4,
+    backgroundColor: 'transparent',
   },
-  heroTitle: { color: WHITE, fontSize: 18, fontWeight: '700', textAlign: 'center' },
-  body: { padding: 12, gap: 10 },
+  monthTitle: { fontSize: 16, fontWeight: '600' },
+  body: { padding: 16, gap: 12 },
+  totalCard: {
+    borderRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    gap: 2,
+  },
+  totalCardFill: { borderRadius: 20 },
   cardTitle: { fontSize: 15, fontWeight: '700', marginBottom: 2 },
   chartBox: {
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
     overflow: 'hidden',
     gap: 4,
   },
-  emptyCard: { borderRadius: 16, padding: 12 },
-  sectionCard: { borderRadius: 16, padding: 12, gap: 10 },
+  emptyCard: { borderRadius: 20, padding: 14 },
+  sectionCard: { borderRadius: 20, padding: 14, gap: 10 },
   donutWrap: { alignItems: 'center', paddingVertical: 4, backgroundColor: 'transparent' },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthCenter: { alignItems: 'center', flex: 1, backgroundColor: 'transparent' },
   monthLabel: { color: SOFT, fontSize: 13, fontWeight: '500' },
-  monthAmount: { color: WHITE, fontSize: 26, fontWeight: '700', marginTop: 1 },
-  monthSub: { color: SOFT, fontSize: 12, marginTop: 1 },
-  arrow: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: GLASS,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  monthAmount: { color: WHITE, fontSize: 28, fontWeight: '700', marginTop: 2 },
+  monthSub: { color: SOFT, fontSize: 12, marginTop: 2 },
   dim: { opacity: 0.35 },
   barRow: { gap: 4 },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
@@ -639,21 +586,6 @@ const styles = StyleSheet.create({
   barAmount: { fontSize: 13, fontWeight: '600' },
   track: { height: 6, borderRadius: 999, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 999 },
-  segment: {
-    flexDirection: 'row',
-    borderRadius: 999,
-    padding: 3,
-    backgroundColor: GLASS,
-  },
-  segmentItem: {
-    flex: 1,
-    borderRadius: 999,
-    minHeight: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentActive: { backgroundColor: WHITE },
-  segmentText: { fontSize: 13, fontWeight: '600' },
   picked: { fontSize: 12, fontWeight: '500', marginBottom: 4 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { width: '48%', flexGrow: 1, borderRadius: 14, padding: 11, gap: 2 },

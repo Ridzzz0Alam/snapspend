@@ -22,8 +22,8 @@ describe('themes', () => {
     expect(light.canvas).toBe('#F5F6F7');
     expect(light.card).toBe('#FFFFFF');
     expect(light.text).toBe('#242D35');
-    expect(dark.canvas).toBe('#242D35');
-    expect(dark.card).toBe('#0F1B26');
+    expect(dark.canvas).toBe('#0B1219');
+    expect(dark.card).toBe('#16212C');
     expect(dark.text).toBe('#F5F6F7');
     expect(light.primary).toBe(BRAND);
     expect(dark.primary).toBe(BRAND);

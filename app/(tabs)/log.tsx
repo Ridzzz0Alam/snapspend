@@ -1,20 +1,15 @@
 /**
- * Daily Log (SPEC §2.4): pick a range, see the §6 text in a monospace selectable block,
- * Copy / Share it, optionally with GRAND TOTAL.
+ * Daily Log (SPEC §2.4, Monex kit style D115): TopBar, range preset chips, summary + GRAND TOTAL
+ * card, exact §6 monospace selectable log card, and Copy / Share buttons.
  */
 import * as Clipboard from 'expo-clipboard';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch } from 'react-native';
 
 import { openDatePicker } from '@/components/dialogs';
-import { HeroBackdrop } from '@/components/Graphics';
-
 import { Text, View } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { Button, cardSurface, useHeroTopPadding, usePalette } from '@/components/ui';
+import { Button, cardSurface, TopBar, usePalette } from '@/components/ui';
 import { MONO_FONT } from '@/constants/fonts';
 import { db } from '@/db/client';
 import { listByDateRange } from '@/db/repository';
@@ -35,21 +30,9 @@ import { receiptTotal } from '@/lib/totals';
 
 type Choice = RangePreset | 'custom';
 
-const WHITE = '#fff';
-const SOFT = 'rgba(255,255,255,0.78)';
-const GLASS = 'rgba(255,255,255,0.18)';
-
 export default function DailyLogScreen() {
   const c = usePalette();
-  const topPad = useHeroTopPadding(20);
   const today = isoFromDate(new Date());
-
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle('auto');
-    }, []),
-  );
   const [choice, setChoice] = useState<Choice>('thisWeek');
   const [custom, setCustom] = useState<DateRange>(() => presetRange('thisWeek', today));
   const range = choice === 'custom' ? normalizeRange(custom) : presetRange(choice, today);
@@ -105,23 +88,16 @@ export default function DailyLogScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <LinearGradient
-        colors={c.heroGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: topPad }]}
-      >
-        <HeroBackdrop />
-        <View style={[styles.heroTop, { backgroundColor: 'transparent' }]}>
-          <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-            <Text style={styles.heroTitle}>Daily Log</Text>
-            <Text style={styles.heroSub}>
-              {formatRange(range)}, {receiptCount} expense{receiptCount === 1 ? '' : 's'}
-            </Text>
-          </View>
-          <Text style={styles.heroTotal}>{formatFt(total)}</Text>
-        </View>
+      <TopBar
+        title="Daily Log"
+        right={
+          <Text style={[styles.topTotal, { color: c.link }]} numberOfLines={1}>
+            {formatFt(total)}
+          </Text>
+        }
+      />
 
+      <ScrollView contentContainerStyle={styles.body}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -129,8 +105,6 @@ export default function DailyLogScreen() {
         >
           {[...RANGE_PRESETS, { key: 'custom' as const, label: 'Custom' }].map((p) => {
             const selected = choice === p.key;
-            const activeBg = WHITE;
-            const activeFg = c.primary;
             return (
               <Pressable
                 key={p.key}
@@ -140,10 +114,19 @@ export default function DailyLogScreen() {
                   if (p.key === 'custom' && choice !== 'custom') setCustom(range);
                   setChoice(p.key);
                 }}
-                style={[styles.chip, { backgroundColor: selected ? activeBg : GLASS }]}
+                style={[
+                  styles.chip,
+                  selected
+                    ? { backgroundColor: c.primary }
+                    : { backgroundColor: c.card, borderWidth: 1, borderColor: c.inputBorder },
+                ]}
               >
                 <Text
-                  style={{ color: selected ? activeFg : WHITE, fontWeight: '600', fontSize: 13 }}
+                  style={{
+                    color: selected ? c.onPrimary : c.text,
+                    fontWeight: '600',
+                    fontSize: 13,
+                  }}
                 >
                   {p.label}
                 </Text>
@@ -151,9 +134,7 @@ export default function DailyLogScreen() {
             );
           })}
         </ScrollView>
-      </LinearGradient>
 
-      <ScrollView contentContainerStyle={styles.body}>
         {choice === 'custom' && (
           <View style={[styles.row, { backgroundColor: 'transparent' }]}>
             <Button
@@ -172,6 +153,16 @@ export default function DailyLogScreen() {
         )}
 
         <View style={[styles.summaryCard, cardSurface(c)]}>
+          <View style={[styles.summaryTop, { backgroundColor: 'transparent' }]}>
+            <View style={{ flex: 1, backgroundColor: 'transparent', gap: 2 }}>
+              <Text style={styles.rangeText}>{formatRange(range)}</Text>
+              <Text style={{ color: c.muted, fontSize: 13 }}>
+                {receiptCount} expense{receiptCount === 1 ? '' : 's'}
+              </Text>
+            </View>
+            <Text style={[styles.summaryTotal, { color: c.link }]}>{formatFt(total)}</Text>
+          </View>
+          <View style={[styles.divider, { backgroundColor: c.border }]} />
           <View style={[styles.switchRow, { backgroundColor: 'transparent' }]}>
             <Text style={styles.switchLabel}>Include GRAND TOTAL</Text>
             <Switch
@@ -215,30 +206,22 @@ export default function DailyLogScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 32 },
-  hero: {
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 12,
-    overflow: 'hidden',
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  heroTitle: { color: WHITE, fontSize: 22, fontWeight: '700' },
-  heroSub: { color: SOFT, fontSize: 12, marginTop: 2 },
-  heroTotal: { color: WHITE, fontSize: 19, fontWeight: '700' },
-  body: { padding: 12, gap: 10, paddingBottom: 32 },
-  chips: { gap: 6, paddingVertical: 2 },
+  topTotal: { fontSize: 15, fontWeight: '600' },
+  body: { padding: 16, gap: 12, paddingBottom: 60 },
+  chips: { gap: 8, paddingVertical: 2 },
   chip: {
-    minHeight: 34,
-    paddingHorizontal: 13,
-    borderRadius: 999,
+    minHeight: 38,
+    paddingHorizontal: 14,
+    borderRadius: 12,
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },
-  summaryCard: { borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  summaryCard: { borderRadius: 20, padding: 16, gap: 10 },
+  summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rangeText: { fontSize: 15, fontWeight: '600' },
+  summaryTotal: { fontSize: 16, fontWeight: '700' },
+  divider: { height: StyleSheet.hairlineWidth },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -246,6 +229,6 @@ const styles = StyleSheet.create({
     minHeight: 32,
   },
   switchLabel: { fontSize: 14, fontWeight: '500' },
-  logBox: { borderRadius: 16, padding: 12, minHeight: 120 },
+  logBox: { borderRadius: 20, padding: 16, minHeight: 140 },
   log: { fontSize: 12.5, lineHeight: 19 },
 });

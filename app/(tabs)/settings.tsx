@@ -4,20 +4,17 @@
  * core services, and clean grouped cards for Lists & Data.
  */
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { setStatusBarStyle } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { HeroBackdrop } from '@/components/Graphics';
 import { Segmented } from '@/components/form';
 import { ScalePressable } from '@/components/ScalePressable';
 import { SettingsGroup, SettingsRow } from '@/components/SettingsList';
 import { Text } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { cardSurface, useHeroTopPadding, usePalette, type Palette } from '@/components/ui';
+import { cardSurface, TopBar, usePalette, type Palette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
 import { setColorMode, useColorMode } from '@/hooks/useAppTheme';
@@ -34,10 +31,6 @@ import { useSyncState } from '@/sync/syncService';
 import { dailyTotalAvailable, getDailyTotalSettings } from '../../modules/daily-total/src';
 import { hasNotificationAccess, walletListenerAvailable } from '../../modules/wallet-listener/src';
 
-const WHITE = '#fff';
-const SOFT = 'rgba(255,255,255,0.78)';
-const GLASS = 'rgba(255,255,255,0.18)';
-
 type Summary = {
   gemini: { text: string; ok: boolean } | null;
   photos: string;
@@ -49,7 +42,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export default function SettingsScreen() {
   const c = usePalette();
-  const topPad = useHeroTopPadding(20);
   const colorMode = useColorMode();
   const categories = useCategories();
   const aliases = useStoreAliases();
@@ -61,13 +53,6 @@ export default function SettingsScreen() {
   });
   const sync = useSyncState();
   const now = useNow();
-
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle('light');
-      return () => setStatusBarStyle('auto');
-    }, []),
-  );
 
   const syncSummary = !sync.signedIn
     ? 'Off. Tap to sign in'
@@ -134,46 +119,16 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.canvas }}>
-      <LinearGradient
-        colors={c.heroGradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.hero, { paddingTop: topPad }]}
-      >
-        <HeroBackdrop />
-        <View style={styles.heroTop}>
-          <View>
-            <Text style={styles.heroTitle}>Settings</Text>
-            <Text style={styles.heroSub}>
-              {sync.signedIn && sync.email ? sync.email : 'Local on this phone'}
+      <TopBar
+        title="Settings"
+        right={
+          <View style={[styles.versionPill, { backgroundColor: c.field }]}>
+            <Text style={[styles.versionPillText, { color: c.muted }]}>
+              v{Constants.expoConfig?.version ?? '1.0'}
             </Text>
           </View>
-          <View style={styles.versionPill}>
-            <Text style={styles.versionPillText}>v{Constants.expoConfig?.version ?? '1.0'}</Text>
-          </View>
-        </View>
-
-        <View style={styles.statusRow}>
-          <StatusPill
-            icon="sync"
-            label={sync.signedIn ? (sync.lastError ? 'Sync issue' : 'Synced') : 'Sync off'}
-            dot={sync.signedIn ? (sync.lastError ? '#FBBF24' : '#4ADE80') : undefined}
-            onPress={open('/settings/sync')}
-          />
-          <StatusPill
-            icon="contactless"
-            label={`Wallet ${summary.wallet.short}`}
-            dot={
-              summary.wallet.tone === 'ok'
-                ? '#4ADE80'
-                : summary.wallet.tone === 'warn'
-                  ? '#FBBF24'
-                  : undefined
-            }
-            onPress={open('/settings/wallet')}
-          />
-        </View>
-      </LinearGradient>
+        }
+      />
 
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={[styles.sectionLabel, { color: c.muted }]}>APPEARANCE</Text>
@@ -271,37 +226,6 @@ export default function SettingsScreen() {
   );
 }
 
-function StatusPill({
-  icon,
-  label,
-  dot,
-  onPress,
-}: {
-  icon: string;
-  label: string;
-  dot?: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.statusPill, pressed && { opacity: 0.75 }]}
-    >
-      <SymbolView
-        name={{ android: icon, ios: icon, web: icon } as never}
-        tintColor={WHITE}
-        size={15}
-      />
-      <Text style={styles.statusPillText} numberOfLines={1}>
-        {label}
-      </Text>
-      {dot ? <View style={[styles.statusDot, { backgroundColor: dot }]} /> : null}
-    </Pressable>
-  );
-}
-
 function FeatureTile({
   icon,
   title,
@@ -348,46 +272,13 @@ function FeatureTile({
 }
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 36 },
-  hero: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 12,
-    overflow: 'hidden',
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroTitle: { color: WHITE, fontSize: 22, fontWeight: '700' },
-  heroSub: { color: SOFT, fontSize: 12, marginTop: 1 },
   versionPill: {
-    backgroundColor: GLASS,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  versionPillText: { color: WHITE, fontSize: 11, fontWeight: '600' },
-  statusRow: { flexDirection: 'row', gap: 8 },
-  statusPill: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: GLASS,
-  },
-  statusPillText: { color: WHITE, fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  statusDot: { width: 7, height: 7, borderRadius: 3.5 },
-  body: { padding: 12, gap: 12, paddingBottom: 36 },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
+  versionPillText: { fontSize: 12, fontWeight: '600' },
+  body: { padding: 16, gap: 14, paddingBottom: 60 },
   sectionLabel: {
     fontSize: 11,
     fontWeight: '600',
@@ -395,18 +286,18 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   modeWrap: { borderRadius: 16, padding: 6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tileWrap: { width: '48%', flexGrow: 1 },
   tile: {
-    borderRadius: 16,
-    padding: 12,
+    borderRadius: 18,
+    padding: 14,
     gap: 6,
-    minHeight: 108,
+    minHeight: 110,
   },
   tileIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,

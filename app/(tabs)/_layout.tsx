@@ -40,7 +40,7 @@ function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
       const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigateToTab(route.key);
     };
-    const color = focused ? c.primary : c.faint;
+    const color = focused ? c.link : c.faint;
     return (
       <Pressable
         key={t.name}

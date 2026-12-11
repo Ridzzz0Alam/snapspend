@@ -251,7 +251,7 @@ export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
   const c = usePalette();
   const top = useStatusBarHeight();
   return (
-    <View style={[styles.topBar, { paddingTop: top + 6, backgroundColor: c.card }]}>
+    <View style={[styles.topBar, { paddingTop: top + 12, backgroundColor: c.card }]}>
       <Text style={styles.topTitle} numberOfLines={1} accessibilityRole="header">
         {title}
       </Text>
@@ -338,11 +338,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 24,
-    paddingBottom: 10,
-    minHeight: 52,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    minHeight: 56,
   },
-  topTitle: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  topTitle: {
+    flex: 1,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dim: { opacity: 0.5 },
   faint: { opacity: 0.3 },
