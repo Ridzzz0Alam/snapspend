@@ -3,6 +3,12 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-11, after v2026.12.11.2)
+
+**Where we stopped:** GitHub Release **`v2026.12.11.2`** is published and installed on the OnePlus. It has the owner's restyle of Daily Log, Insights, Items and Settings (D115), the new Add expense (D116: Item, Category with Transfer and Pass, optional Store, time filled in, 12-hour AM/PM picker) and expenses in HUF, EUR or USD (D117, migration `0010_currency`). The sync Worker with `currency` is deployed (version 15e32328). The S23 must install this release before it syncs a EUR or USD expense.
+
+**Next:** the owner checks currencies on the phone (add a EUR expense, scan a foreign receipt); later separate EUR and USD balances (owner's plan); then the rest of the restyle (inner screens). Older open items below still apply.
+
 ## HANDOFF — read this first (2026-12-11, after v2026.12.11)
 
 **Where we stopped:** the restyle to the Monex UI kit (DECISIONS D115) started. Step 1 is done, checked on the OnePlus, committed, pushed and in GitHub Release **`v2026.12.11`**: kit colours (one look, the Revolut/Wise/Aurora themes and the Appearance screen are gone; System/Light/Dark stays), Inter font, kit buttons and inputs, the bottom bar with Home, Daily Log, a raised "+", Insights, Settings ("+" opens Scan receipt, From gallery, Add expense, Add money; Items has no tab, Home's search opens it), and Home as the kit "Overview" (top bar, month switcher, stat cards, days on a white panel).
