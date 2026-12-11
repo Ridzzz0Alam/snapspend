@@ -6,8 +6,9 @@
  * After saving a receipt the app lands here with `?saved=<id>&date=<iso>` (D89): Home jumps to
  * that month, opens and scrolls to the day, pops its card and makes the new line glow.
  * Tapping the month title opens a calendar to jump to any day (D90); "Back to this month" returns.
- * The top is a colour band (D107, `HomeHero`): main balance, the month's expenses, round buttons.
- * Google Wallet notices are in the notification box behind the bell (D109), not on Home.
+ * The top is the Monex kit Overview (D115, `HomeHero`): top bar, month switcher, stat cards; the
+ * days sit on a white panel with rounded top corners. Scan, gallery and Add expense are behind
+ * the "+" in the tab bar. Google Wallet notices are in the notification box behind the bell (D109).
  */
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,7 +30,7 @@ import { HomeHero } from '@/components/HomeHero';
 import { ScanQueueList } from '@/components/ScanQueueList';
 import { Text, View } from '@/components/Themed';
 import { showToast } from '@/components/Toast';
-import { cardSurface, ScrollStatusBarShield, usePalette } from '@/components/ui';
+import { IconBox, ScrollStatusBarShield, usePalette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
@@ -39,7 +40,6 @@ import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from 
 import { monthLabel, sumTotals } from '@/lib/insights';
 import { formatAmount, formatFt } from '@/lib/money';
 import { summarizeTransfers } from '@/lib/transfers';
-import { importReceiptsFromGallery, scanReceipt } from '@/media/scanner';
 import { syncNow, useSyncState } from '@/sync/syncService';
 
 export default function HomeScreen() {
@@ -197,28 +197,11 @@ export default function HomeScreen() {
     }
   }
 
-  const [scanError, setScanError] = useState<string | null>(null);
-
-  // Long receipt: several pages in one scan. Several receipts: pick them all from the gallery,
-  // each photo becomes its own expense. Both join the queue shown below the buttons.
-  async function scan() {
-    setScanError(null);
-    try {
-      await scanReceipt();
-    } catch (e) {
-      setScanError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  async function fromGallery() {
-    setScanError(null);
-    await importReceiptsFromGallery();
-  }
   const atCurrent = month >= thisMonth;
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollStatusBarShield scrollY={scrollY} threshold={120} />
+      <ScrollStatusBarShield scrollY={scrollY} threshold={20} color={c.card} />
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.container}
@@ -247,13 +230,16 @@ export default function HomeScreen() {
           onNext={() => changeMonth(1)}
           onPickDate={pickDate}
           onBackToThisMonth={backToThisMonth}
-          onScan={scan}
-          onGallery={fromGallery}
         />
-        <View style={[styles.body, { backgroundColor: 'transparent' }]}>
-          {scanError ? <Text style={{ color: c.error }}>{scanError}</Text> : null}
-
+        <View style={[styles.body, { backgroundColor: c.card, minHeight: screenHeight * 0.6 }]}>
           <ScanQueueList />
+
+          <View style={[styles.heading, { backgroundColor: 'transparent' }]}>
+            <Text style={styles.headingText}>Days</Text>
+            <Text style={{ color: c.muted, fontSize: 14 }}>
+              {monthLabel(month, { short: true })}
+            </Text>
+          </View>
 
           {transfers.count > 0 && (
             <Pressable
@@ -263,19 +249,16 @@ export default function HomeScreen() {
               style={({ pressed }) => [
                 styles.day,
                 styles.dayHead,
-                cardSurface(c),
-                pressed && { opacity: 0.7 },
+                pressed && { backgroundColor: c.field },
               ]}
             >
-              <View
-                style={[styles.badge, styles.transferBadge, { backgroundColor: c.primarySoft }]}
-              >
+              <IconBox tint={c.primarySoft}>
                 <SymbolView
                   name={{ android: 'send_money', ios: 'paperplane', web: 'send_money' } as never}
                   tintColor={c.onPrimarySoft}
-                  size={22}
+                  size={24}
                 />
-              </View>
+              </IconBox>
               <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
                 <Text style={styles.dayDate}>Transfers</Text>
                 <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
@@ -300,9 +283,7 @@ export default function HomeScreen() {
                 month === thisMonth ? 'No expenses this month yet' : 'No expenses in this month'
               }
               subtitle={
-                month === thisMonth
-                  ? 'Scan a receipt or add one by hand to get started.'
-                  : undefined
+                month === thisMonth ? 'Tap + to scan a receipt or add one by hand.' : undefined
               }
             />
           )}
@@ -322,12 +303,12 @@ export default function HomeScreen() {
                 }
                 style={[
                   styles.day,
-                  cardSurface(c),
+                  open && { backgroundColor: c.canvas },
                   isFreshDay
                     ? { borderWidth: 1.5, borderColor: c.warn }
                     : open
-                      ? { borderWidth: 1.5, borderColor: c.primary }
-                      : undefined,
+                      ? { borderWidth: 1, borderColor: c.inputBorder }
+                      : { borderWidth: 1, borderColor: 'transparent' },
                 ]}
               >
                 <Pressable
@@ -337,26 +318,26 @@ export default function HomeScreen() {
                   onPress={() => toggle(day.date, open)}
                   style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
                 >
-                  <View style={[styles.badge, { backgroundColor: open ? c.primarySoft : c.field }]}>
+                  <IconBox tint={open ? c.primarySoft : undefined}>
                     <Text style={[styles.badgeDay, open && { color: c.onPrimarySoft }]}>
                       {day.date.slice(8)}
                     </Text>
                     <Text style={[styles.badgeWeek, { color: open ? c.onPrimarySoft : c.muted }]}>
                       {weekdayShort(day.date)}
                     </Text>
-                  </View>
+                  </IconBox>
                   <View style={[styles.flex, { backgroundColor: 'transparent', gap: 2 }]}>
                     <Text style={styles.dayDate}>
                       {day.date === today ? 'Today, ' : ''}
                       {formatLogDate(day.date)}
                     </Text>
-                    <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                    <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={1}>
                       {day.stores.join(', ')}
                     </Text>
                   </View>
                   <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
                     <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
-                    <Text style={{ color: c.muted, fontSize: 12 }}>
+                    <Text style={{ color: c.muted, fontSize: 14 }}>
                       {shareOfMonth(day.total, monthTotal)}
                     </Text>
                   </View>
@@ -376,7 +357,7 @@ export default function HomeScreen() {
                 {open && (
                   <Animated.View
                     entering={FadeIn.duration(180)}
-                    style={[styles.dayBody, { borderColor: c.border }]}
+                    style={[styles.dayBody, { borderColor: c.inputBorder }]}
                   >
                     {day.receipts.map(({ receipt, body, total }) => (
                       <Glow
@@ -393,7 +374,7 @@ export default function HomeScreen() {
                           }
                           style={({ pressed }) => [
                             styles.line,
-                            { backgroundColor: pressed ? c.field : 'transparent' },
+                            { backgroundColor: pressed ? c.card : 'transparent' },
                           ]}
                         >
                           <Text style={styles.lineText}>
@@ -437,26 +418,41 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingBottom: 32 },
-  body: { padding: 12, gap: 10 },
+  container: { paddingBottom: 0, flexGrow: 1 },
+  body: {
+    flexGrow: 1,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 32,
+    gap: 6,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    marginBottom: 8,
+  },
+  headingText: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
   flex: { flex: 1 },
   empty: { textAlign: 'center', marginTop: 20, fontSize: 14 },
   day: { borderRadius: 16, overflow: 'hidden' },
   dayHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    minHeight: 58,
+    gap: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    minHeight: 64,
+    borderRadius: 16,
   },
-  badge: { width: 42, borderRadius: 12, paddingVertical: 4, alignItems: 'center' },
-  badgeDay: { fontSize: 16, fontWeight: '700' },
-  transferBadge: { height: 42, justifyContent: 'center' },
-  badgeWeek: { fontSize: 10, textTransform: 'uppercase', fontWeight: '600' },
-  dayDate: { fontSize: 14, fontWeight: '600' },
-  totalCol: { alignItems: 'flex-end', gap: 1 },
-  dayTotal: { fontSize: 15, fontWeight: '700' },
+  badgeDay: { fontSize: 16, lineHeight: 18, fontWeight: '600' },
+  badgeWeek: { fontSize: 10, lineHeight: 12, textTransform: 'uppercase', fontWeight: '600' },
+  dayDate: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+  totalCol: { alignItems: 'flex-end' },
+  dayTotal: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
   dayBody: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingBottom: 10 },
   line: { paddingVertical: 7, paddingHorizontal: 6, borderRadius: 8 },
   glow: { borderRadius: 8, marginHorizontal: -6 },
