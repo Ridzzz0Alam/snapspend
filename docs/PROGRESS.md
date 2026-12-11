@@ -3,6 +3,12 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-11, after v2026.12.11.3)
+
+**Where we stopped:** GitHub Release **`v2026.12.11.3`** is published and on the OnePlus: smaller buttons on notification cards (`size="small"` on `Button`) and the Settings text size and weight across the app (D118: 16-17 → 15 medium, 18-22 → 17 semibold, rule `settingsType` in the shared `Text`). No Worker deploy needed. The S23 still needs this release.
+
+**Next:** unchanged from the handoff below. If the owner wants headings, card numbers or page titles smaller still, change `settingsType`.
+
 ## HANDOFF — read this first (2026-12-11, after v2026.12.11.2)
 
 **Where we stopped:** GitHub Release **`v2026.12.11.2`** is published and installed on the OnePlus. It has the owner's restyle of Daily Log, Insights, Items and Settings (D115), the new Add expense (D116: Item, Category with Transfer and Pass, optional Store, time filled in, 12-hour AM/PM picker) and expenses in HUF, EUR or USD (D117, migration `0010_currency`). The sync Worker with `currency` is deployed (version 15e32328). The S23 must install this release before it syncs a EUR or USD expense.
