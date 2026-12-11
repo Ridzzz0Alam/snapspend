@@ -44,9 +44,12 @@ function formatAdjustment(adj: Adjustment): string {
   return '';
 }
 
-/** The part between `=>` and `=`: items plus adjustments, or '' for manual / total-only entries. */
+/**
+ * The part between `=>` and `=`: items plus adjustments, or '' for entries without items. A manual
+ * expense with a store has one item, what it is (D116): `Tesco => Coffee 500Ft = 500 Ft`.
+ */
 export function formatReceiptBody(receipt: ReceiptData): string {
-  if (receipt.kind !== 'scanned') return '';
+  if (receipt.kind !== 'scanned' && receipt.items.length === 0) return '';
   const items = receipt.items.map(formatItemToken).join(' + ');
   const adjustments = receipt.adjustments.map(formatAdjustment).join('');
   return `${items}${adjustments}`;
@@ -54,7 +57,7 @@ export function formatReceiptBody(receipt: ReceiptData): string {
 
 export function formatReceiptLine(receipt: ReceiptData): string {
   const total = `${formatAmount(receiptTotal(receipt))} Ft`;
-  if (receipt.kind !== 'scanned') return `${receipt.store} => ${total}`;
+  if (!formatReceiptBody(receipt)) return `${receipt.store} => ${total}`;
   return `${receipt.store} => ${formatReceiptBody(receipt)} = ${total}`;
 }
 

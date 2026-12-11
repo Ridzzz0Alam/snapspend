@@ -459,7 +459,8 @@ function DetailForm({
           <Text style={[styles.hint, { color: c.muted }]}>Tap a page to zoom.</Text>
         )}
 
-        {canChangeType && (
+        {/* The simple form picks Transfer and Pass in its category list (D116). */}
+        {canChangeType && !draft.simple && (
           <Segmented
             options={EDIT_MODES}
             labels={EDIT_MODE_LABELS}
@@ -472,7 +473,7 @@ function DetailForm({
             }}
           />
         )}
-        {canChangeType && mode === 'transfer' && stored.kind !== 'transfer' && (
+        {(canChangeType || draft.simple) && mode === 'transfer' && stored.kind !== 'transfer' && (
           <Banner tone="ok">
             Saved as a transfer, this leaves the spending totals, graphs and Daily Log. Your main
             balance stays the same.
@@ -483,7 +484,7 @@ function DetailForm({
           draft={draft}
           setDraft={setDraft}
           errors={errors}
-          showItems={stored.kind === 'scanned' || stored.items.length > 0}
+          showItems={!draft.simple && (stored.kind === 'scanned' || stored.items.length > 0)}
           excludeId={stored.id}
         />
 

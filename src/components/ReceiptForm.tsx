@@ -7,16 +7,23 @@ import { memo, useMemo, useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { openTimePicker } from '@/components/dialogs';
 import { db } from '@/db/client';
 import { findDuplicates } from '@/db/repository';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
+import { formatClock, formatClock12, parseClock } from '@/lib/calendar';
+import { PASS_CATEGORY } from '@/lib/categories';
 import { parseDisplayDate } from '@/lib/dates';
 import { formatFt, parseHuf } from '@/lib/money';
 import { applyStoreAlias } from '@/lib/normalize';
 import {
   blankAdjustment,
   blankItem,
+  categoryChoice,
   draftTotals,
+  PASS_CHOICE,
+  TRANSFER_CHOICE,
+  withCategoryChoice,
   type AdjustmentDraft,
   type DraftErrors,
   type ItemDraft,
@@ -112,16 +119,60 @@ export function ReceiptForm({
         </Banner>
       )}
 
-      <Field
-        label={transfer ? 'Recipient' : draft.pass ? 'Pass name' : 'Store'}
-        placeholder={
-          transfer ? 'e.g. Mum, Skrill' : draft.pass ? 'e.g. DKV monthly pass' : undefined
-        }
-        value={draft.store}
-        onChangeText={set('store')}
-        error={errors.store}
-        autoCapitalize="words"
-      />
+      {draft.simple ? (
+        <>
+          <Field
+            label={transfer ? 'Sent to' : draft.pass ? 'Pass name' : 'Item'}
+            placeholder={
+              transfer
+                ? 'e.g. Mum, Skrill'
+                : draft.pass
+                  ? 'e.g. DKV monthly pass'
+                  : 'e.g. Coffee, phone top-up, T-shirt'
+            }
+            value={draft.what}
+            onChangeText={set('what')}
+            error={errors.what}
+            autoCapitalize="sentences"
+          />
+          <CategoryField
+            value={categoryChoice(draft)}
+            onChange={(choice) =>
+              setDraft((d) =>
+                withCategoryChoice(
+                  d,
+                  choice,
+                  categories.includes(PASS_CATEGORY) ? PASS_CATEGORY : '',
+                ),
+              )
+            }
+            categories={[...categories, TRANSFER_CHOICE, PASS_CHOICE]}
+            error={errors.category}
+            required
+          />
+          {!transfer && !draft.pass && (
+            <Field
+              label="Store (optional)"
+              placeholder="e.g. Tesco"
+              value={draft.store}
+              onChangeText={set('store')}
+              error={errors.store}
+              autoCapitalize="words"
+            />
+          )}
+        </>
+      ) : (
+        <Field
+          label={transfer ? 'Recipient' : draft.pass ? 'Pass name' : 'Store'}
+          placeholder={
+            transfer ? 'e.g. Mum, Skrill' : draft.pass ? 'e.g. DKV monthly pass' : undefined
+          }
+          value={draft.store}
+          onChangeText={set('store')}
+          error={errors.store}
+          autoCapitalize="words"
+        />
+      )}
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Field
           label="Date (DD/MM/YYYY)"
@@ -131,15 +182,7 @@ export function ReceiptForm({
           keyboardType="numbers-and-punctuation"
           style={styles.flex2}
         />
-        <Field
-          label="Time"
-          value={draft.time}
-          onChangeText={set('time')}
-          error={errors.time}
-          placeholder="HH:MM"
-          keyboardType="numbers-and-punctuation"
-          style={styles.flex1}
-        />
+        <TimeField value={draft.time} onChange={set('time')} error={errors.time} />
       </View>
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Field
@@ -296,7 +339,7 @@ export function ReceiptForm({
         </View>
       )}
 
-      {!showItems && !transfer && (
+      {!showItems && !transfer && !draft.simple && (
         <CategoryField value={draft.category} onChange={set('category')} categories={categories} />
       )}
 
@@ -400,24 +443,75 @@ function CategoryField({
   value,
   onChange,
   categories,
+  error,
+  required = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   categories: readonly string[];
+  error?: string;
+  /** The simple form (D116): a category must be picked, so there is no "(none)". */
+  required?: boolean;
 }) {
   const c = usePalette();
   const [picking, setPicking] = useState(false);
   return (
     <View style={[styles.form, { backgroundColor: 'transparent', gap: 4 }]}>
-      <Text style={[styles.smallLabel, { color: c.muted }]}>Category (optional)</Text>
+      <Text style={[styles.smallLabel, { color: c.muted }]}>
+        {required ? 'Category' : 'Category (optional)'}
+      </Text>
       <Picker
         label="Category"
-        value={value || NO_CATEGORY}
-        options={[NO_CATEGORY, ...categories]}
+        value={value || (required ? PICK_CATEGORY : NO_CATEGORY)}
+        options={required ? categories : [NO_CATEGORY, ...categories]}
         onChange={(v) => onChange(v === NO_CATEGORY ? '' : v)}
         visible={picking}
         setVisible={setPicking}
       />
+      {error ? <Text style={[styles.hint, { color: c.error }]}>{error}</Text> : null}
+    </View>
+  );
+}
+
+const PICK_CATEGORY = 'Pick a category';
+
+/** Time as `3:05 PM`; tapping it opens the time picker (D116). Stored as `HH:MM`. */
+function TimeField({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+}) {
+  const c = usePalette();
+  const clock = parseClock(value);
+  const shown = clock ? formatClock12(clock.hour, clock.minute) : value.trim() || 'Set time';
+  return (
+    <View style={[styles.flex1, { backgroundColor: 'transparent', gap: 6 }]}>
+      <Text style={[styles.timeLabel, { color: c.muted }]}>Time</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Time: ${shown}. Change`}
+        onPress={() => {
+          const now = new Date();
+          openTimePicker({
+            hour: clock?.hour ?? now.getHours(),
+            minute: clock?.minute ?? now.getMinutes(),
+            onPick: (hour, minute) => onChange(formatClock(hour, minute)),
+          });
+        }}
+        style={[
+          styles.timeButton,
+          { backgroundColor: c.card, borderColor: error ? c.error : c.inputBorder },
+        ]}
+      >
+        <Text numberOfLines={1} style={[styles.flex1, !clock && { color: c.muted }]}>
+          {shown}
+        </Text>
+      </Pressable>
+      {error ? <Text style={[styles.hint, { color: c.error }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -453,4 +547,14 @@ const styles = StyleSheet.create({
   smallLabel: { fontSize: 12, fontWeight: '500' },
   hint: { fontSize: 12 },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  timeLabel: { fontSize: 14, lineHeight: 20, marginLeft: 2 },
+  timeButton: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
 });

@@ -3,7 +3,7 @@
  * Numbers are kept as the text the user typed; `validateDraft` turns the form into a
  * repository `ReceiptInput` or a map of field errors. Never throws.
  */
-import { coerceCategory, DEFAULT_CATEGORIES, FALLBACK_CATEGORY } from './categories';
+import { cleanName, coerceCategory, DEFAULT_CATEGORIES, FALLBACK_CATEGORY } from './categories';
 import { parseDisplayDate, parseTime, passEndFor } from './dates';
 import { formatLogDate } from './format';
 import { formatMinorUnits, parseHuf, parseMinorUnits } from './money';
@@ -62,6 +62,13 @@ export interface ReceiptDraft {
   /** DD/MM/YYYY. */
   validFrom: string;
   validUntil: string;
+  /**
+   * The simple form (D116) used by Add expense and when editing an entry without a receipt's item
+   * list: `what` it is comes first (the recipient for a transfer, the name for a pass), then the
+   * category, then an optional `store`. `validateDraft` turns it into the stored shape.
+   */
+  simple: boolean;
+  what: string;
 }
 
 /** The non-shop fields of a draft that has none of them. */
@@ -72,7 +79,11 @@ const NO_EXTRAS = {
   pass: false,
   validFrom: '',
   validUntil: '',
+  simple: false,
+  what: '',
 } as const;
+
+const NO_EXTRAS_SIMPLE = { simple: false, what: '' } as const;
 
 /** Same shape as the repository's ReceiptInput (kept here so src/lib doesn't import src/db). */
 export interface DraftInput {
@@ -192,7 +203,7 @@ export function draftFromStored(
   },
   newKey: () => string,
 ): ReceiptDraft {
-  return {
+  const draft: ReceiptDraft = {
     kind: r.kind,
     store: r.store,
     date: formatLogDate(r.date),
@@ -229,7 +240,39 @@ export function draftFromStored(
     pass: r.validUntil != null,
     validFrom: r.validFrom ? formatLogDate(r.validFrom) : '',
     validUntil: r.validUntil ? formatLogDate(r.validUntil) : '',
+    ...NO_EXTRAS_SIMPLE,
   };
+  return simpleFieldsFromStored(r, draft);
+}
+
+/**
+ * Entries without a receipt's item list open in the simple form (D116): no items means the name
+ * is what it is; one item (saved by the simple form with a store) means item = what, store = shop.
+ */
+function simpleFieldsFromStored(
+  r: {
+    kind: ReceiptKind;
+    store: string;
+    category: string | null;
+    items: readonly { nameEn: string; category: string }[];
+    adjustments: readonly unknown[];
+  },
+  draft: ReceiptDraft,
+): ReceiptDraft {
+  if (r.kind === 'scanned' || r.adjustments.length > 0) return draft;
+  if (r.items.length === 0) return { ...draft, simple: true, what: r.store, store: '' };
+  const only = r.items[0];
+  if (r.items.length === 1 && only && r.kind !== 'transfer') {
+    return {
+      ...draft,
+      simple: true,
+      what: only.nameEn,
+      store: r.store,
+      category: r.category ?? only.category,
+      items: [],
+    };
+  }
+  return draft;
 }
 
 /** A blank form: manual expense, or a scanned receipt typed in by hand. */
@@ -282,6 +325,30 @@ export function withMode(d: ReceiptDraft, mode: ExpenseMode, passCategory: strin
   };
 }
 
+/** The category list of the simple form: the owner's categories, then Transfer and Pass (D116). */
+export const TRANSFER_CHOICE = 'Transfer';
+export const PASS_CHOICE = 'Pass';
+
+/** What the simple form's category picker shows for this draft ('' = nothing picked yet). */
+export function categoryChoice(d: Pick<ReceiptDraft, 'kind' | 'pass' | 'category'>): string {
+  const mode = draftMode(d);
+  return mode === 'transfer' ? TRANSFER_CHOICE : mode === 'pass' ? PASS_CHOICE : d.category;
+}
+
+/** Picking Transfer, Pass or a category in the simple form switches the mode with it (D116). */
+export function withCategoryChoice(
+  d: ReceiptDraft,
+  choice: string,
+  passCategory: string,
+): ReceiptDraft {
+  if (choice === TRANSFER_CHOICE) return withMode(d, 'transfer', passCategory);
+  if (choice === PASS_CHOICE) {
+    const pass = withMode({ ...d, category: '' }, 'pass', passCategory || FALLBACK_CATEGORY);
+    return pass;
+  }
+  return { ...withMode(d, 'expense', passCategory), category: choice };
+}
+
 /** `0,792` / `0.792` / `2` → number > 0, else null. */
 export function parseQuantity(input: string): number | null {
   const s = input.trim().replace(',', '.');
@@ -317,6 +384,7 @@ export function validateDraft(
     categories = DEFAULT_CATEGORIES,
   }: { aliases?: readonly StoreAlias[]; categories?: readonly string[] } = {},
 ): { ok: true; input: DraftInput } | { ok: false; errors: DraftErrors } {
+  if (d.simple) return validateSimple(d, { aliases, categories });
   const errors: DraftErrors = {};
 
   const store = d.store.trim() ? applyStoreAlias(d.store, aliases) : '';
@@ -434,4 +502,61 @@ export function validateDraft(
       adjustments,
     },
   };
+}
+
+/**
+ * The simple form (D116): "what" and a category are required, the store is optional. With a store,
+ * an expense is saved as that store with one item (what it is, the whole amount), so the Daily Log
+ * shows `Tesco => Coffee 500Ft = 500 Ft`. Without one, and for transfers and passes, "what" is
+ * the name: `Coffee => 500 Ft`.
+ */
+function validateSimple(
+  d: ReceiptDraft,
+  lists: { aliases: readonly StoreAlias[]; categories: readonly string[] },
+): { ok: true; input: DraftInput } | { ok: false; errors: DraftErrors } {
+  const errors: DraftErrors = {};
+  const transfer = d.kind === 'transfer';
+  const what = cleanName(d.what);
+  if (!what) {
+    errors.what = transfer
+      ? 'Enter who received it'
+      : d.pass
+        ? 'Enter the name of the pass'
+        : 'Enter the item';
+  }
+  if (!transfer && !d.category.trim()) errors.category = 'Pick a category';
+
+  const shop = transfer || d.pass ? '' : cleanName(d.store);
+  const withItem = !!shop && !!what;
+  const full: ReceiptDraft = {
+    ...d,
+    simple: false,
+    store: withItem ? shop : what,
+    items: withItem
+      ? [
+          {
+            key: 'what',
+            nameEn: what,
+            nameOriginal: '',
+            sizeLabel: '',
+            quantity: '1',
+            unit: 'pcs',
+            unitPrice: d.printedTotal,
+            lineTotal: d.printedTotal,
+            category: d.category,
+          },
+        ]
+      : [],
+    adjustments: [],
+  };
+  const result = validateDraft(full, lists);
+  if (!result.ok) {
+    for (const [key, message] of Object.entries(result.errors)) {
+      // The store and item checks repeat "what" and the amount, already reported above.
+      if (key === 'store') errors.what ??= message;
+      else if (!key.startsWith('items.')) errors[key] = message;
+    }
+  }
+  if (Object.keys(errors).length || !result.ok) return { ok: false, errors };
+  return result;
 }
