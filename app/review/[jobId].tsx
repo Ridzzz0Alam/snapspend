@@ -119,6 +119,8 @@ function ReviewForm({ job }: { job: ScanJob }) {
     if (job.attachTo) return attachTo(job.attachTo);
 
     // A Google Wallet payment for this purchase may already be saved (D78): never merge without asking.
+    // Wallet payments are in Ft, so a EUR / USD receipt is never offered as a match (D117).
+    if (input.currency !== 'HUF') return separate();
     const { exact, near } = walletCandidatesFor(db, input);
     const line = (w: WalletExpense) => describeWalletMatch(w, formatFt);
     if (exact.length === 1) {

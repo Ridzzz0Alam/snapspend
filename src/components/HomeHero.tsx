@@ -20,6 +20,7 @@ import { useBalance } from '@/hooks/useBalance';
 import { useNotifications } from '@/hooks/useNotifications';
 import { hapticTap } from '@/lib/haptics';
 import { monthLabel } from '@/lib/insights';
+import { otherTotalsText, type OtherTotal } from '@/lib/homeDays';
 import { formatFt } from '@/lib/money';
 import { useSyncState } from '@/sync/syncService';
 
@@ -39,6 +40,7 @@ export function HomeHero({
   isThisMonth,
   atCurrent,
   monthTotal,
+  monthOthers = [],
   todayTotal,
   count,
   dayCount,
@@ -51,6 +53,8 @@ export function HomeHero({
   isThisMonth: boolean;
   atCurrent: boolean;
   monthTotal: number;
+  /** EUR / USD spent this month, shown apart from the HUF total (D117). */
+  monthOthers?: readonly OtherTotal[];
   todayTotal: number;
   count: number;
   dayCount: number;
@@ -97,7 +101,8 @@ export function HomeHero({
     [onPrev, onNext, atCurrent],
   );
 
-  const counts = `${count} expense${count === 1 ? '' : 's'} on ${dayCount} day${dayCount === 1 ? '' : 's'}`;
+  const others = otherTotalsText(monthOthers);
+  const counts = `${count} expense${count === 1 ? '' : 's'} on ${dayCount} day${dayCount === 1 ? '' : 's'}${others ? `, also ${others}` : ''}`;
   const syncDot = !sync.signedIn ? null : sync.lastError ? c.warn : c.ok;
 
   return (

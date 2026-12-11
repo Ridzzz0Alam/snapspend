@@ -8,7 +8,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Button, cardSurface, usePalette } from '@/components/ui';
 import { removeJob, retryJob, useScanQueue } from '@/hooks/useScanQueue';
-import { formatFt } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import type { ScanJob } from '@/lib/scanQueue';
 
 /** Every queued receipt, newest scans included; renders nothing when the queue is empty. */
@@ -56,7 +56,7 @@ function JobRow({ job }: { job: ScanJob }) {
         <View style={[styles.jobText, { backgroundColor: 'transparent' }]}>
           {receipt ? (
             <Text style={styles.jobTitle} numberOfLines={1}>
-              {receipt.store}, {formatFt(receipt.printedTotal)}
+              {receipt.store}, {formatMoney(receipt.printedTotal, receipt.currency)}
             </Text>
           ) : (
             <Text style={styles.jobTitle}>

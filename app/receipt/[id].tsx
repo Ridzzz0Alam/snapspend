@@ -26,7 +26,7 @@ import { deleteReceipt, getReceipt, updateReceipt, type StoredReceipt } from '@/
 import { saveStoreAlias } from '@/db/lists';
 import { setWalletNoReceipt } from '@/db/wallet';
 import { formatLogDate } from '@/lib/format';
-import { formatFt } from '@/lib/money';
+import { currencyOf, formatMoney } from '@/lib/money';
 import { PASS_CATEGORY } from '@/lib/categories';
 import {
   draftFromStored,
@@ -95,6 +95,8 @@ function ReceiptView({
   const images = useExpensePhotos(stored.id, stored.imagePaths, stored.photos);
   const [viewer, setViewer] = useState<number | null>(null);
   const total = receiptTotal(stored);
+  // Amounts in the expense's own currency (D117).
+  const money = (n: number) => formatMoney(n, currencyOf(stored));
   const check = stored.kind === 'scanned' ? sanityCheck(stored) : null;
   const method = stored.paymentMethod
     ? stored.paymentMethod.charAt(0).toUpperCase() + stored.paymentMethod.slice(1)
@@ -167,7 +169,7 @@ function ReceiptView({
                 ? `, ${stored.kind === 'manual' ? 'added by hand' : 'total only'}`
                 : ''}
           </Text>
-          <Text style={[styles.viewTotal, { color: c.link }]}>{formatFt(total)}</Text>
+          <Text style={[styles.viewTotal, { color: c.link }]}>{money(total)}</Text>
           {stored.kind === 'transfer' ? (
             <Text style={{ color: c.muted, textAlign: 'center' }}>
               {transferDetail(stored)}. Not counted as spending.
@@ -205,7 +207,7 @@ function ReceiptView({
 
         {check && !check.ok && (
           <Banner tone="warn">
-            Items add up to {formatFt(check.computed)}, the receipt says {formatFt(check.printed)}.
+            Items add up to {money(check.computed)}, the receipt says {money(check.printed)}.
           </Banner>
         )}
 
@@ -225,12 +227,12 @@ function ReceiptView({
                     {it.sizeLabel ? ` ${it.sizeLabel}` : ''}
                   </Text>
                   <Text style={{ color: c.muted, fontSize: 13 }}>
-                    {quantityText(it)}
+                    {quantityText(it, money)}
                     {it.nameOriginal ? `, ${it.nameOriginal}` : ''}
                   </Text>
                   <Text style={{ color: c.muted, fontSize: 12 }}>{it.category}</Text>
                 </View>
-                <Text style={styles.itemTotal}>{formatFt(it.lineTotal)}</Text>
+                <Text style={styles.itemTotal}>{money(it.lineTotal)}</Text>
               </View>
             ))}
             {stored.adjustments.map((a) => (
@@ -244,13 +246,13 @@ function ReceiptView({
                 </Text>
                 <Text style={[styles.itemTotal, { color: a.type === 'discount' ? c.ok : c.text }]}>
                   {a.type === 'discount' ? '−' : a.type === 'charge' ? '+' : ''}
-                  {formatFt(a.amount)}
+                  {money(a.amount)}
                 </Text>
               </View>
             ))}
             <View style={[styles.totalRow, { backgroundColor: 'transparent' }]}>
               <Text style={styles.totalLabel}>TOTAL</Text>
-              <Text style={styles.totalLabel}>{formatFt(total)}</Text>
+              <Text style={styles.totalLabel}>{money(total)}</Text>
             </View>
           </View>
         )}
@@ -325,12 +327,12 @@ const EDIT_MODE_LABELS: Record<ExpenseMode, string> = {
 };
 
 /** "1 pcs", "2 × 159 Ft", "0.792 kg × 1,059 Ft/kg". */
-function quantityText(it: StoredReceipt['items'][number]): string {
+function quantityText(it: StoredReceipt['items'][number], money: (n: number) => string): string {
   if (it.unit === 'kg') {
-    return `${it.quantity.toFixed(3)} kg${it.unitPrice != null ? ` × ${formatFt(it.unitPrice)}/kg` : ''}`;
+    return `${it.quantity.toFixed(3)} kg${it.unitPrice != null ? ` × ${money(it.unitPrice)}/kg` : ''}`;
   }
   if (it.quantity === 1) return '1 pcs';
-  return `${it.quantity} × ${it.unitPrice != null ? formatFt(it.unitPrice) : ''}`.trim();
+  return `${it.quantity} × ${it.unitPrice != null ? money(it.unitPrice) : ''}`.trim();
 }
 
 function DetailForm({
@@ -418,7 +420,7 @@ function DetailForm({
   function confirmDelete() {
     showAlert(
       'Delete expense?',
-      `${stored.store}, ${formatLogDate(stored.date)}, ${formatFt(receiptTotal(stored))}. It will disappear from every list and total.`,
+      `${stored.store}, ${formatLogDate(stored.date)}, ${formatMoney(receiptTotal(stored), currencyOf(stored))}. It will disappear from every list and total.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

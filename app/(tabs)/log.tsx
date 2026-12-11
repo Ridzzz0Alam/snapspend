@@ -16,7 +16,7 @@ import { listByDateRange } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { isoFromDate } from '@/lib/dates';
 import { formatDailyLog } from '@/lib/format';
-import { formatFt } from '@/lib/money';
+import { currencyOf, formatFt } from '@/lib/money';
 import {
   defaultGrandTotal,
   formatRange,
@@ -53,11 +53,14 @@ export default function DailyLogScreen() {
 
   const { text, receiptCount, total } = useMemo(() => {
     void changeKey;
-    const list = listByDateRange(db, range.from, range.to);
+    // Every currency in the text; the total shown on screen is HUF only (D117).
+    const list = listByDateRange(db, range.from, range.to, { currencies: 'all' });
     return {
       text: formatDailyLog(list, { grandTotal }),
       receiptCount: list.length,
-      total: list.reduce((sum, r) => sum + receiptTotal(r), 0),
+      total: list
+        .filter((r) => currencyOf(r) === 'HUF')
+        .reduce((sum, r) => sum + receiptTotal(r), 0),
     };
   }, [range.from, range.to, grandTotal, changeKey]);
 

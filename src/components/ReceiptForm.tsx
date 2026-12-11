@@ -14,7 +14,7 @@ import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { formatClock, formatClock12, parseClock } from '@/lib/calendar';
 import { PASS_CATEGORY } from '@/lib/categories';
 import { parseDisplayDate } from '@/lib/dates';
-import { formatFt, parseHuf } from '@/lib/money';
+import { CURRENCIES, formatFt, formatMoney, parseHuf, type Currency } from '@/lib/money';
 import { applyStoreAlias } from '@/lib/normalize';
 import {
   blankAdjustment,
@@ -83,6 +83,7 @@ export function ReceiptForm({
   const totals = draftTotals(draft);
   const hasItems = draft.items.length > 0;
   const transfer = draft.kind === 'transfer';
+  const unitName = draft.currency === 'HUF' ? 'Ft' : draft.currency;
 
   // Duplicate guard (D19): only once store, date and total all parse.
   const duplicates = useMemo(() => {
@@ -112,10 +113,11 @@ export function ReceiptForm({
       {showItems && hasItems && (
         <Banner tone={totals.ok ? 'ok' : 'warn'}>
           {totals.ok
-            ? `Items add up to the printed total (${formatFt(totals.printed)}).`
-            : `Items add up to ${formatFt(totals.computed)}, receipt says ${formatFt(
+            ? `Items add up to the printed total (${formatMoney(totals.printed, draft.currency)}).`
+            : `Items add up to ${formatMoney(totals.computed, draft.currency)}, receipt says ${formatMoney(
                 totals.printed,
-              )} (difference ${formatFt(totals.diff)}). Check the rows below.`}
+                draft.currency,
+              )} (difference ${formatMoney(totals.diff, draft.currency)}). Check the rows below.`}
         </Banner>
       )}
 
@@ -175,6 +177,17 @@ export function ReceiptForm({
       )}
       <View style={[styles.row, { backgroundColor: 'transparent' }]}>
         <Field
+          label={transfer ? 'Amount sent (Ft)' : 'Total paid'}
+          value={draft.printedTotal}
+          onChangeText={set('printedTotal')}
+          error={errors.printedTotal}
+          keyboardType="decimal-pad"
+          style={styles.flex2}
+        />
+        {!transfer && <CurrencyField value={draft.currency} onChange={set('currency')} />}
+      </View>
+      <View style={[styles.row, { backgroundColor: 'transparent' }]}>
+        <Field
           label="Date (DD/MM/YYYY)"
           value={draft.date}
           onChangeText={set('date')}
@@ -184,24 +197,13 @@ export function ReceiptForm({
         />
         <TimeField value={draft.time} onChange={set('time')} error={errors.time} />
       </View>
-      <View style={[styles.row, { backgroundColor: 'transparent' }]}>
-        <Field
-          label={transfer ? 'Amount sent (Ft)' : 'Total paid (Ft)'}
-          value={draft.printedTotal}
-          onChangeText={set('printedTotal')}
-          error={errors.printedTotal}
-          keyboardType="numeric"
-          style={styles.flex2}
-        />
-        <Field
-          label="Card last 4"
-          value={draft.cardLast4}
-          onChangeText={set('cardLast4')}
-          error={errors.cardLast4}
-          keyboardType="number-pad"
-          style={styles.flex1}
-        />
-      </View>
+      <Field
+        label="Card last 4 (optional)"
+        value={draft.cardLast4}
+        onChangeText={set('cardLast4')}
+        error={errors.cardLast4}
+        keyboardType="number-pad"
+      />
 
       {showItems && (
         <>
@@ -215,6 +217,7 @@ export function ReceiptForm({
               onChange={updateItem}
               onRemove={removeItem}
               categories={categories}
+              unitName={unitName}
             />
           ))}
           <Button
@@ -245,7 +248,7 @@ export function ReceiptForm({
                   small
                 />
                 <Field
-                  placeholder="Ft"
+                  placeholder={unitName}
                   value={a.amount}
                   onChangeText={(amount) => updateAdj(a.key, { amount })}
                   error={errors[`adjustments.${a.key}.amount`]}
@@ -355,6 +358,7 @@ const ItemRow = memo(function ItemRow({
   onChange,
   onRemove,
   categories,
+  unitName,
 }: {
   item: ItemDraft;
   index: number;
@@ -362,6 +366,8 @@ const ItemRow = memo(function ItemRow({
   onChange: (key: string, patch: Partial<ItemDraft>) => void;
   onRemove: (key: string) => void;
   categories: readonly string[];
+  /** `Ft`, `EUR` or `USD` (D117). */
+  unitName: string;
 }) {
   const c = usePalette();
   const [picking, setPicking] = useState(false);
@@ -407,7 +413,7 @@ const ItemRow = memo(function ItemRow({
           />
         </View>
         <Field
-          label={item.unit === 'kg' ? 'Ft/kg' : 'Unit Ft'}
+          label={item.unit === 'kg' ? `${unitName}/kg` : `Unit ${unitName}`}
           value={item.unitPrice}
           onChangeText={(unitPrice) => onChange(item.key, { unitPrice })}
           error={err('unitPrice')}
@@ -416,7 +422,7 @@ const ItemRow = memo(function ItemRow({
           small
         />
         <Field
-          label="Total Ft"
+          label={`Total ${unitName}`}
           value={item.lineTotal}
           onChangeText={(lineTotal) => onChange(item.key, { lineTotal })}
           error={err('lineTotal')}
@@ -474,6 +480,25 @@ function CategoryField({
 }
 
 const PICK_CATEGORY = 'Pick a category';
+
+/** HUF, EUR or USD (D117): what the amounts on this receipt are in. Nothing is converted. */
+function CurrencyField({ value, onChange }: { value: Currency; onChange: (v: Currency) => void }) {
+  const c = usePalette();
+  const [picking, setPicking] = useState(false);
+  return (
+    <View style={[styles.flex1, { backgroundColor: 'transparent', gap: 6 }]}>
+      <Text style={[styles.timeLabel, { color: c.muted }]}>Currency</Text>
+      <Picker
+        label="Currency"
+        value={value}
+        options={CURRENCIES}
+        onChange={(v) => onChange(v as Currency)}
+        visible={picking}
+        setVisible={setPicking}
+      />
+    </View>
+  );
+}
 
 /** Time as `3:05 PM`; tapping it opens the time picker (D116). Stored as `HH:MM`. */
 function TimeField({

@@ -36,9 +36,18 @@ import { listByDateRange, type StoredReceipt } from '@/db/repository';
 import { useReceiptsVersion } from '@/hooks/useReceiptsVersion';
 import { isoFromDate } from '@/lib/dates';
 import { formatLogDate } from '@/lib/format';
-import { groupDays, shareOfMonth, shiftMonth, weekdayShort, type HomeDay } from '@/lib/homeDays';
+import {
+  dayHeadline,
+  dayTotalLines,
+  groupDays,
+  lineTotalText,
+  otherTotals,
+  shiftMonth,
+  weekdayShort,
+  type HomeDay,
+} from '@/lib/homeDays';
 import { monthLabel, sumTotals } from '@/lib/insights';
-import { formatAmount, formatFt } from '@/lib/money';
+import { currencyOf, formatFt } from '@/lib/money';
 import { summarizeTransfers } from '@/lib/transfers';
 import { syncNow, useSyncState } from '@/sync/syncService';
 
@@ -120,15 +129,18 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per fresh.at
   }, [freshAt]);
 
-  const { days, monthTotal, todayTotal, count, transfers } = useMemo(() => {
+  const { days, monthTotal, todayTotal, count, monthOthers, transfers } = useMemo(() => {
     void version;
-    const list = listByDateRange(db, `${month}-01`, `${month}-31`);
-    const grouped = groupDays(list);
+    // Every currency in the day list; the totals and stat cards are HUF only (D117).
+    const all = listByDateRange(db, `${month}-01`, `${month}-31`, { currencies: 'all' });
+    const list = all.filter((r) => currencyOf(r) === 'HUF');
+    const grouped = groupDays(all);
     return {
       days: grouped,
       monthTotal: sumTotals(list),
       todayTotal: sumTotals(list.filter((r) => r.date === today)),
-      count: list.length,
+      count: all.length,
+      monthOthers: otherTotals(grouped.flatMap((d) => d.others)),
       // Transfers aren't spending (D113): one row here, the list on their own screen.
       transfers: summarizeTransfers(
         listByDateRange(db, `${month}-01`, `${month}-31`, { transfers: 'only' }),
@@ -223,6 +235,7 @@ export default function HomeScreen() {
           isThisMonth={month === thisMonth}
           atCurrent={atCurrent}
           monthTotal={monthTotal}
+          monthOthers={monthOthers}
           todayTotal={todayTotal}
           count={count}
           dayCount={days.length}
@@ -314,7 +327,7 @@ export default function HomeScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
-                  accessibilityLabel={`${formatLogDate(day.date)}, ${formatFt(day.total)}`}
+                  accessibilityLabel={`${formatLogDate(day.date)}, ${dayHeadline(day, monthTotal).main}`}
                   onPress={() => toggle(day.date, open)}
                   style={({ pressed }) => [styles.dayHead, pressed && { opacity: 0.7 }]}
                 >
@@ -336,9 +349,9 @@ export default function HomeScreen() {
                     </Text>
                   </View>
                   <View style={[styles.totalCol, { backgroundColor: 'transparent' }]}>
-                    <Text style={styles.dayTotal}>{formatFt(day.total)}</Text>
+                    <Text style={styles.dayTotal}>{dayHeadline(day, monthTotal).main}</Text>
                     <Text style={{ color: c.muted, fontSize: 14 }}>
-                      {shareOfMonth(day.total, monthTotal)}
+                      {dayHeadline(day, monthTotal).sub}
                     </Text>
                   </View>
                   <SymbolView
@@ -359,7 +372,7 @@ export default function HomeScreen() {
                     entering={FadeIn.duration(180)}
                     style={[styles.dayBody, { borderColor: c.inputBorder }]}
                   >
-                    {day.receipts.map(({ receipt, body, total }) => (
+                    {day.receipts.map(({ receipt, body, total, currency }) => (
                       <Glow
                         key={`${receipt.id}-${fresh?.id === receipt.id ? fresh.at : 0}`}
                         active={fresh?.id === receipt.id}
@@ -368,7 +381,7 @@ export default function HomeScreen() {
                       >
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`${receipt.store}, ${formatFt(total)}. Open expense`}
+                          accessibilityLabel={`${receipt.store}, ${lineTotalText(total, currency)}. Open expense`}
                           onPress={() =>
                             router.push({ pathname: '/receipt/[id]', params: { id: receipt.id } })
                           }
@@ -382,7 +395,7 @@ export default function HomeScreen() {
                             <Text style={{ color: c.muted }}>{' => '}</Text>
                             {body ? <Text>{body}</Text> : null}
                             {body ? <Text style={{ color: c.muted }}>{' = '}</Text> : null}
-                            <Text style={styles.lineTotal}>{formatAmount(total)} Ft</Text>
+                            <Text style={styles.lineTotal}>{lineTotalText(total, currency)}</Text>
                             {receipt.walletKey ? (
                               <Text style={{ color: c.muted, fontSize: 12 }}>
                                 {receipt.kind === 'manual' && !receipt.walletNoReceipt
@@ -395,7 +408,7 @@ export default function HomeScreen() {
                       </Glow>
                     ))}
                     <View style={[styles.footer, { backgroundColor: 'transparent' }]}>
-                      <Text style={styles.footerTotal}>TOTAL - {formatAmount(day.total)} Ft</Text>
+                      <Text style={styles.footerTotal}>{dayTotalLines(day).join('\n')}</Text>
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => void copyDay(day)}

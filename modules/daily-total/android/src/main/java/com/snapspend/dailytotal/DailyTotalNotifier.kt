@@ -34,12 +34,23 @@ object DailyTotalNotifier {
   /**
    * Same rule as `receiptTotal` in `src/lib/totals.ts` (D13): a scanned receipt counts its
    * computed total, a total-only or manual expense its printed total. Deleted rows don't count,
-   * and neither do transfers (D113): they lower the balance but aren't spending.
+   * and neither do transfers (D113): they lower the balance but aren't spending. Only HUF
+   * expenses count (D117); EUR / USD ones are kept apart.
    */
   private const val DAY_TOTAL_SQL =
     "SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'scanned' THEN computed_total " +
       "ELSE printed_total END), 0) FROM receipts WHERE date = ? AND deleted_at IS NULL " +
       "AND kind <> 'transfer'"
+
+  /**
+   * `AND currency = 'HUF'` once the app has added the column (migration 0010, D117). Until the app
+   * is opened after an update the column may be missing, and then every expense is HUF anyway.
+   */
+  private fun hufOnly(db: SQLiteDatabase): String =
+    db.rawQuery("PRAGMA table_info(receipts)", null).use { c ->
+      while (c.moveToNext()) if (c.getString(1) == "currency") return " AND currency = 'HUF'"
+      ""
+    }
 
   /** Amounts in Wallet notifications: `HUF 958.00`, `1 799,00 Ft`, `€4.50`. */
   private val WALLET_AMOUNT = Regex("""(HUF|Ft|EUR|€|USD|\$|GBP|£)""", RegexOption.IGNORE_CASE)
@@ -66,7 +77,7 @@ object DailyTotalNotifier {
   fun dayTotal(context: Context, iso: String): DayTotal {
     val db = openDb(context) ?: return DayTotal(0, 0)
     db.use {
-      it.rawQuery(DAY_TOTAL_SQL, arrayOf(iso)).use { c ->
+      it.rawQuery(DAY_TOTAL_SQL + hufOnly(it), arrayOf(iso)).use { c ->
         return if (c.moveToFirst()) DayTotal(c.getInt(0), c.getLong(1)) else DayTotal(0, 0)
       }
     }
@@ -94,7 +105,7 @@ object DailyTotalNotifier {
       var spent = 0L
       it.rawQuery(
         "SELECT date, time, created_at, CASE WHEN kind = 'scanned' THEN computed_total " +
-          "ELSE printed_total END FROM receipts WHERE deleted_at IS NULL AND date >= ?",
+          "ELSE printed_total END FROM receipts WHERE deleted_at IS NULL AND date >= ?" + hufOnly(it),
         arrayOf(anchorDay),
       ).use { c ->
         while (c.moveToNext()) {
