@@ -1,75 +1,21 @@
 /**
  * Theme-aware SVG artwork and merchant/category badges:
- * - HeroBackdrop: layered Revolut dunes, Wise geometric arcs, or Aurora northern-lights waves.
+ * - HeroBackdrop: soft layered waves behind gradient headers.
  * - CategoryBadge: circular colored icon badge per category.
  * - StoreAvatar: circular brand-colored monogram per store.
  * - EmptyStateGraphic: clean vector illustration for empty screens.
  */
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, View } from 'react-native';
-import Svg, {
-  Circle,
-  Defs,
-  LinearGradient as SvgGradient,
-  Path,
-  Rect,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { categoryVisual, storeVisual, type AppThemeId } from '@/lib/themes';
+import { categoryVisual, storeVisual } from '@/lib/themes';
 
 import { Text } from './Themed';
 import { usePalette } from './ui';
 
-/** Subtle, scalable SVG artwork layered behind gradient headers. */
-export function HeroBackdrop({ themeId }: { themeId?: AppThemeId }) {
-  const c = usePalette();
-  const id = themeId ?? c.themeId;
-
-  if (id === 'wise') {
-    return (
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height="100%" viewBox="0 0 400 260" preserveAspectRatio="none">
-          <Circle cx="355" cy="36" r="88" fill="rgba(159,232,112,0.12)" />
-          <Circle cx="355" cy="36" r="52" fill="rgba(159,232,112,0.10)" />
-          <Path
-            d="M-20 205 L165 95 L230 140 L420 45 L420 270 L-20 270 Z"
-            fill="rgba(159,232,112,0.08)"
-          />
-          <Path
-            d="M-20 235 Q120 155 245 205 T420 170 L420 270 L-20 270 Z"
-            fill="rgba(159,232,112,0.12)"
-          />
-        </Svg>
-      </View>
-    );
-  }
-
-  if (id === 'aurora') {
-    return (
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height="100%" viewBox="0 0 400 260" preserveAspectRatio="none">
-          <Defs>
-            <SvgGradient id="auroraRibbon" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#2DD4BF" stopOpacity="0.28" />
-              <Stop offset="0.55" stopColor="#38BDF8" stopOpacity="0.16" />
-              <Stop offset="1" stopColor="#818CF8" stopOpacity="0.24" />
-            </SvgGradient>
-          </Defs>
-          <Path
-            d="M-10 110 C90 40, 190 165, 300 75 C350 35, 385 55, 415 40 L415 150 C330 195, 220 95, 110 175 C55 210, 15 190, -10 170 Z"
-            fill="url(#auroraRibbon)"
-          />
-          <Path
-            d="M-10 210 Q130 145 250 195 T415 165 L415 270 L-10 270 Z"
-            fill="rgba(45,212,191,0.11)"
-          />
-        </Svg>
-      </View>
-    );
-  }
-
-  // Revolut: layered smooth desert dunes (inspired by SS01.jpeg)
+/** Subtle SVG artwork layered behind the blue gradient headers (Insights, Main balance). */
+export function HeroBackdrop() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" viewBox="0 0 400 260" preserveAspectRatio="none">

@@ -145,17 +145,13 @@ export default function InsightsScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: view === key }}
                 onPress={() => setView(key)}
-                style={[
-                  styles.segmentItem,
-                  view === key && { backgroundColor: c.themeId === 'wise' ? c.primary : WHITE },
-                ]}
+                style={[styles.segmentItem, view === key && { backgroundColor: WHITE }]}
               >
                 <Text
                   style={[
                     styles.segmentText,
                     {
-                      color:
-                        view === key ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE,
+                      color: view === key ? c.primary : WHITE,
                     },
                   ]}
                 >

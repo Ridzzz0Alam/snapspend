@@ -20,7 +20,7 @@ import { showToast } from '@/components/Toast';
 import { cardSurface, useHeroTopPadding, usePalette, type Palette } from '@/components/ui';
 import { db } from '@/db/client';
 import { listNeedsReceipt } from '@/db/wallet';
-import { setAppTheme, setColorMode, useAppTheme, useColorMode } from '@/hooks/useAppTheme';
+import { setColorMode, useColorMode } from '@/hooks/useAppTheme';
 import { useCategories, useStoreAliases } from '@/hooks/useLists';
 import { getReaderConfig } from '@/hooks/useLlmSettings';
 import { useNow } from '@/hooks/useNow';
@@ -28,7 +28,6 @@ import { formatClock } from '@/lib/calendar';
 import { providerInfo } from '@/lib/llmProviders';
 import { formatBytes, RETENTION_LABELS } from '@/lib/retention';
 import { formatLastSynced } from '@/lib/syncApi';
-import { APP_THEMES } from '@/lib/themes';
 import { getRetention, photoStorageBytes } from '@/media/photoRetention';
 import { useSyncState } from '@/sync/syncService';
 
@@ -51,7 +50,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export default function SettingsScreen() {
   const c = usePalette();
   const topPad = useHeroTopPadding(20);
-  const themeId = useAppTheme();
   const colorMode = useColorMode();
   const categories = useCategories();
   const aliases = useStoreAliases();
@@ -178,52 +176,7 @@ export default function SettingsScreen() {
       </LinearGradient>
 
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionLabel, { color: c.muted }]}>APPEARANCE</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={open('/settings/appearance' as Href)}
-            hitSlop={8}
-          >
-            <Text style={{ color: c.link, fontSize: 12, fontWeight: '600' }}>All previews</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.themeStrip}>
-          {APP_THEMES.map((t) => {
-            const active = themeId === t.id;
-            return (
-              <View key={t.id} style={{ flex: 1 }}>
-                <ScalePressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${t.name} theme`}
-                  onPress={() => {
-                    setAppTheme(t.id);
-                    showToast(`Switched to ${t.name}`, 'ok');
-                  }}
-                  style={[
-                    styles.themeChip,
-                    cardSurface(c),
-                    active && { borderWidth: 2, borderColor: c.primary },
-                  ]}
-                >
-                  <LinearGradient
-                    colors={t.previewHero}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.swatch}
-                  >
-                    <View style={[styles.swatchDot, { backgroundColor: t.previewAccent }]} />
-                  </LinearGradient>
-                  <Text style={styles.themeName} numberOfLines={1}>
-                    {t.name}
-                  </Text>
-                </ScalePressable>
-              </View>
-            );
-          })}
-        </View>
+        <Text style={[styles.sectionLabel, { color: c.muted }]}>APPEARANCE</Text>
 
         <View style={[styles.modeWrap, cardSurface(c)]}>
           <Segmented
@@ -441,24 +394,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     marginLeft: 4,
   },
-  themeStrip: { flexDirection: 'row', gap: 8 },
-  themeChip: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 8,
-    alignItems: 'center',
-    gap: 6,
-  },
-  swatch: {
-    width: '100%',
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'flex-end',
-    justifyContent: 'flex-end',
-    padding: 5,
-  },
-  swatchDot: { width: 12, height: 12, borderRadius: 6 },
-  themeName: { fontSize: 12, fontWeight: '600' },
   modeWrap: { borderRadius: 16, padding: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tileWrap: { width: '48%', flexGrow: 1 },

@@ -1,10 +1,10 @@
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import {
-  GoogleSans_400Regular,
-  GoogleSans_500Medium,
-  GoogleSans_600SemiBold,
-  GoogleSans_700Bold,
-} from '@expo-google-fonts/google-sans';
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import { GoogleSansCode_400Regular } from '@expo-google-fonts/google-sans-code';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -29,7 +29,7 @@ import { usePalette } from '@/components/ui';
 import { useColorScheme } from '@/components/useColorScheme';
 import { FONT } from '@/constants/fonts';
 
-/** Navigation headers and tab labels in Google Sans (D58). */
+/** Navigation headers and tab labels in Inter (Monex kit, D115). */
 const fonts = {
   regular: { fontFamily: FONT.regular, fontWeight: 'normal' },
   medium: { fontFamily: FONT.medium, fontWeight: 'normal' },
@@ -49,10 +49,10 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    GoogleSans_400Regular,
-    GoogleSans_500Medium,
-    GoogleSans_600SemiBold,
-    GoogleSans_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
     GoogleSansCode_400Regular,
   });
   // Brings the SQLite schema up to date before any screen reads from it.
@@ -141,7 +141,6 @@ function RootLayoutNav() {
           <Stack.Screen name="expense/new" options={{ title: 'Add expense' }} />
           <Stack.Screen name="item/[key]" options={{ title: 'Price history' }} />
           <Stack.Screen name="receipt/[id]" options={{ title: 'Expense' }} />
-          <Stack.Screen name="settings/appearance" options={{ title: 'Appearance' }} />
           <Stack.Screen name="settings/categories" options={{ title: 'Categories' }} />
           <Stack.Screen name="settings/stores" options={{ title: 'Store names' }} />
           <Stack.Screen name="settings/llm" options={{ title: 'LLM API' }} />

@@ -129,8 +129,8 @@ export default function DailyLogScreen() {
         >
           {[...RANGE_PRESETS, { key: 'custom' as const, label: 'Custom' }].map((p) => {
             const selected = choice === p.key;
-            const activeBg = c.themeId === 'wise' ? c.primary : WHITE;
-            const activeFg = c.themeId === 'wise' ? c.onPrimary : c.primary;
+            const activeBg = WHITE;
+            const activeFg = c.primary;
             return (
               <Pressable
                 key={p.key}

@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/google-sans": "^0.4.4",
     "@expo-google-fonts/google-sans-code": "^0.4.4",
+    "@expo-google-fonts/inter": "^0.4.3",
     "@react-native-google-signin/google-signin": "17.0.0",
     "@shopify/flash-list": "~2.3.2",
     "drizzle-orm": "^0.45.4",

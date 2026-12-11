@@ -1,5 +1,10 @@
-/** Form building blocks shared by the Review screen and the manual expense form. */
-import type { ReactNode } from 'react';
+/**
+ * Form building blocks shared by the Review screen and the manual expense form, in the Monex kit
+ * style (D115): white 48dp inputs with a thin border, radius 14, a blue border and ring on focus,
+ * red on error.
+ */
+import { SymbolView } from 'expo-symbols';
+import { useState, type ReactNode } from 'react';
 import {
   FlatList,
   Modal,
@@ -38,27 +43,38 @@ export function Field({
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }) {
   const c = usePalette();
+  const [focused, setFocused] = useState(false);
+  const ring = error ? c.error : focused ? c.focus : null;
   return (
     <View style={[styles.field, { backgroundColor: 'transparent' }, style]}>
       {label ? <Text style={[styles.label, { color: c.muted }]}>{label}</Text> : null}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={c.muted}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        accessibilityLabel={label ?? placeholder}
+      <View
         style={[
-          styles.input,
-          small && styles.inputSmall,
-          {
-            color: c.text,
-            backgroundColor: c.field,
-            borderColor: error ? c.error : 'transparent',
-          },
+          styles.ring,
+          { borderColor: ring ? `${ring}33` : 'transparent', backgroundColor: 'transparent' },
         ]}
-      />
+      >
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={c.faint}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          accessibilityLabel={label ?? placeholder}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={[
+            styles.input,
+            small && styles.inputSmall,
+            {
+              color: c.text,
+              backgroundColor: c.card,
+              borderColor: ring ?? c.inputBorder,
+            },
+          ]}
+        />
+      </View>
       {error ? <Text style={[styles.error, { color: c.error }]}>{error}</Text> : null}
     </View>
   );
@@ -104,9 +120,9 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(o)}
-            style={[styles.segment, selected && { backgroundColor: c.primary }]}
+            style={[styles.segment, selected && { backgroundColor: c.card }]}
           >
-            <Text style={{ color: selected ? c.onPrimary : c.text, fontWeight: '600' }}>
+            <Text style={{ color: selected ? c.link : c.muted, fontWeight: '600' }}>
               {labels?.[o] ?? o}
             </Text>
           </Pressable>
@@ -139,9 +155,16 @@ export function Picker({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value}. Change`}
         onPress={() => setVisible(true)}
-        style={[styles.pickerButton, { backgroundColor: c.field, borderColor: c.border }]}
+        style={[styles.pickerButton, { backgroundColor: c.card, borderColor: c.inputBorder }]}
       >
-        <Text numberOfLines={1}>{value} ▾</Text>
+        <Text numberOfLines={1} style={styles.flex}>
+          {value}
+        </Text>
+        <SymbolView
+          name={{ android: 'expand_more', ios: 'chevron.down', web: 'expand_more' } as never}
+          tintColor={c.text}
+          size={22}
+        />
       </Pressable>
       <Modal
         visible={visible}
@@ -150,7 +173,7 @@ export function Picker({
         onRequestClose={() => setVisible(false)}
       >
         <Pressable style={styles.backdrop} onPress={() => setVisible(false)}>
-          <View style={[styles.sheet, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[styles.sheet, { backgroundColor: c.card }]}>
             <Text style={styles.sheetTitle}>{label}</Text>
             <FlatList
               data={options}
@@ -179,39 +202,47 @@ export function Picker({
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 4 },
-  label: { fontSize: 12, fontWeight: '500', marginLeft: 2 },
+  flex: { flex: 1 },
+  field: { gap: 6 },
+  label: { fontSize: 14, lineHeight: 20, marginLeft: 2 },
+  ring: { borderWidth: 2, borderRadius: 16, margin: -2 },
   input: {
     fontFamily: FONT.regular,
-    minHeight: 44,
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 15,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    fontSize: 16,
   },
-  inputSmall: { minHeight: 42, fontSize: 14, paddingHorizontal: 10 },
+  inputSmall: { minHeight: 44, fontSize: 14, paddingHorizontal: 12 },
   error: { fontSize: 12, marginLeft: 2 },
-  banner: { borderRadius: 14, padding: 12, gap: 4 },
-  segmented: { flexDirection: 'row', borderRadius: 999, padding: 3, gap: 3 },
+  banner: { borderRadius: 12, padding: 12, gap: 4 },
+  segmented: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
   segment: {
     flex: 1,
-    minHeight: 38,
-    borderRadius: 999,
+    minHeight: 40,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   pickerButton: {
-    minHeight: 44,
+    minHeight: 48,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(36,45,53,0.45)',
+    justifyContent: 'center',
+    padding: 24,
+  },
   sheet: {
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 24,
     maxHeight: '80%',
     paddingVertical: 8,
   },

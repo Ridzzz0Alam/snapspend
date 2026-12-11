@@ -1,21 +1,14 @@
 import {
-  APP_THEMES,
+  BRAND,
   categoryVisual,
   DEFAULT_COLOR_MODE,
-  DEFAULT_THEME,
   paletteFor,
   parseColorMode,
-  parseThemeId,
   storeVisual,
 } from '@/lib/themes';
 
 describe('themes', () => {
-  test('parseThemeId and parseColorMode accept valid values and fall back to defaults', () => {
-    expect(parseThemeId('revolut')).toBe('revolut');
-    expect(parseThemeId('wise')).toBe('wise');
-    expect(parseThemeId('aurora')).toBe('aurora');
-    expect(parseThemeId(null)).toBe(DEFAULT_THEME);
-    expect(parseThemeId('unknown')).toBe(DEFAULT_THEME);
+  test('parseColorMode accepts valid values and falls back to the default', () => {
     expect(parseColorMode('system')).toBe('system');
     expect(parseColorMode('light')).toBe('light');
     expect(parseColorMode('dark')).toBe('dark');
@@ -23,20 +16,19 @@ describe('themes', () => {
     expect(parseColorMode('other')).toBe(DEFAULT_COLOR_MODE);
   });
 
-  test('every theme produces distinct light and dark palettes with valid contrast tokens', () => {
-    for (const meta of APP_THEMES) {
-      const light = paletteFor(meta.id, false);
-      const dark = paletteFor(meta.id, true);
-      expect(light.themeId).toBe(meta.id);
-      expect(dark.themeId).toBe(meta.id);
-      expect(light.canvas).not.toBe(dark.canvas);
-      expect(light.card).not.toBe(dark.card);
-      expect(light.heroGradient).toHaveLength(2);
-      expect(dark.heroGradient).toHaveLength(2);
-      expect(light.chartColors.length).toBeGreaterThanOrEqual(5);
-    }
-    // Wise uses dark forest text on bright lime primary for crisp legibility.
-    expect(paletteFor('wise', false).onPrimary).toBe('#163300');
+  test('the Monex palette has distinct light and dark surfaces and the kit brand blue', () => {
+    const light = paletteFor(false);
+    const dark = paletteFor(true);
+    expect(light.canvas).toBe('#F5F6F7');
+    expect(light.card).toBe('#FFFFFF');
+    expect(light.text).toBe('#242D35');
+    expect(dark.canvas).toBe('#242D35');
+    expect(dark.card).toBe('#0F1B26');
+    expect(dark.text).toBe('#F5F6F7');
+    expect(light.primary).toBe(BRAND);
+    expect(dark.primary).toBe(BRAND);
+    expect(light.gradient).toHaveLength(2);
+    expect(light.chartColors.length).toBeGreaterThanOrEqual(5);
   });
 
   test('categoryVisual maps known categories and provides deterministic fallback', () => {

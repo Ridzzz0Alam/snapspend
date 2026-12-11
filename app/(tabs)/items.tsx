@@ -173,22 +173,20 @@ export default function ItemsScreen() {
             style={({ pressed }) => [
               styles.filterPill,
               activeFilters > 0 && {
-                backgroundColor: c.themeId === 'wise' ? c.primary : WHITE,
+                backgroundColor: WHITE,
               },
               pressed && { opacity: 0.75 },
             ]}
           >
             <SymbolView
               name={{ android: 'tune', ios: 'slider.horizontal.3', web: 'tune' } as never}
-              tintColor={
-                activeFilters > 0 ? (c.themeId === 'wise' ? c.onPrimary : c.primary) : WHITE
-              }
+              tintColor={activeFilters > 0 ? c.primary : WHITE}
               size={18}
             />
             {activeFilters > 0 ? (
               <Text
                 style={{
-                  color: c.themeId === 'wise' ? c.onPrimary : c.primary,
+                  color: c.primary,
                   fontSize: 12,
                   fontWeight: '700',
                 }}

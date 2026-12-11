@@ -9,7 +9,6 @@ import { useColorScheme } from './useColorScheme';
 
 import Colors from '@/constants/Colors';
 import { fontForWeight } from '@/constants/fonts';
-import { useAppTheme } from '@/hooks/useAppTheme';
 import { paletteFor } from '@/lib/themes';
 
 type ThemeProps = {
@@ -37,10 +36,9 @@ export function useThemeColor(
 export function Text(props: TextProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
   const dark = useColorScheme() === 'dark';
-  const themeId = useAppTheme();
   const override = dark ? darkColor : lightColor;
-  const color = override ?? paletteFor(themeId, dark).text;
-  // Google Sans everywhere (D58): choose the family for the weight, unless a font is set explicitly.
+  const color = override ?? paletteFor(dark).text;
+  // Inter everywhere (D115): choose the family for the weight, unless a font is set explicitly.
   const flat = StyleSheet.flatten(style) ?? {};
   const fontFamily = flat.fontFamily ?? fontForWeight(flat.fontWeight);
 
@@ -49,7 +47,13 @@ export function Text(props: TextProps) {
       style={[
         { color },
         style,
-        { fontFamily, fontWeight: flat.fontFamily ? flat.fontWeight : 'normal' },
+        {
+          fontFamily,
+          fontWeight: flat.fontFamily ? flat.fontWeight : 'normal',
+          // The kit's body text has +2% tracking; a font set on purpose (the monospace log) keeps its own.
+          letterSpacing:
+            flat.letterSpacing ?? (flat.fontFamily ? undefined : (flat.fontSize ?? 14) * 0.02),
+        },
       ]}
       {...otherProps}
     />
@@ -59,9 +63,8 @@ export function Text(props: TextProps) {
 export function View(props: ViewProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
   const dark = useColorScheme() === 'dark';
-  const themeId = useAppTheme();
   const override = dark ? darkColor : lightColor;
-  const backgroundColor = override ?? paletteFor(themeId, dark).canvas;
+  const backgroundColor = override ?? paletteFor(dark).canvas;
 
   return <DefaultView style={[{ backgroundColor }, style]} {...otherProps} />;
 }

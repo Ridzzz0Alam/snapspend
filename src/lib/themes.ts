@@ -1,12 +1,11 @@
 /**
- * App visual themes (Revolut, Wise, Aurora) and color-coded category/store metadata.
- * Pure TypeScript so every palette, contrast pair, and badge helper is unit-tested.
+ * The app's look (D115): the Monex expense-app UI kit (`monex-expense-ui/monex-ui/`, tokens in
+ * `tokens/tokens.css`), in light and dark, plus colour-coded category and store badges.
+ * One theme only; the owner picks System, Light or Dark. Pure TypeScript so it is unit-tested.
  */
 
-export type AppThemeId = 'revolut' | 'wise' | 'aurora';
 export type ColorMode = 'system' | 'light' | 'dark';
 
-export const DEFAULT_THEME: AppThemeId = 'revolut';
 export const DEFAULT_COLOR_MODE: ColorMode = 'system';
 
 export function parseColorMode(raw: string | null | undefined): ColorMode {
@@ -14,65 +13,42 @@ export function parseColorMode(raw: string | null | undefined): ColorMode {
   return DEFAULT_COLOR_MODE;
 }
 
-export interface ThemeMeta {
-  id: AppThemeId;
-  name: string;
-  tagline: string;
-  previewHero: [string, string];
-  previewAccent: string;
-  previewOnAccent: string;
-}
-
-export const APP_THEMES: readonly ThemeMeta[] = [
-  {
-    id: 'revolut',
-    name: 'Revolut',
-    tagline: 'Electric blue gradient, dune waves and frosted pills',
-    previewHero: ['#2F6FED', '#5A45D6'],
-    previewAccent: '#2F6FED',
-    previewOnAccent: '#FFFFFF',
-  },
-  {
-    id: 'wise',
-    name: 'Wise',
-    tagline: 'Deep forest green with vibrant lime accents',
-    previewHero: ['#163300', '#27520A'],
-    previewAccent: '#9FE870',
-    previewOnAccent: '#163300',
-  },
-  {
-    id: 'aurora',
-    name: 'Aurora',
-    tagline: 'Midnight ocean and teal northern-lights glow',
-    previewHero: ['#0F2942', '#0D9488'],
-    previewAccent: '#0D9488',
-    previewOnAccent: '#FFFFFF',
-  },
-];
-
-export function parseThemeId(raw: string | null | undefined): AppThemeId {
-  if (raw === 'wise' || raw === 'aurora' || raw === 'revolut') return raw;
-  return DEFAULT_THEME;
-}
-
 export interface ThemePalette {
-  themeId: AppThemeId;
   dark: boolean;
+  /** Screen background (kit `--color-bg`). */
   canvas: string;
+  /** Cards, sheets, inputs, top and bottom bars (kit `--color-surface`). */
   card: string;
+  /** Icon boxes, date badges, quiet fills (kit neutrals 200). */
   field: string;
   text: string;
+  /** Secondary text (kit neutrals 600). */
   muted: string;
+  /** Placeholders and inactive tab icons (kit neutrals 500). */
+  faint: string;
+  /** Dividers inside cards (kit neutrals 200). */
   border: string;
+  /** Input border (kit neutrals 300). */
+  inputBorder: string;
+  /** Ghost button outline (kit neutrals 400). */
+  ghostBorder: string;
+  /** Input focus border (kit system blue). */
+  focus: string;
+  /** Bottom bar background, 75% opaque surface. */
+  navBg: string;
   primary: string;
   onPrimary: string;
   primarySoft: string;
   onPrimarySoft: string;
   link: string;
+  /** Primary buttons, the FAB and the highlighted stat card: diagonal blue gradient. */
+  gradient: [string, string];
+  /** Blue glow under primary buttons and the FAB. */
+  glow: string;
+  /** Shadow colour of cards (kit shadows/grey-64). */
+  shadow: string;
+  /** Header bands that still use a gradient (Insights, Main balance). */
   heroGradient: [string, string];
-  heroWave1: string;
-  heroWave2: string;
-  heroAccent: string;
   ok: string;
   okBg: string;
   warn: string;
@@ -82,91 +58,40 @@ export interface ThemePalette {
   chartColors: readonly string[];
 }
 
-export function paletteFor(themeId: AppThemeId, dark: boolean): ThemePalette {
-  if (themeId === 'wise') {
-    return {
-      themeId,
-      dark,
-      canvas: dark ? '#0B0F0A' : '#F4F6F1',
-      card: dark ? '#151B13' : '#FFFFFF',
-      field: dark ? '#20291D' : '#EBF0E5',
-      text: dark ? '#F5F8F2' : '#0E0F0C',
-      muted: dark ? '#96A38F' : '#5D6658',
-      border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(22,51,0,0.09)',
-      primary: '#9FE870',
-      onPrimary: '#163300',
-      primarySoft: dark ? 'rgba(159,232,112,0.16)' : '#E5F7D8',
-      onPrimarySoft: dark ? '#9FE870' : '#163300',
-      link: dark ? '#9FE870' : '#1E5100',
-      heroGradient: dark ? ['#0D2100', '#1C3B07'] : ['#163300', '#27520A'],
-      heroWave1: 'rgba(159,232,112,0.14)',
-      heroWave2: 'rgba(159,232,112,0.07)',
-      heroAccent: '#9FE870',
-      ok: dark ? '#9FE870' : '#1F6E00',
-      okBg: dark ? 'rgba(159,232,112,0.15)' : '#E3F7D4',
-      warn: dark ? '#FBBF24' : '#B45309',
-      warnBg: dark ? 'rgba(251,191,36,0.16)' : '#FEF3C7',
-      error: dark ? '#F87171' : '#DC2626',
-      errorBg: dark ? 'rgba(248,113,113,0.16)' : '#FEE2E2',
-      chartColors: ['#3B8220', '#9FE870', '#0D9488', '#F59E0B', '#2563EB', '#EC4899', '#8B5CF6'],
-    };
-  }
+/** Brand blue and gradient from the kit (`--color-primary`, `--gradient-primary`). */
+export const BRAND = '#0E33F3';
+const GRADIENT: [string, string] = ['#2F51FF', '#0E33F3'];
 
-  if (themeId === 'aurora') {
-    return {
-      themeId,
-      dark,
-      canvas: dark ? '#080E14' : '#F2F7F8',
-      card: dark ? '#111B24' : '#FFFFFF',
-      field: dark ? '#1A2835' : '#E6F0F2',
-      text: dark ? '#F0F9FF' : '#0F172A',
-      muted: dark ? '#8CA4B8' : '#586E80',
-      border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(15,41,66,0.08)',
-      primary: dark ? '#2DD4BF' : '#0D9488',
-      onPrimary: dark ? '#042F2E' : '#FFFFFF',
-      primarySoft: dark ? 'rgba(45,212,191,0.16)' : '#CCFBF1',
-      onPrimarySoft: dark ? '#2DD4BF' : '#0F766E',
-      link: dark ? '#2DD4BF' : '#0D9488',
-      heroGradient: dark ? ['#081A2C', '#114B47'] : ['#0F2942', '#0D9488'],
-      heroWave1: 'rgba(45,212,191,0.18)',
-      heroWave2: 'rgba(129,140,248,0.14)',
-      heroAccent: '#2DD4BF',
-      ok: dark ? '#4ADE80' : '#16A34A',
-      okBg: dark ? 'rgba(74,222,128,0.15)' : '#DCFCE7',
-      warn: dark ? '#FBBF24' : '#B45309',
-      warnBg: dark ? 'rgba(251,191,36,0.16)' : '#FEF3C7',
-      error: dark ? '#F87171' : '#DC2626',
-      errorBg: dark ? 'rgba(248,113,113,0.16)' : '#FEE2E2',
-      chartColors: ['#0D9488', '#38BDF8', '#818CF8', '#34D399', '#F59E0B', '#F472B6', '#6366F1'],
-    };
-  }
-
-  // Default: Revolut
+export function paletteFor(dark: boolean): ThemePalette {
   return {
-    themeId: 'revolut',
     dark,
-    canvas: dark ? '#0B0C10' : '#F4F6FA',
-    card: dark ? '#16181F' : '#FFFFFF',
-    field: dark ? '#222530' : '#EEF1F7',
-    text: dark ? '#F8FAFC' : '#0F172A',
-    muted: dark ? '#94A3B8' : '#64748B',
-    border: dark ? 'rgba(255,255,255,0.09)' : 'rgba(15,23,42,0.08)',
-    primary: dark ? '#4C82F7' : '#2F6FED',
+    canvas: dark ? '#242D35' : '#F5F6F7',
+    card: dark ? '#0F1B26' : '#FFFFFF',
+    field: dark ? '#3E4C59' : '#EBEEF0',
+    text: dark ? '#F5F6F7' : '#242D35',
+    muted: dark ? '#B0B8BF' : '#6B7580',
+    faint: dark ? '#9BA1A8' : '#9BA1A8',
+    border: dark ? '#3E4C59' : '#EBEEF0',
+    inputBorder: dark ? '#6B7580' : '#DCDFE3',
+    ghostBorder: dark ? '#9BA1A8' : '#B0B8BF',
+    focus: '#37ABFF',
+    navBg: dark ? 'rgba(15,27,38,0.94)' : 'rgba(255,255,255,0.94)',
+    primary: BRAND,
     onPrimary: '#FFFFFF',
-    primarySoft: dark ? 'rgba(76,130,247,0.18)' : '#E8F0FE',
-    onPrimarySoft: dark ? '#7AA7FF' : '#2F6FED',
-    link: dark ? '#6EA0FF' : '#2F6FED',
-    heroGradient: dark ? ['#1D3F9A', '#3B2A86'] : ['#2F6FED', '#5A45D6'],
-    heroWave1: 'rgba(255,255,255,0.14)',
-    heroWave2: 'rgba(165,180,252,0.16)',
-    heroAccent: '#FFFFFF',
-    ok: dark ? '#4ADE80' : '#16A34A',
-    okBg: dark ? 'rgba(74,222,128,0.15)' : '#DCFCE7',
-    warn: dark ? '#FBBF24' : '#B45309',
-    warnBg: dark ? 'rgba(251,191,36,0.16)' : '#FEF3C7',
-    error: dark ? '#F87171' : '#DC2626',
-    errorBg: dark ? 'rgba(248,113,113,0.16)' : '#FEE2E2',
-    chartColors: ['#2F6FED', '#7C3AED', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899', '#6366F1'],
+    primarySoft: dark ? 'rgba(57,94,236,0.24)' : '#E7EBFE',
+    onPrimarySoft: dark ? '#9DB0FF' : BRAND,
+    link: dark ? '#7D96FF' : BRAND,
+    gradient: GRADIENT,
+    glow: '#1D41F9',
+    shadow: dark ? '#000000' : '#1D3A58',
+    heroGradient: GRADIENT,
+    ok: dark ? '#5FD3AC' : '#2A9D78',
+    okBg: dark ? 'rgba(62,189,147,0.18)' : '#DDF5EC',
+    warn: dark ? '#FBBE4A' : '#B7791F',
+    warnBg: dark ? 'rgba(251,190,74,0.18)' : '#FEF3D9',
+    error: dark ? '#FF7A7A' : '#EF4E4E',
+    errorBg: dark ? 'rgba(239,78,78,0.2)' : '#FFD7D7',
+    chartColors: [BRAND, '#57A4F2', '#2DD4BF', '#FF8092', '#FBBE4A', '#38BDF8', '#A0CCF8'],
   };
 }
 
@@ -249,7 +174,7 @@ const CATEGORY_MAP: Record<string, BadgeVisual> = {
 };
 
 const FALLBACK_COLORS = [
-  '#2F6FED',
+  '#0E33F3',
   '#16A34A',
   '#D97706',
   '#7C3AED',
@@ -294,7 +219,7 @@ const KNOWN_STORES: { match: RegExp; color: string; initials?: string }[] = [
   { match: /\b(kashmiri|kohinoor)\b/i, color: '#D97706' },
 ];
 
-/** Recognizable brand-colored monogram for a store name (Revolut/Wise merchant avatar). */
+/** Recognizable brand-colored monogram for a store name. */
 export function storeVisual(store: string): StoreVisual {
   const clean = store.trim();
   const hit = KNOWN_STORES.find((s) => s.match.test(clean));
