@@ -112,6 +112,7 @@ export function Button({
   kind = 'primary',
   style,
   accessibilityLabel,
+  size = 'normal',
 }: {
   label: string;
   onPress: () => void;
@@ -119,8 +120,11 @@ export function Button({
   kind?: ButtonKind;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /** "small": a compact button for rows of actions inside a card (no glow). */
+  size?: 'normal' | 'small';
 }) {
   const c = usePalette();
+  const small = size === 'small';
   const fg = { primary: c.onPrimary, secondary: c.link, danger: '#fff' }[kind];
   return (
     <Pressable
@@ -129,9 +133,11 @@ export function Button({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
+      hitSlop={small ? 6 : undefined}
       style={({ pressed }) => [
         styles.button,
-        kind === 'primary' && !disabled && glowStyle(c),
+        small && styles.buttonSmall,
+        kind === 'primary' && !disabled && !small && glowStyle(c),
         kind === 'secondary' && {
           backgroundColor: c.card,
           borderWidth: 1,
@@ -147,10 +153,14 @@ export function Button({
           colors={c.gradient}
           start={{ x: 1, y: 0 }}
           end={{ x: 0, y: 1 }}
-          style={[StyleSheet.absoluteFill, styles.buttonFill]}
+          style={[StyleSheet.absoluteFill, styles.buttonFill, small && styles.buttonFillSmall]}
         />
       ) : null}
-      <Text style={[styles.buttonText, { color: fg }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text
+        style={[styles.buttonText, small && styles.buttonTextSmall, { color: fg }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {label.toUpperCase()}
       </Text>
     </Pressable>
@@ -310,6 +320,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   buttonFill: { borderRadius: 14 },
+  buttonSmall: { minHeight: 36, paddingHorizontal: 12, borderRadius: 10 },
+  buttonFillSmall: { borderRadius: 10 },
   iconBox: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   ghost: { borderRadius: 12, borderWidth: 0.5, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -354,4 +366,5 @@ const styles = StyleSheet.create({
   faint: { opacity: 0.3 },
   icon: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontWeight: '600', fontSize: 16, lineHeight: 24 },
+  buttonTextSmall: { fontSize: 13, lineHeight: 18 },
 });

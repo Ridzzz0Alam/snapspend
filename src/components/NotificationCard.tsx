@@ -81,6 +81,7 @@ export function NotificationCard({
         <View style={styles.buttons}>
           {n.receipts.length === 1 ? (
             <Button
+              size="small"
               label="Merge"
               style={styles.button}
               onPress={() => mergeWalletIntoReceipt(db, w.id, n.receipts[0]!.id)}
@@ -90,6 +91,7 @@ export function NotificationCard({
               .slice(0, 3)
               .map((r) => (
                 <Button
+                  size="small"
                   key={r.id}
                   label={`Merge with ${describe(r)}`}
                   style={styles.wide}
@@ -98,6 +100,7 @@ export function NotificationCard({
               ))
           )}
           <Button
+            size="small"
             label="Keep both"
             kind="secondary"
             style={styles.button}
@@ -106,6 +109,7 @@ export function NotificationCard({
             }}
           />
           <Button
+            size="small"
             label="Open"
             kind="secondary"
             style={styles.button}
@@ -114,8 +118,14 @@ export function NotificationCard({
         </View>
       ) : (
         <View style={styles.buttons}>
-          <Button label="Scan receipt" style={styles.button} onPress={() => onScan(w.id)} />
           <Button
+            size="small"
+            label="Scan receipt"
+            style={styles.button}
+            onPress={() => onScan(w.id)}
+          />
+          <Button
+            size="small"
             label="No receipt"
             kind="secondary"
             style={styles.button}
@@ -126,6 +136,7 @@ export function NotificationCard({
             }}
           />
           <Button
+            size="small"
             label="Open"
             kind="secondary"
             style={styles.button}
@@ -148,6 +159,6 @@ const styles = StyleSheet.create({
   amount: { fontSize: 16, fontWeight: '700' },
   message: { fontSize: 14, lineHeight: 20 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { flexGrow: 1, paddingHorizontal: 14 },
-  wide: { width: '100%', paddingHorizontal: 14 },
+  button: { flexGrow: 1 },
+  wide: { width: '100%' },
 });
