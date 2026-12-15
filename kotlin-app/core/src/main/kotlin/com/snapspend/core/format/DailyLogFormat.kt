@@ -12,7 +12,8 @@ import com.snapspend.core.money.currencyOf
 import com.snapspend.core.money.formatAmount
 import com.snapspend.core.money.formatLogMoney
 import com.snapspend.core.totals.receiptTotal
-import java.util.Locale
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 private const val TIMES = "\u00D7"
 private const val MINUS = "\u2212"
@@ -23,6 +24,8 @@ data class DailyLogOptions(
 
 fun formatLogDate(iso: String): String {
     val parts = iso.split('-')
+    // Never crash the log on a malformed date: print it as stored.
+    if (parts.size < 3) return iso
     return "${parts[2]}/${parts[1]}/${parts[0]}"
 }
 
@@ -32,7 +35,19 @@ private fun unitPriceOf(item: LineItem): Long {
     return Math.round(item.lineTotal.toDouble() / item.quantity)
 }
 
-private fun numberText(value: Double): String = if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+/** Like JS `String(n)` for quantities: `2`, `1.5`, `0.0005` (never `5.0E-4`). */
+private fun numberText(value: Double): String =
+    if (value % 1.0 == 0.0) {
+        value.toLong().toString()
+    } else {
+        BigDecimal(value.toString()).stripTrailingZeros().toPlainString()
+    }
+
+/**
+ * Like JS `toFixed(3)`: rounds the exact binary value, so 0.7925 (stored as 0.79249...) gives
+ * `0.792`. `String.format("%.3f")` rounds the decimal text instead and would give `0.793`.
+ */
+private fun fixed3(value: Double): String = BigDecimal(value).setScale(3, RoundingMode.HALF_UP).toPlainString()
 
 private fun itemMoney(
     amount: Long,
@@ -53,7 +68,7 @@ fun formatItemToken(
     val unitPrice = itemMoney(unitPriceOf(item), currency)
 
     if (item.unit == ItemUnit.KG) {
-        val quantity = String.format(Locale.ROOT, "%.3f", item.quantity)
+        val quantity = fixed3(item.quantity)
         return "$name ${quantity}Kg${TIMES}$unitPrice/Kg $total"
     }
     if (item.quantity == 1.0) return "$name $total"

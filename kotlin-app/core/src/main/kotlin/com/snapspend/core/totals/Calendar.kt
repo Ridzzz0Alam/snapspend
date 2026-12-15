@@ -62,20 +62,20 @@ fun isSelectable(
     min: String? = null,
     max: String? = null,
 ): Boolean {
-    if (max != null && iso > max) return false
-    if (min != null && iso < min) return false
+    if (!max.isNullOrEmpty() && iso > max) return false
+    if (!min.isNullOrEmpty() && iso < min) return false
     return true
 }
 
 fun monthAfter(
     month: String,
     max: String?,
-): Boolean = max != null && "$month-01" > max
+): Boolean = !max.isNullOrEmpty() && "$month-01" > max
 
 fun monthBefore(
     month: String,
     min: String?,
-): Boolean = min != null && "$month-${pad(daysInMonth(month))}" < min
+): Boolean = !min.isNullOrEmpty() && "$month-${pad(daysInMonth(month))}" < min
 
 fun formatClock(
     hour: Int,

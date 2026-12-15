@@ -23,7 +23,11 @@ fun dailyTotals(
     val days = MutableList(daysInMonth(month)) { 0L }
     for (receipt in receipts) {
         if (!receipt.date.startsWith("$month-")) continue
-        val day = receipt.date.substring(8, 10).toInt()
+        val day =
+            receipt.date
+                .drop(8)
+                .take(2)
+                .toIntOrNull() ?: continue
         if (day in 1..days.size) days[day - 1] += receiptTotal(receipt)
     }
     return days

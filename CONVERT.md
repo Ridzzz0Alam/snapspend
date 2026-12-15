@@ -451,6 +451,11 @@ must change. Don't start the next phase before "passed".
 - Using `Double` for money, or `toInt()` on a `Long` amount. Don't.
 - `String.format` with the device locale: Hungarian locale prints `,` as the decimal separator. Use
   `Locale.ROOT` everywhere in `core`, and write the thousands grouping by hand like `money.ts`.
+- `String.format("%.3f", x)` to copy JS `toFixed(3)`: it rounds differently (0.7925 → `0.793`,
+  JS gives `0.792`). Use `BigDecimal(x).setScale(n, RoundingMode.HALF_UP)`. Likewise
+  `Double.toString()` prints `5.0E-4` where JS prints `0.0005`.
+- Dropping a TypeScript generic (`<R extends ReceiptData>`): the UI then loses the row's id. Keep
+  it as a Kotlin type parameter or a mapping lambda.
 - `LocalDate.now()` without a zone, or the device zone where the TS uses a fixed rule. Check `dates.ts`.
 - kotlinx.serialization dropping `null` fields (set `explicitNulls = true`) or failing on
   unknown fields (set `ignoreUnknownKeys = true`). Sync breaks silently otherwise.

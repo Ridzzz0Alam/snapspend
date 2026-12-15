@@ -32,6 +32,31 @@ For later phases:
   files are deleted, add `zod` to `server/package.json`.
 - AGP 9 deprecation warnings (`android.builtInKotlin=false`, old DSL) are accepted for now.
 
+## Phase 2 review: PASSED with fixes (2026-12-15)
+
+Checked by the reviewer: every Phase 2 Kotlin file was read side by side with its TypeScript
+(money, format, totals, dates, ranges, calendar, homeDays, monthView, categories, normalize).
+Golden files equal SPEC §6 byte for byte. Rounding (`Math.round`), separators, negative amounts,
+`lowercase()` (locale-free) and sort order all match. All checks pass: 91 Kotlin tests.
+
+Fixed by the reviewer (regression tests in `core/src/test/.../ReviewPhase2Test.kt`):
+- **kg quantities rounded differently from the old app.** `String.format("%.3f")` rounds the
+  decimal text, JS `toFixed(3)` rounds the exact binary value: 0.7925 kg printed `0.793Kg`
+  instead of `0.792Kg` (also 1.2945, 1.0005, 1.1115). Now `BigDecimal(value).setScale(3, HALF_UP)`.
+- **Fractional piece quantities** printed `5.0E-4` where JS prints `0.0005`. Now plain decimals.
+- **`groupDays` lost the TS generic**, so Home rows had no expense id to open. Now
+  `groupDays(rows) { it.data }` returns `HomeDay<R>` with the caller's row; the old
+  `groupDays(List<ReceiptData>)` overload stays for tests.
+- **Crashes on malformed dates** (JS doesn't throw): `formatLogDate` returns the text as stored,
+  `dailyTotals` skips a date it can't read.
+- **Years 0-99** were accepted by `parseDisplayDate`; JS rejects them (Date.UTC maps them to 19xx).
+- **Empty `min`/`max`** in `isSelectable`, `monthAfter`, `monthBefore` now mean "no limit", as in JS.
+
+For later phases:
+- Never use `String.format` for numbers that must match the old app (see CONVERT.md §9).
+- `LocalDate.parse` / `YearMonth.parse` throw on bad input. Dates from the DB and from sync are
+  validated, but anything typed or read by the LLM must go through `parseDisplayDate` first.
+
 ## Phase 2 handed back (2026-12-15)
 
 - **What was ported**

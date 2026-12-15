@@ -14,10 +14,11 @@ private fun validIso(
     month: Int,
     day: Int,
 ): String? {
-    if (month !in 1..12) return null
+    // JS Date.UTC maps years 0-99 to 1900-1999, so the TS version rejects them.
+    if (month !in 1..12 || year < 100) return null
     return try {
         val date = LocalDate.of(year, month, day)
-        "${date.year.toString().padStart(4, '0')}-${pad(date.monthValue)}-${pad(date.dayOfMonth)}"
+        "${date.year}-${pad(date.monthValue)}-${pad(date.dayOfMonth)}"
     } catch (_: DateTimeException) {
         null
     }

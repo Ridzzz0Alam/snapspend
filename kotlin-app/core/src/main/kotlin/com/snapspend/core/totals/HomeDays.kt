@@ -13,8 +13,9 @@ import com.snapspend.core.money.formatLogMoney
 import com.snapspend.core.money.formatMoney
 import java.time.YearMonth
 
-data class HomeReceiptLine(
-    val receipt: ReceiptData,
+/** `receipt` is the caller's own row (e.g. with its id), as with the TS generic `R`. */
+data class HomeReceiptLine<R>(
+    val receipt: R,
     val body: String,
     val total: Long,
     val currency: Currency,
@@ -25,31 +26,39 @@ data class OtherTotal(
     val total: Long,
 )
 
-data class HomeDay(
+data class HomeDay<R>(
     val date: String,
     val total: Long,
     val hasHuf: Boolean,
     val others: List<OtherTotal>,
-    val receipts: List<HomeReceiptLine>,
+    val receipts: List<HomeReceiptLine<R>>,
     val stores: List<String>,
     val logText: String,
 )
 
-fun groupDays(receipts: List<ReceiptData>): List<HomeDay> {
-    val byDay = LinkedHashMap<String, MutableList<ReceiptData>>()
-    for (receipt in receipts) {
-        byDay.getOrPut(receipt.date) { mutableListOf() }.add(receipt)
+fun groupDays(receipts: List<ReceiptData>): List<HomeDay<ReceiptData>> = groupDays(receipts) { it }
+
+/** Groups any rows by day, newest first; `data` reads the receipt fields from a row. */
+fun <R> groupDays(
+    receipts: List<R>,
+    data: (R) -> ReceiptData,
+): List<HomeDay<R>> {
+    val byDay = LinkedHashMap<String, MutableList<R>>()
+    for (row in receipts) {
+        byDay.getOrPut(data(row).date) { mutableListOf() }.add(row)
     }
     return byDay.keys
         .sorted()
         .reversed()
         .map { date ->
-            val list =
-                byDay.getValue(date).sortedWith(Comparator { a, b -> compareInDay(a, b) })
+            val rows =
+                byDay.getValue(date).sortedWith(Comparator { a, b -> compareInDay(data(a), data(b)) })
+            val list = rows.map(data)
             val lines =
-                list.map { receipt ->
+                rows.mapIndexed { index, row ->
+                    val receipt = list[index]
                     HomeReceiptLine(
-                        receipt = receipt,
+                        receipt = row,
                         body = formatReceiptBody(receipt),
                         total = receiptTotal(receipt),
                         currency = currencyOf(receipt.currency),
@@ -88,7 +97,7 @@ fun shareOfMonth(
     return if (pct < 1L && dayTotal > 0L) "<1% of month" else "$pct% of month"
 }
 
-fun otherTotals(lines: List<HomeReceiptLine>): List<OtherTotal> =
+fun otherTotals(lines: List<HomeReceiptLine<*>>): List<OtherTotal> =
     CURRENCIES
         .filter { it != HOME_CURRENCY }
         .mapNotNull { currency ->
@@ -104,7 +113,7 @@ data class DayHeadline(
 )
 
 fun dayHeadline(
-    day: HomeDay,
+    day: HomeDay<*>,
     monthTotal: Long,
 ): DayHeadline {
     if (!day.hasHuf && day.others.isNotEmpty()) {
@@ -126,7 +135,7 @@ fun lineTotalText(
     currency: Currency,
 ): String = "${formatLogMoney(total, currency)} ${if (currency == HOME_CURRENCY) "Ft" else currency.name}"
 
-fun dayTotalLines(day: HomeDay): List<String> =
+fun dayTotalLines(day: HomeDay<*>): List<String> =
     buildList {
         if (day.hasHuf) add("TOTAL - ${lineTotalText(day.total, HOME_CURRENCY)}")
         for (other in day.others) add("TOTAL - ${lineTotalText(other.total, other.currency)}")
