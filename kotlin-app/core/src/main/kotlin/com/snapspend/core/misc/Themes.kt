@@ -1,5 +1,8 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.text.JS_SPACES
+import com.snapspend.core.text.JS_SPACE_CHARS
+
 enum class ColorMode(
     val wire: String,
 ) {
@@ -172,8 +175,8 @@ private val KNOWN_STORES: List<KnownStore> =
         KnownStore(Regex("\\b(kashmiri|kohinoor)\\b", RegexOption.IGNORE_CASE), "#D97706", null),
     )
 
-private val NON_ALPHANUMERIC = Regex("[^a-zA-Z0-9\\s]")
-private val WHITESPACE = Regex("\\s+")
+private val NON_ALPHANUMERIC = Regex("[^a-zA-Z0-9$JS_SPACE_CHARS]")
+private val WHITESPACE = JS_SPACES
 
 /** Recognizable brand-colored monogram for a store name. */
 fun storeVisual(store: String): StoreVisual {

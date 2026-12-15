@@ -70,7 +70,8 @@ private fun JsonObject.primitive(key: String): JsonPrimitive? =
 
 private fun JsonPrimitive.stringOrNull(): String? = if (isString) content else null
 
-private fun JsonPrimitive.numberOrNull(): Double? = if (isString) null else content.toDoubleOrNull()
+/** A finite JSON number; zod's `z.number()` also rejects `1e400` (Infinity). */
+private fun JsonPrimitive.numberOrNull(): Double? = if (isString) null else content.toDoubleOrNull()?.takeIf { it.isFinite() }
 
 private fun validIsoDate(text: String): Boolean {
     if (!ISO_DATE.matches(text)) return false
@@ -104,15 +105,16 @@ private fun requiredString(
     obj: JsonObject,
     key: String,
     issues: Issues,
+    path: String = key,
 ): String? {
     val value = obj[key]
     if (value == null || value is JsonNull) {
-        issues.add(key, "Required")
+        issues.add(path, "Required")
         return null
     }
     val text = (value as? JsonPrimitive)?.stringOrNull()
     if (text == null) {
-        issues.add(key, "Expected string")
+        issues.add(path, "Expected string")
         return null
     }
     return text.trim()
@@ -122,15 +124,16 @@ private fun requiredRawString(
     obj: JsonObject,
     key: String,
     issues: Issues,
+    path: String = key,
 ): String? {
     val value = obj[key]
     if (value == null || value is JsonNull) {
-        issues.add(key, "Required")
+        issues.add(path, "Required")
         return null
     }
     val text = (value as? JsonPrimitive)?.stringOrNull()
     if (text == null) {
-        issues.add(key, "Expected string")
+        issues.add(path, "Expected string")
         return null
     }
     return text
@@ -331,7 +334,7 @@ fun validateReceipt(input: Any?): ValidationResult {
         }
         val base = "items.$index"
         val nameEn =
-            requiredString(item, "nameEn", issues).also { name ->
+            requiredString(item, "nameEn", issues, "$base.nameEn").also { name ->
                 if (name != null && name.isEmpty()) issues.add("$base.nameEn", "Item name is empty")
             }
         val nameOriginal = optionalText(item, "nameOriginal", "$base.nameOriginal", issues)
@@ -339,7 +342,7 @@ fun validateReceipt(input: Any?): ValidationResult {
         val quantity = requiredNumber(item, "quantity", "$base.quantity", issues)
         if (quantity != null && quantity <= 0) issues.add("$base.quantity", "Quantity must be > 0")
         val unitText =
-            requiredRawString(item, "unit", issues)?.also {
+            requiredRawString(item, "unit", issues, "$base.unit")?.also {
                 if (unitOf(it) == null) issues.add("$base.unit", "Invalid enum value")
             }
         val unit = unitText?.let { unitOf(it) }
@@ -348,7 +351,7 @@ fun validateReceipt(input: Any?): ValidationResult {
             issues.add("$base.unitPrice", "Number must be greater than or equal to 0")
         }
         val lineTotal = requiredNumber(item, "lineTotal", "$base.lineTotal", issues)
-        val category = requiredString(item, "category", issues)
+        val category = requiredString(item, "category", issues, "$base.category")
         if (nameEn != null && quantity != null && unit != null && lineTotal != null && category != null) {
             items.add(
                 GeminiLineItem(
@@ -387,12 +390,12 @@ fun validateReceipt(input: Any?): ValidationResult {
         }
         val base = "adjustments.$index"
         val typeText =
-            requiredRawString(adjustment, "type", issues)?.also {
+            requiredRawString(adjustment, "type", issues, "$base.type")?.also {
                 if (adjustmentTypeOf(it) == null) issues.add("$base.type", "Invalid enum value")
             }
         val type = typeText?.let { adjustmentTypeOf(it) }
         val label =
-            requiredString(adjustment, "label", issues).also { text ->
+            requiredString(adjustment, "label", issues, "$base.label").also { text ->
                 if (text != null && text.isEmpty()) issues.add("$base.label", "Adjustment label is empty")
             }
         val amount = requiredNumber(adjustment, "amount", "$base.amount", issues)
@@ -428,9 +431,9 @@ fun validateReceipt(input: Any?): ValidationResult {
                 issues.add("notes", "Expected array")
                 emptyList()
             } else {
-                value.mapNotNull { entry ->
+                value.mapIndexedNotNull { index, entry ->
                     val text = (entry as? JsonPrimitive)?.stringOrNull()
-                    if (text == null) issues.add("notes", "Expected string")
+                    if (text == null) issues.add("notes.$index", "Expected string")
                     text
                 }
             }

@@ -3,7 +3,10 @@ package com.snapspend.core.backup
 import com.snapspend.core.sync.AliasDoc
 import com.snapspend.core.sync.BalanceDoc
 import com.snapspend.core.sync.ReceiptDoc
+import com.snapspend.core.sync.balanceDocProblem
+import com.snapspend.core.sync.receiptDocProblem
 import com.snapspend.core.sync.shouldReplace
+import com.snapspend.core.sync.strictTypeProblem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -73,9 +76,18 @@ fun parseBackup(text: String): ParseBackupResult {
     if (version != null && version > BACKUP_VERSION) {
         return ParseBackupResult.Error("This backup was made by a newer version of Snap Spend.")
     }
-    return try {
-        ParseBackupResult.Ok(backupJson.decodeFromString(Backup.serializer(), text))
-    } catch (_: Exception) {
-        ParseBackupResult.Error("The backup file is damaged (invalid).")
-    }
+    strictTypeProblem(element)?.let { return damaged(it) }
+    val backup =
+        try {
+            backupJson.decodeFromString(Backup.serializer(), text)
+        } catch (_: Exception) {
+            return damaged("invalid")
+        }
+    // What zod's backupSchema checks beyond JSON types (version is the literal 1).
+    if (backup.version != BACKUP_VERSION) return damaged("version: Invalid input")
+    backup.receipts.forEachIndexed { i, doc -> receiptDocProblem(doc)?.let { return damaged("receipts.$i.$it") } }
+    backup.balance?.forEachIndexed { i, doc -> balanceDocProblem(doc)?.let { return damaged("balance.$i.$it") } }
+    return ParseBackupResult.Ok(backup)
 }
+
+private fun damaged(detail: String) = ParseBackupResult.Error("The backup file is damaged ($detail).")

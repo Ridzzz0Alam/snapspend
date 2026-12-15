@@ -6,6 +6,7 @@ import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptData
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.receipt.normalizedKey
+import com.snapspend.core.text.LOCALE_ORDER
 
 data class LabelTotal(
     val label: String,
@@ -69,7 +70,7 @@ fun monthlyTotals(
 private fun sorted(map: Map<String, Long>): List<LabelTotal> =
     map.entries
         .map { LabelTotal(it.key, it.value) }
-        .sortedWith(compareByDescending<LabelTotal> { it.total }.thenBy { it.label })
+        .sortedWith(compareByDescending<LabelTotal> { it.total }.thenBy(LOCALE_ORDER) { it.label })
 
 private fun add(
     map: MutableMap<String, Long>,
@@ -201,7 +202,7 @@ fun topItems(
             }.sortedWith(
                 compareByDescending<TopItem> { it.count }
                     .thenByDescending { it.totalSpent }
-                    .thenBy { it.key },
+                    .thenBy(LOCALE_ORDER) { it.key },
             )
     return if (limit <= 0) emptyList() else ranked.take(limit)
 }

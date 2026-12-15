@@ -57,6 +57,51 @@ For later phases:
 - `LocalDate.parse` / `YearMonth.parse` throw on bad input. Dates from the DB and from sync are
   validated, but anything typed or read by the LLM must go through `parseDisplayDate` first.
 
+## Phase 3 review: PASSED with fixes (2026-12-15)
+
+Checked by the reviewer with **differential runs**: the same inputs through the TypeScript
+(`npx tsx`, the real zod schemas) and through Kotlin, outputs compared:
+- AI receipt validation: 61 responses (valid, EUR/USD, broken in 50 ways): accept/reject, parsed
+  data and issue paths now identical.
+- Wallet: 16 notifications (Hungarian and English UI, refunds, symbols), 12 amounts, 7
+  descriptors, 10 queue lines: identical.
+- Backup: 25 files (valid, old, damaged): accept/reject identical.
+- Sync: every fixture encoded by Kotlin is accepted by the Worker's zod schemas.
+- Prompt (5,209 bytes) and response schema: byte-identical. XLSX: every zip part byte-identical.
+All checks pass: 263 Kotlin tests, TypeScript 586.
+
+Fixed by the reviewer (regression tests in `core/src/test/.../ReviewPhase3Test.kt` and
+`SyncProtocolTest.neverSendsNullCurrency`):
+- **Sync would have stopped.** `ReceiptDoc.currency` was `String? = null` and went out as
+  `"currency": null`; the Worker's schema allows it missing but not null, and one bad doc fails
+  the whole push. Now `currency: String = "HUF"` (missing means HUF, D117).
+- **Wallet payments with a thin space (U+2009) were ignored.** Java `\s` is ASCII-only, JS `\s`
+  is Unicode. New `core/text/JsText.kt` (`JS_SPACE_CHARS`, `JS_SPACE`, `JS_SPACES`), used in
+  Wallet, `cleanApiKey` (a pasted key kept its NBSP), Balance and Themes.
+- **`readyWalletLines` used regexes instead of parsing JSON**; it now parses like `JSON.parse` +
+  `Number(...)`, so odd or cut-off queue lines behave as in the old app.
+- **`validateReceipt` accepted `1e400`** (Infinity) and, for EUR, would have stored Long.MAX
+  cents. Item and note issues now carry their path (`items.0.nameEn`, `notes.1`).
+- **`parseBackup` accepted damaged backups** (unknown kind/unit/type, bad date, empty id,
+  version 0, numbers or booleans written as text). New `receiptDocProblem`, `balanceDocProblem`
+  and `strictTypeProblem` in `SyncProtocol.kt`.
+- **`localMoment` threw on an out-of-range time**, which would crash Home; it now rolls over like
+  JS `new Date(...)`.
+- **Insights label ties** now sort with `java.text.Collator` (`LOCALE_ORDER`), as `localeCompare`
+  did, not raw UTF-16 order.
+
+Found in the **old app**, kept the same on purpose (owner to decide, not a porting bug):
+- The XLSX export has no currency column: a EUR/USD expense shows its cents in the money
+  column (12.50 EUR as 1250).
+
+For later phases:
+- Phase 5 and 9: every doc that comes from outside (backup file, sync pull) must pass
+  `strictTypeProblem` on the raw JSON and `receiptDocProblem` / `balanceDocProblem` before it
+  touches Room. Phase 9: also check `body.id == id` and `body.updatedAt == updatedAt`
+  (zod's superRefine on the request).
+- Phase 9: an unknown `kind` in a pulled doc throws in the sealed-class decoder: catch it per
+  response and show the sync error, never crash.
+
 ## Phase 3 handed back (2026-12-15)
 
 - **What was ported**

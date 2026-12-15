@@ -98,7 +98,11 @@ data class ReceiptDoc(
     val receivedCurrency: String? = null,
     val validFrom: String? = null,
     val validUntil: String? = null,
-    val currency: String? = null,
+    /**
+     * Never null on the wire: the Worker's zod schema allows `currency` to be missing but not
+     * `null`, and one rejected doc fails the whole push. Missing in older docs means HUF (D117).
+     */
+    val currency: String = "HUF",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
@@ -181,3 +185,132 @@ fun shouldReplace(
     existingUpdatedAt: Long?,
     incomingUpdatedAt: Long,
 ): Boolean = existingUpdatedAt == null || incomingUpdatedAt > existingUpdatedAt
+
+private val DOC_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+private val RECEIPT_KINDS = setOf("scanned", "total_only", "manual", "transfer")
+private val UNITS = setOf("pcs", "kg")
+private val ADJUSTMENT_TYPES = setOf("discount", "charge", "points")
+private val CURRENCIES = setOf("HUF", "EUR", "USD")
+private val BALANCE_KINDS = setOf("set", "add")
+
+/**
+ * The checks zod's `receiptDocSchema` makes beyond JSON types (which the decoder already
+ * enforces): ids not empty, enums known, date shape. Returns the first problem as
+ * `path: message` (path relative to the doc), or null when the doc is fine. Use it on every doc
+ * that comes from outside (backup file, sync pull) before it touches the database.
+ */
+fun receiptDocProblem(doc: ReceiptDoc): String? {
+    if (doc.id.isEmpty()) return "id: Too small"
+    if (doc.kind !in RECEIPT_KINDS) return "kind: Invalid option"
+    if (!DOC_DATE.matches(doc.date)) return "date: Invalid string"
+    if (doc.currency !in CURRENCIES) return "currency: Invalid option"
+    doc.items.forEachIndexed { i, item ->
+        if (item.id.isEmpty()) return "items.$i.id: Too small"
+        if (item.unit !in UNITS) return "items.$i.unit: Invalid option"
+        if (!item.quantity.isFinite()) return "items.$i.quantity: Invalid number"
+    }
+    doc.adjustments.forEachIndexed { i, adjustment ->
+        if (adjustment.id.isEmpty()) return "adjustments.$i.id: Too small"
+        if (adjustment.type !in ADJUSTMENT_TYPES) return "adjustments.$i.type: Invalid option"
+    }
+    return null
+}
+
+/** Same as [receiptDocProblem] for a main balance entry (`balanceDocSchema`). */
+fun balanceDocProblem(doc: BalanceDoc): String? {
+    if (doc.id.isEmpty()) return "id: Too small"
+    if (doc.kind !in BALANCE_KINDS) return "kind: Invalid option"
+    return null
+}
+
+private val NUMBER_KEYS =
+    setOf(
+        "version",
+        "exportedAt",
+        "printedTotal",
+        "computedTotal",
+        "createdAt",
+        "updatedAt",
+        "deletedAt",
+        "transferFee",
+        "receivedAmount",
+        "position",
+        "quantity",
+        "unitPrice",
+        "lineTotal",
+        "amount",
+        "at",
+        "cursor",
+        "accepted",
+        "stale",
+    )
+private val BOOLEAN_KEYS = setOf("walletNoReceipt", "more")
+private val TEXT_KEYS =
+    setOf(
+        "format",
+        "id",
+        "kind",
+        "store",
+        "date",
+        "time",
+        "cardLast4",
+        "paymentMethod",
+        "imagePaths",
+        "photos",
+        "walletKey",
+        "walletDescriptor",
+        "rawGeminiJson",
+        "note",
+        "category",
+        "receivedCurrency",
+        "validFrom",
+        "validUntil",
+        "currency",
+        "nameEn",
+        "nameOriginal",
+        "sizeLabel",
+        "unit",
+        "normalizedKey",
+        "type",
+        "label",
+        "appliesTo",
+        "raw",
+        "canonical",
+    )
+
+/**
+ * kotlinx.serialization accepts `"2"` for a number and `"true"` for a boolean; zod doesn't. Walks
+ * the raw JSON and returns the first value of the wrong JSON type as `path: message`, or null.
+ */
+fun strictTypeProblem(
+    element: kotlinx.serialization.json.JsonElement,
+    path: String = "",
+): String? {
+    fun at(key: String) = if (path.isEmpty()) key else "$path.$key"
+    when (element) {
+        is kotlinx.serialization.json.JsonObject ->
+            for ((key, value) in element) {
+                val where = at(key)
+                if (value is JsonPrimitive && value !is kotlinx.serialization.json.JsonNull) {
+                    val isBool = !value.isString && (value.content == "true" || value.content == "false")
+                    val isNumber = !value.isString && !isBool
+                    when (key) {
+                        in NUMBER_KEYS -> if (!isNumber) return "$where: Invalid input: expected number"
+                        in BOOLEAN_KEYS -> if (!isBool) return "$where: Invalid input: expected boolean"
+                        in TEXT_KEYS -> if (!value.isString) return "$where: Invalid input: expected string"
+                    }
+                } else {
+                    strictTypeProblem(value, where)?.let { return it }
+                }
+            }
+        is kotlinx.serialization.json.JsonArray ->
+            element.forEachIndexed { i, value ->
+                if (value is JsonPrimitive && path.endsWith("categories") && !value.isString) {
+                    return "$path.$i: Invalid input: expected string"
+                }
+                strictTypeProblem(value, if (path.isEmpty()) "$i" else "$path.$i")?.let { return it }
+            }
+        else -> Unit
+    }
+    return null
+}

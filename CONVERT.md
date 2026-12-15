@@ -456,6 +456,15 @@ must change. Don't start the next phase before "passed".
   `Double.toString()` prints `5.0E-4` where JS prints `0.0005`.
 - Dropping a TypeScript generic (`<R extends ReceiptData>`): the UI then loses the row's id. Keep
   it as a Kotlin type parameter or a mapping lambda.
+- **Java regex `\s` is ASCII only**, JS `\s` is Unicode (thin space, NBSP, BOM). When porting a
+  TS regex with `\s`, use `JS_SPACE_CHARS` / `JS_SPACE` / `JS_SPACES` from `core/text/JsText.kt`.
+- **A nullable field with `= null` that zod marks `.optional()` but not `.nullable()`** is sent as
+  `null` (we use `explicitNulls`) and the Worker rejects the whole push. Give it a real default.
+- **kotlinx.serialization accepts `"2"` for a number and `"true"` for a boolean**; zod doesn't.
+  Run `strictTypeProblem` on raw JSON from outside before decoding.
+- **`localeCompare`** is not `compareTo`: use `LOCALE_ORDER` (a `Collator`) for names.
+- **Validating by hand instead of zod:** run the TS and the Kotlin on the same inputs and compare
+  (`npx tsx` runs the TS schemas). Hand-written validators drift in the details.
 - `LocalDate.now()` without a zone, or the device zone where the TS uses a fixed rule. Check `dates.ts`.
 - kotlinx.serialization dropping `null` fields (set `explicitNulls = true`) or failing on
   unknown fields (set `ignoreUnknownKeys = true`). Sync breaks silently otherwise.

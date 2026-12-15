@@ -29,17 +29,23 @@ class SyncProtocolTest {
             else -> element
         }
 
-    private fun roundTrip(path: String) {
-        val original = resource(path)
-        val doc = SyncJson.decodeFromString<SyncDoc>(original)
+    private fun roundTrip(
+        path: String,
+        expected: String = resource(path),
+    ) {
+        val doc = SyncJson.decodeFromString<SyncDoc>(resource(path))
         val encoded = SyncJson.encodeToString(SyncDoc.serializer(), doc)
-        assertEquals(dropNulls(tree(original)), dropNulls(tree(encoded)), path)
+        assertEquals(dropNulls(tree(expected)), dropNulls(tree(encoded)), path)
     }
 
     @Test
     fun roundTripsEveryDocumentKind() {
         roundTrip("/sync/receipt_full.json")
-        roundTrip("/sync/receipt_old.json")
+        // An old doc has no currency; it goes back out as HUF, never as null (zod rejects null).
+        roundTrip(
+            "/sync/receipt_old.json",
+            resource("/sync/receipt_old.json").replace("\"createdAt\"", "\"currency\":\"HUF\",\"createdAt\""),
+        )
         roundTrip("/sync/categories.json")
         roundTrip("/sync/aliases.json")
         roundTrip("/sync/balance.json")
@@ -62,7 +68,7 @@ class SyncProtocolTest {
         assertTrue(doc is ReceiptSyncDoc)
         assertNull(doc.body.photos)
         assertNull(doc.body.walletKey)
-        assertNull(doc.body.currency)
+        assertEquals("HUF", doc.body.currency)
         assertEquals("manual", doc.body.kind)
         assertEquals(6490L, doc.body.printedTotal)
     }
@@ -103,5 +109,13 @@ class SyncProtocolTest {
         val response = SyncResponse(accepted = 2, stale = 0, docs = docs, cursor = 9, more = false)
         val responseText = SyncJson.encodeToString(response)
         assertEquals(response, SyncJson.decodeFromString<SyncResponse>(responseText))
+    }
+
+    @Test
+    fun neverSendsNullCurrency() {
+        val doc = SyncJson.decodeFromString<SyncDoc>(resource("/sync/receipt_old.json"))
+        val encoded = SyncJson.encodeToString(SyncDoc.serializer(), doc)
+        assertTrue("\"currency\":\"HUF\"" in encoded, encoded)
+        assertTrue("\"currency\":null" !in encoded, encoded)
     }
 }

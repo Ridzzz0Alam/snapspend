@@ -1,5 +1,11 @@
 package com.snapspend.core.wallet
 
+import com.snapspend.core.text.JS_SPACE
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -46,7 +52,8 @@ private val CURRENCY_SYMBOLS =
         "\u00A3" to "GBP",
     )
 
-private val AMOUNT_SPACE = Regex("[\\s\u00A0\u202F]")
+// A thin space (U+2009) in a notification ("HUF 1,000.00") must not hide the payment.
+private val AMOUNT_SPACE = JS_SPACE
 private val TEXT_SPACE = Regex("[\u00A0\u202F]")
 private val AMOUNT_SHAPE = Regex("^\\d[\\d.,]*\$")
 private val FRACTION = Regex("^\\d{1,2}\$")
@@ -62,11 +69,6 @@ private val REFUND = Regex("\\b(refund|refunded|returned)\\b|visszat\u00E9r\u00E
 
 private val SPACES_PLUS = Regex("[\\s\\p{Zs}]+")
 private val CODE_CHAR = Regex("\\d|[:*#/]")
-
-private val POST_TIME_KEY =
-    Regex("\"postTime\"\\s*:\\s*(null|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?|\"[^\"]*\")")
-private val WHEN_KEY =
-    Regex("\"when\"\\s*:\\s*(null|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?|\"[^\"]*\")")
 
 const val WALLET_IMPORT_DELAY_MS: Long = 3 * 60_000L
 
@@ -95,9 +97,11 @@ fun parseWalletNotification(raw: RawWalletNotification): WalletPayment? {
 
     var currency: String? = null
     var amountText: String? = null
-    val codeFirst = CODE_FIRST.find(text)
-    val amountFirst = AMOUNT_FIRST.find(text)
-    val symbolFirst = SYMBOL_FIRST.find(text)
+    // Match on a copy with every JS whitespace as a plain space (1:1, so `\s?` still means one).
+    val matchText = text.replace(JS_SPACE, " ")
+    val codeFirst = CODE_FIRST.find(matchText)
+    val amountFirst = AMOUNT_FIRST.find(matchText)
+    val symbolFirst = SYMBOL_FIRST.find(matchText)
     if (codeFirst != null) {
         currency = codeFirst.groupValues[1]
         amountText = codeFirst.groupValues[2]
@@ -115,8 +119,8 @@ fun parseWalletNotification(raw: RawWalletNotification): WalletPayment? {
     if (parsed == null || parsed <= 0.0) return null
     val amount = if (currency == "HUF") Math.round(parsed).toDouble() else parsed
 
-    val card = CARD.find(text)
-    val refund = REFUND.containsMatchIn("$title $text")
+    val card = CARD.find(matchText)
+    val refund = REFUND.containsMatchIn("$title $matchText")
 
     val d = Instant.ofEpochMilli(raw.`when`).atZone(ZoneId.systemDefault())
     val key = raw.key?.trim()
@@ -228,21 +232,24 @@ fun describeWalletMatch(
     return "${c.store}, $d/$m/$y$time, ${formatFt(c.total)}"
 }
 
-private fun numberAfterKey(
-    line: String,
-    pattern: Regex,
-): Pair<Boolean, Double?> {
-    val match = pattern.find(line) ?: return false to null
-    val token = match.groupValues[1]
-    val value =
-        when {
-            token == "null" -> null
-            token.startsWith("\"") -> token.substring(1, token.length - 1).toDoubleOrNull() ?: Double.NaN
-            else -> token.toDoubleOrNull() ?: Double.NaN
-        }
-    return true to value
+private val QUEUE_JSON = Json { isLenient = false }
+
+/** JS `Number(v)` for a JSON value: numbers, numeric strings ("" is 0), booleans as 1 / 0. */
+private fun jsNumber(value: kotlinx.serialization.json.JsonElement?): Double {
+    if (value !is JsonPrimitive || value is JsonNull) return Double.NaN
+    if (value.isString) {
+        val t = value.content.trim()
+        return if (t.isEmpty()) 0.0 else t.toDoubleOrNull() ?: Double.NaN
+    }
+    value.booleanOrNull?.let { return if (it) 1.0 else 0.0 }
+    return value.content.toDoubleOrNull() ?: Double.NaN
 }
 
+/**
+ * How many of the queued lines (oldest first) are old enough to import now (D108). Only a
+ * leading run counts, because the native queue drops lines from the front. A line without a
+ * readable time (or not valid JSON) counts as ready so it can never hold the queue up.
+ */
 fun readyWalletLines(
     lines: List<String>,
     now: Long,
@@ -250,9 +257,15 @@ fun readyWalletLines(
 ): Int {
     var n = 0
     for (line in lines) {
-        val (hasPostTime, postTime) = numberAfterKey(line, POST_TIME_KEY)
-        val posted = if (hasPostTime && postTime != null) postTime else numberAfterKey(line, WHEN_KEY).second
-        if (posted != null && posted.isFinite() && posted > 0.0 && now.toDouble() - posted < delayMs.toDouble()) break
+        val raw = runCatching { QUEUE_JSON.parseToJsonElement(line) }.getOrNull() as? JsonObject
+        val posted =
+            if (raw == null) {
+                Double.NaN
+            } else {
+                val postTime = raw["postTime"]
+                jsNumber(if (postTime == null || postTime is JsonNull) raw["when"] else postTime)
+            }
+        if (posted.isFinite() && posted > 0.0 && now.toDouble() - posted < delayMs.toDouble()) break
         n++
     }
     return n

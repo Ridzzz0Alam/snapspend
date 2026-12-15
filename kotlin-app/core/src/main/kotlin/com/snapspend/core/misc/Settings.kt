@@ -1,12 +1,14 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.text.JS_SPACES
+
 /** Matches `DEFAULT_GEMINI_MODEL` in `src/lib/gemini.ts`; the client itself is not ported here. */
 const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 private const val MASK = "••••••••"
 
 /** A pasted key often carries spaces or a line break; API keys never contain whitespace. */
-fun cleanApiKey(input: String): String = input.replace(Regex("\\s+"), "")
+fun cleanApiKey(input: String): String = input.replace(JS_SPACES, "")
 
 /** `••••••••abcd`. Keys shorter than 8 characters are fully hidden. */
 fun maskApiKey(key: String?): String {

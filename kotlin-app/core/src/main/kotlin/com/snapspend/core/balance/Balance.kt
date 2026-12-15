@@ -1,5 +1,6 @@
 package com.snapspend.core.balance
 
+import com.snapspend.core.text.JS_SPACE_CHARS
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -44,8 +45,14 @@ fun localMoment(
     val timeParts = time.split(':')
     val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 0
     val minute = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
+    // Like JS `new Date(y, m - 1, d, h, min)`: out-of-range parts roll over instead of throwing,
+    // so one odd stored time can't crash Home. Years 0-99 mean 1900-1999 in JS.
     return LocalDateTime
-        .of(year, month, day, hour, minute)
+        .of(if (year in 0..99) year + 1900 else year, 1, 1, 0, 0)
+        .plusMonths((month - 1).toLong())
+        .plusDays((day - 1).toLong())
+        .plusHours(hour.toLong())
+        .plusMinutes(minute.toLong())
         .atZone(ZoneId.systemDefault())
         .toInstant()
         .toEpochMilli()
@@ -97,7 +104,7 @@ fun computeBalance(
     )
 }
 
-private val TRAILING_FT = Regex("\\s*Ft$", RegexOption.IGNORE_CASE)
+private val TRAILING_FT = Regex("[$JS_SPACE_CHARS]*Ft$", RegexOption.IGNORE_CASE)
 private val FORINTS = Regex("^-?\\d{1,3}([ ,.]?\\d{3})*$|^-?\\d+$")
 private val GROUP_SEPARATORS = Regex("[ ,.]")
 private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
