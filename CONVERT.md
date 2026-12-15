@@ -48,6 +48,10 @@ back (see §7). Don't start the next phase until the reviewer says it passed.
   data is lost, and Google sign-in breaks.
 - **Do not change anything in `server/`** except the one move described in Phase 1, step 1.
   Don't deploy the Worker. Don't touch Neon or R2.
+- **The owner's current app (`com.snapspend.app`, the React Native build) stays installed and in
+  daily use on both phones for the whole conversion** (owner, 2026-12-15). Never uninstall it,
+  install over it, or clear its data. All testing uses the preview build (`com.snapspend.app.preview`)
+  beside it. It is replaced only in Phase 10, and only after the owner says the Kotlin app is done.
 - **Do not delete the TypeScript app** until Phase 10. Both must build side by side until then.
 - **Git:** small commits, conventional messages (`feat:`, `fix:`, `test:`, `chore:`), one per
   finished step. **No `Co-Authored-By` trailers, no "Generated with" lines, no AI names in commits,
