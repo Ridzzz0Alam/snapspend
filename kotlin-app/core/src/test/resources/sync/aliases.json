@@ -1,0 +1,15 @@
+{
+  "kind": "aliases",
+  "id": "all",
+  "updatedAt": 1765100000000,
+  "body": [
+    {
+      "raw": "INTERSPAR",
+      "canonical": "SPAR (Interspar)"
+    },
+    {
+      "raw": "TESCO EXTRA",
+      "canonical": "TESCO"
+    }
+  ]
+}

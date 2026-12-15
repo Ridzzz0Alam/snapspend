@@ -1,5 +1,10 @@
 import { handleSync, MemoryStore } from '../server/src/sync';
-import { MAX_PULL, shouldReplace, type ReceiptDoc, type SyncDoc } from '../src/lib/syncProtocol';
+import {
+  MAX_PULL,
+  shouldReplace,
+  type ReceiptDoc,
+  type SyncDoc,
+} from '../server/src/shared/syncProtocol';
 
 function receipt(id: string, updatedAt: number, extra: Partial<ReceiptDoc> = {}): SyncDoc {
   const body: ReceiptDoc = {

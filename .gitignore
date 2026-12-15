@@ -49,3 +49,10 @@ credentials*
 # Gradle output of local native modules
 modules/*/android/build/
 modules/*/android/.gradle/
+
+# Kotlin app build output
+/kotlin-app/.gradle/
+/kotlin-app/**/build/
+/kotlin-app/.kotlin/
+/kotlin-app/local.properties
+

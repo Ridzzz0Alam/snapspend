@@ -1,0 +1,62 @@
+{
+  "kind": "receipt",
+  "id": "6f0a2f4e-2b7e-4a1a-9c2d-1e3f4a5b6c7d",
+  "updatedAt": 1765200000000,
+  "body": {
+    "id": "6f0a2f4e-2b7e-4a1a-9c2d-1e3f4a5b6c7d",
+    "kind": "scanned",
+    "store": "EDEKA",
+    "date": "2026-12-04",
+    "time": "14:25",
+    "printedTotal": 339,
+    "computedTotal": 339,
+    "cardLast4": "4821",
+    "paymentMethod": "card",
+    "imagePaths": "[\"file:///data/user/0/com.snapspend.app/files/receipts/6f0a2f4e-2b7e-4a1a-9c2d-1e3f4a5b6c7d/page-1.jpg\"]",
+    "photos": "[\"page-1.jpg\"]",
+    "walletKey": "2026-12-04T14:25|EDEKA|339",
+    "walletDescriptor": "EDEKA SAGT DANKE",
+    "walletNoReceipt": false,
+    "rawGeminiJson": "{\"kind\":\"scanned\",\"store\":\"EDEKA\"}",
+    "note": null,
+    "category": null,
+    "transferFee": null,
+    "receivedAmount": null,
+    "receivedCurrency": null,
+    "validFrom": null,
+    "validUntil": null,
+    "currency": "EUR",
+    "createdAt": 1765199000000,
+    "updatedAt": 1765200000000,
+    "deletedAt": null,
+    "items": [
+      {
+        "id": "0d1c2b3a-1111-4222-8333-944455556666",
+        "position": 0,
+        "nameEn": "Milk",
+        "nameOriginal": "MILCH",
+        "sizeLabel": "1L",
+        "quantity": 1,
+        "unit": "pcs",
+        "unitPrice": 129,
+        "lineTotal": 129,
+        "category": "Dairy & Eggs",
+        "normalizedKey": "milk 1l"
+      },
+      {
+        "id": "0d1c2b3a-7777-4888-8999-aaaabbbbcccc",
+        "position": 1,
+        "nameEn": "Bread",
+        "nameOriginal": "BROT",
+        "sizeLabel": null,
+        "quantity": 2,
+        "unit": "pcs",
+        "unitPrice": 105,
+        "lineTotal": 210,
+        "category": "Bakery",
+        "normalizedKey": "bread"
+      }
+    ],
+    "adjustments": []
+  }
+}

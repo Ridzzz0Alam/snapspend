@@ -1,0 +1,15 @@
+{
+  "kind": "balance",
+  "id": "5c4b3a2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+  "updatedAt": 1765150000000,
+  "body": {
+    "id": "5c4b3a2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+    "kind": "set",
+    "amount": 500000,
+    "note": "Opening balance",
+    "at": 1765150000000,
+    "createdAt": 1765150000000,
+    "updatedAt": 1765150000000,
+    "deletedAt": null
+  }
+}

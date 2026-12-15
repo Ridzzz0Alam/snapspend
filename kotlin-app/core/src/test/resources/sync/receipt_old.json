@@ -1,0 +1,25 @@
+{
+  "kind": "receipt",
+  "id": "2b9d6c1a-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+  "updatedAt": 1762000000000,
+  "body": {
+    "id": "2b9d6c1a-3e4f-4a5b-8c6d-7e8f9a0b1c2d",
+    "kind": "manual",
+    "store": "Kashmiri Bazar",
+    "date": "2026-11-06",
+    "time": null,
+    "printedTotal": 6490,
+    "computedTotal": 6490,
+    "cardLast4": null,
+    "paymentMethod": null,
+    "imagePaths": null,
+    "rawGeminiJson": null,
+    "note": null,
+    "category": "Other",
+    "createdAt": 1762000000000,
+    "updatedAt": 1762000000000,
+    "deletedAt": null,
+    "items": [],
+    "adjustments": []
+  }
+}

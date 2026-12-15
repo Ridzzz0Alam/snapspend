@@ -5,7 +5,7 @@
  *   PUT /v1/photos/<receiptId>/page-N.jpg   body: the JPEG (≤ 5 MB)   -> { stored: true }
  *   GET /v1/photos/<receiptId>/page-N.jpg                              -> the JPEG, or 404
  */
-import { looksLikeJpeg, MAX_PHOTO_BYTES, parsePhotoKey } from '../../src/lib/photoSync';
+import { looksLikeJpeg, MAX_PHOTO_BYTES, parsePhotoKey } from './shared/photoSync';
 
 export interface PhotoBucket {
   put(key: string, bytes: Uint8Array): Promise<void>;

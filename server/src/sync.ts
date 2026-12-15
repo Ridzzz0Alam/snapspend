@@ -9,7 +9,7 @@ import {
   type DocKind,
   type SyncDoc,
   type SyncResponse,
-} from '../../src/lib/syncProtocol';
+} from './shared/syncProtocol';
 
 export interface StoredDoc {
   doc: SyncDoc;

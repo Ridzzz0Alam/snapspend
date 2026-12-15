@@ -17,7 +17,7 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-import type { DocKind, SyncDoc } from '../../src/lib/syncProtocol';
+import type { DocKind, SyncDoc } from './shared/syncProtocol';
 import {
   bearerHash,
   DEVICE_ID_LENGTH,
@@ -29,7 +29,7 @@ import {
 } from './auth';
 import { handlePhoto, photoPath, type PhotoBucket } from './photos';
 import { handleSync, docKey, type StoredDoc, type SyncStore } from './sync';
-import { MAX_PHOTO_BYTES } from '../../src/lib/photoSync';
+import { MAX_PHOTO_BYTES } from './shared/photoSync';
 
 export interface Env {
   DATABASE_URL: string;
