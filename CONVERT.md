@@ -323,9 +323,12 @@ config plugins (their effects move into Gradle, §2 and §4.8), and `metro`/`bab
 
 ## 6. Phases
 
-Each phase ends with: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug`
-green, a commit, and a hand-back (§7). Phases 5 to 10 also need the app to launch on the OnePlus 7
-(`./gradlew installDebug`).
+Each phase ends with: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`
+green, a commit, and a hand-back (§7). Phases 5 to 9 also need the app to launch on the OnePlus 7
+with the **preview** build (`./gradlew installPreview`: package `com.snapspend.app.preview`,
+name "Snap Spend Preview", installs beside the real app). **Never run `installDebug` or
+`installRelease` on the OnePlus before Phase 10**: they use the real package and would replace
+the owner's daily app. Composables are PascalCase (`.editorconfig` allows it for ktlint).
 
 ### Phase 1: Skeleton and shared contract
 1. **Keep the Worker building without `src/`:** copy `src/lib/syncProtocol.ts` and
@@ -391,12 +394,13 @@ import (compatible both ways), XLSX export, share sheet.
 1. Reviewer-led side-by-side check on the OnePlus (§8). Fix every difference.
 2. Install the Kotlin release APK **over** the existing app on the OnePlus. The legacy import runs,
    and the counts must match the old app's developer panel. Sync works after signing in again.
-3. Only after the owner confirms: delete the React Native app (`app/`, `src/`, `__tests__/`
+3. Add `zod` to `server/package.json` (the Worker resolves it from the root `node_modules` today).
+4. Only after the owner confirms: delete the React Native app (`app/`, `src/`, `__tests__/`
    except those still used by `server/`, `modules/`, `plugins/`, `package.json` and the other Expo
    configs), keep `server/` (with its own `package.json`, plus a Jest or Vitest setup for
    `syncServer.test.ts` moved into `server/`), update `CLAUDE.md` (stack, folder layout, commands),
    `README.md` and `docs/DECISIONS.md` (D119 done).
-4. The S23 is updated last, and only when the owner asks.
+5. The S23 is updated last, and only when the owner asks.
 
 ---
 

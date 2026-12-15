@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    snapSpendTitle()
+                    SnapSpendTitle()
                 }
             }
         }
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun snapSpendTitle() {
+private fun SnapSpendTitle() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
     }
@@ -37,8 +37,8 @@ private fun snapSpendTitle() {
 
 @Preview(showBackground = true)
 @Composable
-private fun snapSpendTitlePreview() {
+private fun SnapSpendTitlePreview() {
     MaterialTheme {
-        Surface { snapSpendTitle() }
+        Surface { SnapSpendTitle() }
     }
 }

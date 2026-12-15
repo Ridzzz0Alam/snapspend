@@ -3,6 +3,35 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
+## Phase 1 review: PASSED (2026-12-15)
+
+Checked by the reviewer:
+- Shared files `server/src/shared/syncProtocol.ts` and `photoSync.ts` are byte-identical to the
+  old `src/lib` files; `src/lib` re-exports them. The Worker bundles (`wrangler deploy --dry-run`,
+  nothing deployed).
+- `npx tsc --noEmit`, `server` typecheck, `npx jest` (586/586) and
+  `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug assembleRelease ktlintCheck` all pass.
+- Release APK signer SHA-256 `4ad8598b...0fdf` equals the app installed on the OnePlus
+  (versionCode 1), and the new versionCode is 2, so it will install over it with data kept.
+- Commit has no AI attribution.
+
+Fixed by the reviewer:
+- **Compose names back to PascalCase.** Lowercase composables were a workaround for ktlint;
+  `kotlin-app/.editorconfig` now sets `ktlint_function_naming_ignore_when_annotated_with = Composable`.
+  From now on every composable is PascalCase (`HomeScreen`, `SettingsRow`).
+- **New `preview` build type** (`com.snapspend.app.preview`, name "Snap Spend Preview",
+  `app/src/preview/res`). It installs beside the real app, so every phase can be checked on the
+  OnePlus without replacing it. Installed and launched on the OnePlus: shows "Snap Spend Preview".
+
+For later phases:
+- Phase 9: Google sign-in only works for `com.snapspend.app` (OAuth client), so sign-in is checked
+  with the release build at the switch, not in the preview build.
+- Phase 5: the preview app can't read the real app's database (separate sandbox). Test the
+  legacy importer with fixture DBs and a copy of the owner's DB pulled by the reviewer.
+- Phase 10: the Worker resolves `zod` from the repo-root `node_modules`. Before the React Native
+  files are deleted, add `zod` to `server/package.json`.
+- AGP 9 deprecation warnings (`android.builtInKotlin=false`, old DSL) are accepted for now.
+
 ## Phase 1 handed back (2026-12-15)
 
 - **What was ported**

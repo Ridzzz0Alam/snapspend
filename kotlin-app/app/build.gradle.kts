@@ -45,6 +45,13 @@ android {
                     signingConfigs.getByName("debug")
                 }
         }
+        // Installs beside the real app (own package and name), so each conversion phase can be
+        // checked on the phone without replacing the owner's daily app (CONVERT.md §7).
+        create("preview") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".preview"
+            matchingFallbacks += "debug"
+        }
         release {
             isMinifyEnabled = false
             isShrinkResources = false
