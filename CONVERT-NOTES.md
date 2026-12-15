@@ -32,6 +32,50 @@ For later phases:
   files are deleted, add `zod` to `server/package.json`.
 - AGP 9 deprecation warnings (`android.builtInKotlin=false`, old DSL) are accepted for now.
 
+## Phase 2 handed back (2026-12-15)
+
+- **What was ported**
+  - `src/lib/money.ts` -> `core/money/Money.kt` (Currency enum, formatting, parsing, minor units).
+  - `src/lib/format.ts` -> `core/format/DailyLogFormat.kt` (Daily Log, item tokens, ordering).
+  - `src/lib/totals.ts` -> `core/totals/Totals.kt` (computed, points, receipt, day totals, sanity check).
+  - `src/lib/dates.ts` -> `core/totals/Dates.kt` (`java.time`, display dates, times, pass end).
+  - `src/lib/ranges.ts` -> `core/totals/Ranges.kt`, `src/lib/calendar.ts` -> `core/totals/Calendar.kt`.
+  - `src/lib/homeDays.ts` -> `core/totals/HomeDays.kt`, `src/lib/monthView.ts` -> `core/totals/MonthView.kt`.
+  - `src/lib/categories.ts` -> `core/items/Categories.kt`.
+  - `src/lib/normalize.ts` -> `core/receipt/Normalize.kt`, with the Gemini data shapes in
+    `core/receipt/ReceiptSchema.kt` and the plain model in `core/model/Receipt.kt`.
+  - Golden expected strings in `core/src/test/resources/golden/golden1.txt` to `golden3.txt`,
+    byte-for-byte equal to `__tests__/fixtures/golden.ts` (checked with a temporary Jest test).
+- **Tests**
+  - Kotlin: 85 passing tests (84 new Phase 2 tests plus the Phase 1 skeleton test).
+  - TypeScript Phase 2 files: 141 assertions. Ported all of them except the 4 assertions in
+    `currency.test.ts` that need `validateReceipt` / `validateDraft`; those belong to Phase 3.
+  - Also ported the pure `checkStoreAlias` (2 tests) and `checkCategoryName` (2 tests) cases from
+    `lists.test.ts`, which cover `normalize.ts` and `categories.ts`.
+  - Money loops cover the same 58 assertion cases (format, round trip, 26 valid parses, 12 rejects).
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL`.
+  - `./gradlew ktlintCheck`: passes after `ktlintFormat`.
+  - `npx tsc --noEmit`: passes.
+  - `npx jest --runInBand`: `44 passed`, `586 passed`.
+- **Known gaps, guesses, differences**
+  - Money is `Long` only, as required. The TypeScript case `formatAmount(581.006)` is not
+    applicable because Kotlin never holds non-integer money; it is tested as `581`.
+  - Dates use `java.time.LocalDate` instead of JS `Date`. `isoFromDate` takes a `LocalDate`, and the
+    caller supplies the local date. `passEndFor` was also ported and got 4 extra assertions.
+  - `normalizeReceipt` is fed an already-validated `GeminiReceipt` in the test. Reading raw Gemini
+    JSON, coercion and rejection is Phase 3 (`receiptSchema`).
+  - `groupDays` is not generic in Kotlin because `ReceiptData` is final. `HomeDay` holds
+    `ReceiptData`; the TS extra-fields generic has no Kotlin equivalent yet.
+  - The kg quantity uses `String.format(Locale.ROOT, "%.3f", ...)`, matching `toFixed(3)` for the
+    tested values. Thousands grouping is hand-written, not locale-based.
+  - `formatRange` keeps the en dash U+2013 and the Daily Log keeps U+00D7 and U+2212.
+  - The SPEC §6 fixture check reads `docs/SPEC.md` through the `repoRoot` system property set by
+    `core/build.gradle.kts`.
+- **Reviewer checks on the phone**
+  - None needed yet. Phase 2 is pure `core` code and has no UI.
+
 ## Phase 1 handed back (2026-12-15)
 
 - **What was ported**

@@ -18,4 +18,5 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    systemProperty("repoRoot", rootProject.projectDir.parentFile.absolutePath)
 }
