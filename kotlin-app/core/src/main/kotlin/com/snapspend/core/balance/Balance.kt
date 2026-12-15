@@ -1,0 +1,114 @@
+package com.snapspend.core.balance
+
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+enum class BalanceKind {
+    SET,
+    ADD,
+}
+
+data class BalanceEntry(
+    val id: String,
+    val kind: BalanceKind,
+    val amount: Long,
+    val note: String?,
+    val at: Long,
+    val deletedAt: Long?,
+)
+
+data class BalanceExpense(
+    val date: String,
+    val time: String?,
+    val createdAt: Long,
+    val total: Long,
+)
+
+data class BalanceSummary(
+    val balance: Long,
+    val since: BalanceEntry,
+    val added: Long,
+    val spent: Long,
+)
+
+/** Epoch ms of an ISO date and `HH:MM` on the device clock. */
+fun localMoment(
+    date: String,
+    time: String,
+): Long {
+    val dateParts = date.split('-')
+    val year = dateParts.getOrNull(0)?.toIntOrNull() ?: 1970
+    val month = dateParts.getOrNull(1)?.toIntOrNull() ?: 1
+    val day = dateParts.getOrNull(2)?.toIntOrNull() ?: 1
+    val timeParts = time.split(':')
+    val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 0
+    val minute = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
+    return LocalDateTime
+        .of(year, month, day, hour, minute)
+        .atZone(ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+}
+
+/** Whether an expense happened after `at`. */
+fun expenseAfter(
+    e: BalanceExpense,
+    at: Long,
+): Boolean {
+    val day =
+        Instant
+            .ofEpochMilli(at)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+            .toString()
+    if (e.date != day) return e.date > day
+    val time = e.time
+    return if (!time.isNullOrEmpty()) localMoment(e.date, time) > at else e.createdAt > at
+}
+
+/** The latest live "set" entry, or null when the balance was never set. */
+fun latestSet(entries: List<BalanceEntry>): BalanceEntry? {
+    var best: BalanceEntry? = null
+    for (e in entries) {
+        if (e.deletedAt != null || e.kind != BalanceKind.SET) continue
+        val current = best
+        if (current == null || e.at > current.at) best = e
+    }
+    return best
+}
+
+/** The balance now, or null when it was never set. */
+fun computeBalance(
+    entries: List<BalanceEntry>,
+    expenses: List<BalanceExpense>,
+): BalanceSummary? {
+    val since = latestSet(entries) ?: return null
+    val added =
+        entries
+            .filter { it.deletedAt == null && it.kind == BalanceKind.ADD && it.at > since.at }
+            .sumOf { it.amount }
+    val spent = expenses.filter { expenseAfter(it, since.at) }.sumOf { it.total }
+    return BalanceSummary(
+        balance = since.amount + added - spent,
+        since = since,
+        added = added,
+        spent = spent,
+    )
+}
+
+private val TRAILING_FT = Regex("\\s*Ft$", RegexOption.IGNORE_CASE)
+private val FORINTS = Regex("^-?\\d{1,3}([ ,.]?\\d{3})*$|^-?\\d+$")
+private val GROUP_SEPARATORS = Regex("[ ,.]")
+private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
+
+/**
+ * Parses a forint amount typed by the owner: digits with optional spaces, commas or dots as
+ * thousands separators. Whole forints only. Null if not a number.
+ */
+fun parseForints(input: String): Long? {
+    val s = TRAILING_FT.replace(input.trim(), "")
+    if (!FORINTS.matches(s)) return null
+    val n = s.replace(GROUP_SEPARATORS, "").toLongOrNull() ?: return null
+    return if (n >= -MAX_SAFE_INTEGER && n <= MAX_SAFE_INTEGER) n else null
+}

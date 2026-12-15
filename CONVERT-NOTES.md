@@ -57,6 +57,59 @@ For later phases:
 - `LocalDate.parse` / `YearMonth.parse` throw on bad input. Dates from the DB and from sync are
   validated, but anything typed or read by the LLM must go through `parseDisplayDate` first.
 
+## Phase 3 handed back (2026-12-15)
+
+- **What was ported**
+  - Receipt contract: `receiptSchema` -> `receipt/ReceiptSchema.kt` (zod-equivalent validation,
+    coercion, cents, abs adjustments, HUF whole-forint checks), `receiptPrompt` ->
+    `receipt/ReceiptPrompt.kt` (prompt and response schema), `reviewDraft` ->
+    `receipt/ReviewDraft.kt` (extract/stored drafts, modes, simple form, validation).
+  - Maths and lists: `insights` -> `totals/Insights.kt`, `priceHistory` ->
+    `items/PriceHistory.kt`, `search` -> `items/Search.kt`, `balance` -> `balance/Balance.kt`,
+    `transfers` -> `balance/Transfers.kt`.
+  - Wallet: `wallet` -> `wallet/Wallet.kt` (notification parsing, store names, matches,
+    3-minute readiness).
+  - Misc: `retention`, `scanQueue`, `notifications`, `settings`, `nativeError`, `themes`,
+    `photoGallery` -> `misc/`.
+  - Sync and export: `syncProtocol` -> `sync/SyncProtocol.kt`, `photoSync` ->
+    `sync/PhotoSync.kt`, `backup` parse and merge decision -> `backup/Backup.kt`, `xlsx` and
+    `exportWorkbook` -> `export/`.
+  - `GeminiTypes.kt` is a small placeholder for `ExtractedReceipt` / `GeminiError` until the LLM
+    clients in Phase 4; `DEFAULT_GEMINI_MODEL` is local in `misc/Settings.kt` for the same reason.
+  - `ReceiptData` gained the optional card, payment, note, category, transfer, pass and
+    raw-Gemini fields used by these modules.
+- **Tests**
+  - Kotlin: 254 passing tests, 163 new in this phase (including the reviewer's 6 Phase 2 cases).
+  - TypeScript Phase 3 set: 234 assertions. Pure `core` behaviour is ported for every module.
+  - Deferred because they need the Room/app layers: wallet database 17 assertions, backup
+    database merge 8, photo-sync repository/Worker/migration/two-phone 11, non-shop database 4.
+    `sync.test.ts` and `syncApi.test.ts` belong to Phases 5 and 9.
+  - The three sync fixtures round-trip through Kotlin serialization; the old receipt fixture is
+    compared after dropping null fields because `encodeDefaults = true` writes the optional
+    fields as JSON null.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL`.
+  - `npx tsc --noEmit`: passes.
+  - `npx jest --runInBand`: `44 passed`, `586 passed`.
+- **Known gaps, guesses, differences**
+  - Added `kotlinx-serialization-json` 1.13.0 and the Kotlin serialization plugin. Sync uses
+    `ignoreUnknownKeys`, `explicitNulls`, `encodeDefaults` and a custom quantity serializer so
+    whole quantities serialize as integers, not `1.0`.
+  - Sync document enums stay `String` in the models, so unknown kinds/units survive; the Worker
+    remains the validator. `ReceiptSchema` uses typed Kotlin enums for the LLM contract.
+  - Backup `parseBackup` and a pure `mergeOutcome` are ported; applying receipts to a database
+    (`applyReceiptDoc` / `mergeBackup`) is Phase 5.
+  - `WalletPayment.amount` is `Double` because a foreign notification can have decimals; stored
+    expense totals stay `Long`, and matching compares the converted value.
+  - `nativeError` approximates React Native's `cause.stackElements` with `Throwable.stackTrace`.
+  - `themes` gradients and chart colours are Kotlin lists instead of TS tuples.
+  - `retention` is an enum with `wire` / `label` / `months`; `settings` keeps the default Gemini
+    model locally until Phase 4.
+  - Label ties in Insights use Kotlin string order, not `localeCompare`.
+- **Reviewer checks on the phone**
+  - None needed yet. Phase 3 is still pure `core` code.
+
 ## Phase 2 handed back (2026-12-15)
 
 - **What was ported**
