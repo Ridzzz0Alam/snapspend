@@ -22,12 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -421,15 +415,14 @@ private fun CalendarBody(
                     fontSize = 20f,
                     fontWeight = 600,
                 )
-                Icon(
-                    imageVector = if (choosingMonth) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                    contentDescription = null,
+                MaterialSymbol(
+                    name = if (choosingMonth) "expand_less" else "expand_more",
                     tint = c.muted,
-                    modifier = Modifier.size(22.dp),
+                    size = 22.dp,
                 )
             }
             ArrowButton(
-                icon = Icons.Filled.ChevronLeft,
+                icon = "chevron_left",
                 label = if (choosingMonth) "Previous year" else "Previous month",
                 disabled =
                     if (choosingMonth) {
@@ -443,7 +436,7 @@ private fun CalendarBody(
                 },
             )
             ArrowButton(
-                icon = Icons.Filled.ChevronRight,
+                icon = "chevron_right",
                 label = if (choosingMonth) "Next year" else "Next month",
                 disabled =
                     if (choosingMonth) {
@@ -614,7 +607,7 @@ private fun CalendarBody(
 
 @Composable
 private fun ArrowButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: String,
     label: String,
     disabled: Boolean,
     onPress: () -> Unit,
@@ -630,11 +623,10 @@ private fun ArrowButton(
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        MaterialSymbol(
+            name = icon,
             tint = c.text,
-            modifier = Modifier.size(24.dp),
+            size = 24.dp,
         )
     }
 }

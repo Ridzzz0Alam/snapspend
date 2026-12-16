@@ -58,8 +58,9 @@ private data class LogInputs(
 class DailyLogViewModel(
     container: AppContainer,
 ) : ViewModel() {
-    private val zone = ZoneId.of("Europe/Budapest")
-    private val today: String = LocalDate.now(zone).toString()
+    // Read again on every resume (`refreshToday`), like the old app's `new Date()` per render.
+    private val todayFlow = MutableStateFlow(LocalDate.now(ZoneId.systemDefault()).toString())
+    private val today: String get() = todayFlow.value
     private val db = container.database
 
     private val choice = MutableStateFlow<RangeChoice>(RangeChoice.Preset(RangePreset.THIS_WEEK))
@@ -76,7 +77,7 @@ class DailyLogViewModel(
         }
 
     private val inputs =
-        combine(choice, custom, grandTotal) { c, cu, g ->
+        combine(choice, custom, grandTotal, todayFlow) { c, cu, g, _ ->
             LogInputs(c, cu, g)
         }
 
@@ -116,7 +117,7 @@ class DailyLogViewModel(
         data.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val state: StateFlow<DailyLogUiState?> =
-        combine(choice, custom, loaded) { c, cu, l ->
+        combine(choice, custom, loaded, todayFlow) { c, cu, l, _ ->
             val range = currentRange(c, cu)
             if (l == null) {
                 DailyLogUiState(
@@ -171,6 +172,15 @@ class DailyLogViewModel(
         if (oldRange.from != nextRange.from || oldRange.to != nextRange.to) {
             grandTotal.value = defaultGrandTotal(nextRange)
         }
+    }
+
+    fun refreshToday() {
+        val now = LocalDate.now(ZoneId.systemDefault()).toString()
+        if (now == todayFlow.value) return
+        val oldRange = currentRange(choice.value, custom.value)
+        todayFlow.value = now
+        val nextRange = currentRange(choice.value, custom.value)
+        if (oldRange != nextRange) grandTotal.value = defaultGrandTotal(nextRange)
     }
 
     fun setGrandTotal(value: Boolean) {

@@ -3,73 +3,6 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
-## Phase 6 handed back (2026-12-16)
-
-- **What was ported**
-  - `src/constants/fonts.ts` -> `core/misc/Fonts.kt` (`fontForWeight`, `settingsType`, family
-    names) and `app/ui/theme/Typography.kt` (Inter 400/500/600/700 + Google Sans Code from
-    `res/font`, copied from the same `@expo-google-fonts` packages).
-  - `src/lib/themes.ts` palette -> `app/ui/theme/Colors.kt` and `Theme.kt` (`SnapSpendTheme`,
-    System/Light/Dark from DataStore `app_color_mode`, status/nav bar icon appearance).
-  - `src/components/Themed.tsx` -> `ui/components/Themed.kt` (`SnapText`: settingsType, scaled
-    line height, +2% tracking, selectable log). `ui.tsx` -> `KitUi.kt` (buttons, card surface,
-    glow, `IconBox`, `GhostButton`, `TopBar`, `IconButton`, status bar shield). `ScalePressable`,
-    `Highlight` (`Pop`/`Glow`), `Graphics` (`EmptyStateGraphic`, badges), `Toast`, `AddSheet`,
-    `SettingsList`, `dialogs/store.ts` + `DialogHost.tsx` (alerts, calendar with marked days,
-    12-hour time picker), `HomeHero`, `ScanQueueList` stub.
-  - `app/(tabs)/_layout.tsx` -> `SnapSpendRoot.kt`: custom bottom bar (4 tabs + raised "+", 64dp
-    bar plus gesture inset, AddSheet), type-safe Navigation Compose routes in `Routes.kt`, and
-    placeholder destinations for screens in later phases. `app/(tabs)/index.tsx` ->
-    `ui/screens/home/HomeScreen.kt` + `HomeViewModel.kt` (Room live versions, balance,
-    currencies, transfers row, notifications count, day accordion, copy day, calendar jump,
-    fresh-day pop/glow and scroll). `app/(tabs)/log.tsx` ->
-    `ui/screens/log/DailyLogScreen.kt` + `DailyLogViewModel.kt` (presets, custom range,
-    GRAND TOTAL switch, core `formatDailyLog`, copy/share).
-  - `src/hooks/useBalance.ts`, `useNotifications.ts`, `useReceiptsVersion.ts`, `useAppTheme.ts`
-    behaviours folded into Room `Flow` version queries and the DataStore mode flow.
-  - Phase 5's temporary Developer screen is reachable from Settings -> Developer tools; the
-    one-time secrets notice is shown as an alert once via `AppContainer.consumeSecretsNotice`.
-- **Tests**
-  - Kotlin: 454 total (341 core + 113 app, 1 skipped under Robolectric). Phase 6 added
-    `FontsTest.kt` (ports all 14 cases of `__tests__/fonts.test.ts` in two methods),
-    `ColorsTest.kt` (palette/colour parsing) and `Phase6DataTest.kt` (Room sample data through
-    `toReceiptData()` and core `formatDailyLog` equals the golden month text; Home days/totals
-    and stores match the old app). No TypeScript tests exist for the Expo UI screens themselves.
-  - TypeScript: unchanged, 586/586; `npx tsc --noEmit` passes.
-- **Commands run and result**
-  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
-    `BUILD SUCCESSFUL` (341 core + 113 app tests, 1 skipped).
-  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL`.
-  - `cd kotlin-app && ./gradlew installPreview`: installed on the OnePlus (GM1900, Android 12);
-    `am start -W` cold launch 1,149 ms. Preview package only; the owner's real app was untouched.
-  - `npx tsc --noEmit`: passes. `npx jest --runInBand`: 44 suites, 586 tests passed.
-- **Known gaps, guesses, differences**
-  - Added `material-icons-extended` (Compose BOM) for the Material symbol icons, Navigation
-    Compose and lifecycle-viewmodel-compose (versions from the existing catalog/BOM), applied
-    the Kotlin serialization plugin to `app` for type-safe routes, and added the VIBRATE
-    permission for haptics. Ask if `material-icons-extended` should be replaced by a small
-    hand-picked icon set later.
-  - Intentionally stubbed until their phases: sync state on Home is "not signed in" and pull to
-    refresh is absent (Phase 9); `ScanQueueList` renders nothing and AddSheet Scan/From gallery
-    just go Home (Phase 7); Home saved/date/day deep-link handling (Phase 7/8); Items, Balance,
-    Notifications, Transfers, Expense, Review, Sync and Balance entry destinations are titled
-    placeholders; Settings is a minimal Appearance + Developer page (full Settings in Phase 9).
-  - Date picker is the ported in-app calendar overlay; Home's marked days query blocks briefly
-    on an IO dispatcher inside the dialog callback (same synchronous query as the TS screen).
-  - Stat card values shrink to fit with `onTextLayout` overflow stepping, emulating RN
-    `adjustsFontSizeToFit` (verified on the OnePlus with large balances).
-  - Home and Daily Log "today" use `Europe/Budapest`; other Phase 5 repositories still use the
-    system zone.
-  - The preview app on the OnePlus uses its own sandbox/data (52 expenses on 23 days at check
-    time), not the real app's database.
-- **Reviewer checks on the phone**
-  - Preview installed and checked on the OnePlus: dark, light and System theme switching;
-    Home hero cards, month arrows, transfers row, day rows; Daily Log chips/card/log/copy/share
-    buttons; AddSheet; Go to a day calendar with marked days; Settings -> Developer tools
-    counts. Check copy day / copy range / share text against the old app for the same data,
-    day expand/collapse and month swipe, and bell count if Wallet payments are present.
-  - Check the real app is still installed and untouched (`com.snapspend.app`).
-
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -237,6 +170,114 @@ Fixed by the reviewer:
   database ...`), not only its class name, so "Send details" says what went wrong.
 - Developer screen says "Sample expenses ... real expenses" (expense, not receipt, for saved
   spending).
+
+## Phase 6 review: PASSED with fixes (2026-12-16)
+
+Checked by the reviewer:
+- All checks pass: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
+  assembleRelease ktlintCheck` (456 tests; lint 0 errors, 25 warnings, the same launcher-icon and
+  style ones as before), `npx tsc --noEmit`, `npx jest` (586/586).
+- **Numbers on the OnePlus (preview build)** with the Phase 5 test database imported: Home month
+  total, Today, "52 expenses on 23 days, also 12.99 EUR", Transfers, every day total and "% of
+  month" equal a TypeScript run of the old Home code on the same database. The Daily Log text for
+  "This week" and "This month" (EUR and GRAND TOTAL lines) is byte-identical to the TS
+  `formatDailyLog`.
+- **Looks, measured against the real old app** on the same phone with uiautomator bounds, dark and
+  light: header, month row, stat cards, summary line, the Days sheet, Transfers row, day rows (203 px
+  apart in both), Daily Log chips, range card, switch row and log box are now within 1-3 px. The
+  only difference left is text about 2-3% narrower: the Inter files are byte-identical, but
+  Compose draws glyphs at sub-pixel positions while React Native's TextView rounds each one.
+- Not on Home yet, as planned: the bell badge (needs Wallet notices) and the sync dot (sync phase).
+
+Fixed by the reviewer:
+- **Icons were different.** The port used Compose's filled Material icons and a paper plane for
+  transfers. The old app drew outlined Material Symbols through expo-symbols. The same font
+  (`MaterialSymbols_400Regular.ttf`) and its name table (`symbols.json`, now
+  `assets/material_symbols.json`) are bundled, and a `MaterialSymbol(name)` composable draws them,
+  so every icon is the old one, `send_money` included. `material-icons-extended` is removed
+  (`ReviewPhase6Test` checks every name used is in the table).
+- **Text boxes were shorter than React Native's**, so everything below drifted (day rows ~20%
+  taller, cards' text 8 px low, the Days sheet 11 px high). Compose trims line height above the
+  first line and below the last; React Native keeps the full line box with the glyphs centred,
+  and keeps font padding when no line height is set. `SnapText` and the stat value now do the same.
+- Day rows: the minimum height was inside the padding (RN `minHeight` includes it), and Compose's
+  `border` takes no layout space where RN's does. Both fixed.
+- The open day body: its divider now spans the card and it fades in (180 ms), as before.
+- "+" button was 13 dp too high: RN `marginTop: -26` on a centred item moves it up by half.
+- Switches: React Native's `Switch` is Android's compact switch (34 x 14 dp track, 20 dp thumb);
+  Material 3's is larger. `NativeSwitch` draws the compact one (Daily Log and Settings rows).
+- The balance eye button had 4 dp padding that made the card's top row taller. It now has a 12 dp
+  touch area that takes no layout space, like `hitSlop={12}`.
+- "Today" was fixed when the screen was created and used Europe/Budapest. It is read again on every
+  resume, in the phone's zone like the old `new Date()`, so a new day appears without restarting.
+- Daily Log "Copied" now resets when the range changes, as in the old screen.
+
+## Phase 6 handed back (2026-12-16)
+
+- **What was ported**
+  - `src/constants/fonts.ts` -> `core/misc/Fonts.kt` (`fontForWeight`, `settingsType`, family
+    names) and `app/ui/theme/Typography.kt` (Inter 400/500/600/700 + Google Sans Code from
+    `res/font`, copied from the same `@expo-google-fonts` packages).
+  - `src/lib/themes.ts` palette -> `app/ui/theme/Colors.kt` and `Theme.kt` (`SnapSpendTheme`,
+    System/Light/Dark from DataStore `app_color_mode`, status/nav bar icon appearance).
+  - `src/components/Themed.tsx` -> `ui/components/Themed.kt` (`SnapText`: settingsType, scaled
+    line height, +2% tracking, selectable log). `ui.tsx` -> `KitUi.kt` (buttons, card surface,
+    glow, `IconBox`, `GhostButton`, `TopBar`, `IconButton`, status bar shield). `ScalePressable`,
+    `Highlight` (`Pop`/`Glow`), `Graphics` (`EmptyStateGraphic`, badges), `Toast`, `AddSheet`,
+    `SettingsList`, `dialogs/store.ts` + `DialogHost.tsx` (alerts, calendar with marked days,
+    12-hour time picker), `HomeHero`, `ScanQueueList` stub.
+  - `app/(tabs)/_layout.tsx` -> `SnapSpendRoot.kt`: custom bottom bar (4 tabs + raised "+", 64dp
+    bar plus gesture inset, AddSheet), type-safe Navigation Compose routes in `Routes.kt`, and
+    placeholder destinations for screens in later phases. `app/(tabs)/index.tsx` ->
+    `ui/screens/home/HomeScreen.kt` + `HomeViewModel.kt` (Room live versions, balance,
+    currencies, transfers row, notifications count, day accordion, copy day, calendar jump,
+    fresh-day pop/glow and scroll). `app/(tabs)/log.tsx` ->
+    `ui/screens/log/DailyLogScreen.kt` + `DailyLogViewModel.kt` (presets, custom range,
+    GRAND TOTAL switch, core `formatDailyLog`, copy/share).
+  - `src/hooks/useBalance.ts`, `useNotifications.ts`, `useReceiptsVersion.ts`, `useAppTheme.ts`
+    behaviours folded into Room `Flow` version queries and the DataStore mode flow.
+  - Phase 5's temporary Developer screen is reachable from Settings -> Developer tools; the
+    one-time secrets notice is shown as an alert once via `AppContainer.consumeSecretsNotice`.
+- **Tests**
+  - Kotlin: 454 total (341 core + 113 app, 1 skipped under Robolectric). Phase 6 added
+    `FontsTest.kt` (ports all 14 cases of `__tests__/fonts.test.ts` in two methods),
+    `ColorsTest.kt` (palette/colour parsing) and `Phase6DataTest.kt` (Room sample data through
+    `toReceiptData()` and core `formatDailyLog` equals the golden month text; Home days/totals
+    and stores match the old app). No TypeScript tests exist for the Expo UI screens themselves.
+  - TypeScript: unchanged, 586/586; `npx tsc --noEmit` passes.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL` (341 core + 113 app tests, 1 skipped).
+  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL`.
+  - `cd kotlin-app && ./gradlew installPreview`: installed on the OnePlus (GM1900, Android 12);
+    `am start -W` cold launch 1,149 ms. Preview package only; the owner's real app was untouched.
+  - `npx tsc --noEmit`: passes. `npx jest --runInBand`: 44 suites, 586 tests passed.
+- **Known gaps, guesses, differences**
+  - Added `material-icons-extended` (Compose BOM) for the Material symbol icons, Navigation
+    Compose and lifecycle-viewmodel-compose (versions from the existing catalog/BOM), applied
+    the Kotlin serialization plugin to `app` for type-safe routes, and added the VIBRATE
+    permission for haptics. Ask if `material-icons-extended` should be replaced by a small
+    hand-picked icon set later.
+  - Intentionally stubbed until their phases: sync state on Home is "not signed in" and pull to
+    refresh is absent (Phase 9); `ScanQueueList` renders nothing and AddSheet Scan/From gallery
+    just go Home (Phase 7); Home saved/date/day deep-link handling (Phase 7/8); Items, Balance,
+    Notifications, Transfers, Expense, Review, Sync and Balance entry destinations are titled
+    placeholders; Settings is a minimal Appearance + Developer page (full Settings in Phase 9).
+  - Date picker is the ported in-app calendar overlay; Home's marked days query blocks briefly
+    on an IO dispatcher inside the dialog callback (same synchronous query as the TS screen).
+  - Stat card values shrink to fit with `onTextLayout` overflow stepping, emulating RN
+    `adjustsFontSizeToFit` (verified on the OnePlus with large balances).
+  - Home and Daily Log "today" use `Europe/Budapest`; other Phase 5 repositories still use the
+    system zone.
+  - The preview app on the OnePlus uses its own sandbox/data (52 expenses on 23 days at check
+    time), not the real app's database.
+- **Reviewer checks on the phone**
+  - Preview installed and checked on the OnePlus: dark, light and System theme switching;
+    Home hero cards, month arrows, transfers row, day rows; Daily Log chips/card/log/copy/share
+    buttons; AddSheet; Go to a day calendar with marked days; Settings -> Developer tools
+    counts. Check copy day / copy range / share text against the old app for the same data,
+    day expand/collapse and month swipe, and bell count if Wallet payments are present.
+  - Check the real app is still installed and untouched (`com.snapspend.app`).
 
 ## Phase 5 handed back (2026-12-16)
 

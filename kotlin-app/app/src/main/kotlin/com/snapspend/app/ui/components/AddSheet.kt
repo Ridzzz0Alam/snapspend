@@ -21,13 +21,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.snapspend.app.ui.theme.LocalSnapPalette
 
 private data class AddOption(
-    val icon: ImageVector,
+    val icon: String,
     val title: String,
     val hint: String,
     val run: () -> Unit,
@@ -65,19 +57,19 @@ fun AddSheet(
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val options =
             listOf(
-                AddOption(Icons.Filled.DocumentScanner, "Scan receipt", "Long receipts can have several pages") {
+                AddOption("document_scanner", "Scan receipt", "Long receipts can have several pages") {
                     onClose()
                     onScan()
                 },
-                AddOption(Icons.Filled.PhotoLibrary, "From gallery", "Each photo becomes its own expense") {
+                AddOption("photo_library", "From gallery", "Each photo becomes its own expense") {
                     onClose()
                     onGallery()
                 },
-                AddOption(Icons.Filled.EditNote, "Add expense", "By hand, a transfer or a pass") {
+                AddOption("edit_note", "Add expense", "By hand, a transfer or a pass") {
                     onClose()
                     onAddExpense()
                 },
-                AddOption(Icons.Filled.Savings, "Add money", "Money in, raises the main balance") {
+                AddOption("savings", "Add money", "Money in, raises the main balance") {
                     onClose()
                     onAddMoney()
                 },
@@ -149,11 +141,10 @@ fun AddSheet(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         IconBox(tint = if (index == 0) c.primarySoft else null) {
-                            Icon(
-                                imageVector = option.icon,
-                                contentDescription = null,
+                            MaterialSymbol(
+                                name = option.icon,
                                 tint = if (index == 0) c.onPrimarySoft else c.text,
-                                modifier = Modifier.size(24.dp),
+                                size = 24.dp,
                             )
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -175,11 +166,10 @@ fun AddSheet(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Filled.ChevronRight,
-                            contentDescription = null,
+                        MaterialSymbol(
+                            name = "chevron_right",
                             tint = c.faint,
-                            modifier = Modifier.size(22.dp),
+                            size = 22.dp,
                         )
                     }
                 }

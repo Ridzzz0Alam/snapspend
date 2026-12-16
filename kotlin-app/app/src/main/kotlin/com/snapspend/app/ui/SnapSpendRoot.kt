@@ -19,13 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +47,7 @@ import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.ui.components.AddSheet
 import com.snapspend.app.ui.components.DialogHost
 import com.snapspend.app.ui.components.Dialogs
+import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.ScalePressable
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.ToastHost
@@ -71,15 +64,15 @@ import com.snapspend.core.misc.parseColorMode
 private data class TabInfo(
     val route: Any,
     val title: String,
-    val icon: ImageVector,
+    val icon: String,
 )
 
 private val TABS =
     listOf(
-        TabInfo(HomeRoute, "Home", Icons.Filled.Home),
-        TabInfo(LogRoute, "Daily Log", Icons.AutoMirrored.Filled.ReceiptLong),
-        TabInfo(InsightsRoute, "Insights", Icons.Filled.BarChart),
-        TabInfo(SettingsRoute, "Settings", Icons.Filled.Settings),
+        TabInfo(HomeRoute, "Home", "home"),
+        TabInfo(LogRoute, "Daily Log", "receipt_long"),
+        TabInfo(InsightsRoute, "Insights", "bar_chart"),
+        TabInfo(SettingsRoute, "Settings", "settings"),
     )
 
 @Composable
@@ -243,7 +236,9 @@ private fun BottomBar(
                     contentAlignment = Alignment.Center,
                     modifier =
                         Modifier
-                            .offset(y = (-26).dp)
+                            // RN `marginTop: -26` on a centred item in the 56 dp row: the margin
+                            // shrinks the box being centred, so the button rises by half of it.
+                            .offset(y = (-13).dp)
                             .size(64.dp)
                             .semantics {
                                 contentDescription = "Add. Scan receipt, from gallery, add expense or add money"
@@ -257,11 +252,10 @@ private fun BottomBar(
                                 .kitGradient(c.gradient, shape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Add,
-                            contentDescription = null,
+                        MaterialSymbol(
+                            name = "add",
                             tint = Color.White,
-                            modifier = Modifier.size(32.dp),
+                            size = 32.dp,
                         )
                     }
                 }
@@ -296,11 +290,10 @@ private fun BottomTab(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = tab.icon,
-            contentDescription = null,
+        MaterialSymbol(
+            name = tab.icon,
             tint = color,
-            modifier = Modifier.size(26.dp),
+            size = 26.dp,
         )
         SnapText(
             text = tab.title,

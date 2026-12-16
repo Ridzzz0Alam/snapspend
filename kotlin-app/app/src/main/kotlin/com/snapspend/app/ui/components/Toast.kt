@@ -18,11 +18,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -128,9 +123,9 @@ fun ToastHost() {
                 ) {
                     val icon =
                         when (item.tone) {
-                            ToastTone.OK -> Icons.Filled.CheckCircle
-                            ToastTone.WARN -> Icons.Filled.ErrorOutline
-                            ToastTone.DEFAULT -> Icons.Filled.Info
+                            ToastTone.OK -> "check_circle"
+                            ToastTone.WARN -> "error_outline"
+                            ToastTone.DEFAULT -> "info"
                         }
                     val iconColor =
                         when (item.tone) {
@@ -138,11 +133,10 @@ fun ToastHost() {
                             ToastTone.WARN -> c.warn
                             ToastTone.DEFAULT -> c.onPrimary
                         }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
+                    MaterialSymbol(
+                        name = icon,
                         tint = iconColor,
-                        modifier = Modifier.size(17.dp),
+                        size = 17.dp,
                     )
                     SnapText(
                         text = item.message,

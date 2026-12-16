@@ -15,20 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.EventNote
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,8 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,6 +36,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.balance.BalanceSummary
@@ -93,12 +80,12 @@ fun HomeHero(
             title = "Overview",
             right = {
                 GhostButton(
-                    icon = Icons.Filled.Search,
+                    icon = "search",
                     accessibilityLabel = "Search items",
                     onClick = onSearch,
                 )
                 GhostButton(
-                    icon = Icons.Filled.Notifications,
+                    icon = "notifications",
                     accessibilityLabel =
                         if (notifications > 0) {
                             "$notifications notification${if (notifications == 1) "" else "s"}. Open"
@@ -109,7 +96,7 @@ fun HomeHero(
                     onClick = onOpenNotifications,
                 )
                 GhostButton(
-                    icon = Icons.Filled.Sync,
+                    icon = "sync",
                     accessibilityLabel = "Sync is off. Open sync settings",
                     dot = null,
                     onClick = onOpenSync,
@@ -142,7 +129,7 @@ fun HomeHero(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             GhostButton(
-                icon = Icons.Filled.ChevronLeft,
+                icon = "chevron_left",
                 accessibilityLabel = "Previous month",
                 onClick = onPrev,
                 size = 36.dp,
@@ -167,16 +154,15 @@ fun HomeHero(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Icon(
-                    imageVector = Icons.Filled.CalendarMonth,
-                    contentDescription = null,
+                MaterialSymbol(
+                    name = "calendar_month",
                     tint = c.muted,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
             }
             Box(modifier = Modifier.alpha(if (atCurrent) 0.35f else 1f)) {
                 GhostButton(
-                    icon = Icons.Filled.ChevronRight,
+                    icon = "chevron_right",
                     accessibilityLabel = "Next month",
                     onClick = onNext,
                     size = 36.dp,
@@ -193,7 +179,7 @@ fun HomeHero(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatCard(
-                icon = Icons.Filled.AccountBalanceWallet,
+                icon = "account_balance_wallet",
                 label = "Expenses",
                 value = formatFt(monthTotal),
                 main = true,
@@ -201,7 +187,7 @@ fun HomeHero(
                 onPress = onPickDate,
             )
             StatCard(
-                icon = Icons.Filled.Savings,
+                icon = "savings",
                 label = "Main balance",
                 value =
                     if (balance == null) {
@@ -225,17 +211,24 @@ fun HomeHero(
                             Box(
                                 modifier =
                                     Modifier
-                                        .clickableRole(Role.Button) { onToggleHidden() }
+                                        // RN `hitSlop={12}`: a larger touch area that takes no
+                                        // layout space, so the card's top row stays 24 dp tall.
+                                        .layout { measurable, constraints ->
+                                            val slop = 12.dp.roundToPx()
+                                            val placeable = measurable.measure(constraints.offset(2 * slop, 2 * slop))
+                                            layout(placeable.width - 2 * slop, placeable.height - 2 * slop) {
+                                                placeable.place(-slop, -slop)
+                                            }
+                                        }.clickableRole(Role.Button) { onToggleHidden() }
                                         .semantics {
                                             contentDescription = if (hidden) "Show balance" else "Hide balance"
-                                        }.padding(4.dp),
+                                        }.padding(12.dp),
                             ) {
-                                Icon(
-                                    imageVector =
-                                        if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = null,
+                                MaterialSymbol(
+                                    name =
+                                        if (hidden) "visibility_off" else "visibility",
                                     tint = c.muted,
-                                    modifier = Modifier.size(20.dp),
+                                    size = 20.dp,
                                 )
                             }
                         }
@@ -244,7 +237,7 @@ fun HomeHero(
                     },
             )
             StatCard(
-                icon = if (isThisMonth) Icons.Filled.Today else Icons.AutoMirrored.Filled.EventNote,
+                icon = if (isThisMonth) "today" else "event_note",
                 label = if (isThisMonth) "Today" else "Days with expenses",
                 value = if (isThisMonth) formatFt(todayTotal) else dayCount.toString(),
                 accessibilityLabel =
@@ -290,7 +283,7 @@ fun HomeHero(
 
 @Composable
 private fun StatCard(
-    icon: ImageVector,
+    icon: String,
     label: String,
     value: String,
     main: Boolean = false,
@@ -330,11 +323,10 @@ private fun StatCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
+                MaterialSymbol(
+                    name = icon,
                     tint = fg,
-                    modifier = Modifier.size(24.dp),
+                    size = 24.dp,
                 )
                 corner?.invoke()
             }
@@ -407,7 +399,7 @@ private fun AutoSizeStatValue(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
                 letterSpacing = (size * 0.02f).sp,
                 lineHeight = 22f.sp,
-            ),
+            ).merge(rnTextBox(hasLineHeight = true)),
         onTextLayout = onLayout,
     )
 }

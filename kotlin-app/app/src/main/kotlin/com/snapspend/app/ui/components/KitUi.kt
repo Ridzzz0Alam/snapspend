@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -31,7 +30,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -187,7 +185,7 @@ fun IconBox(
 
 @Composable
 fun GhostButton(
-    icon: ImageVector,
+    icon: String,
     accessibilityLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -211,11 +209,10 @@ fun GhostButton(
                     .semantics { contentDescription = accessibilityLabel },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
+            MaterialSymbol(
+                name = icon,
                 tint = iconTint ?: c.text,
-                modifier = Modifier.size(iconSize),
+                size = iconSize,
             )
         }
         if (badge > 0) {
@@ -298,7 +295,7 @@ fun TopBar(
 
 @Composable
 fun IconButton(
-    icon: ImageVector,
+    icon: String,
     accessibilityLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -314,11 +311,10 @@ fun IconButton(
                 .semantics { contentDescription = accessibilityLabel },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
+        MaterialSymbol(
+            name = icon,
             tint = if (danger) c.error else c.text,
-            modifier = Modifier.size(22.dp),
+            size = 22.dp,
         )
     }
 }

@@ -46,6 +46,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
 import java.time.ZoneId
 
+private fun currentToday(): String = LocalDate.now(ZoneId.systemDefault()).toString()
+
 data class FreshDay(
     val id: String,
     val date: String,
@@ -71,9 +73,10 @@ data class HomeUiState(
 class HomeViewModel(
     private val container: AppContainer,
 ) : ViewModel() {
-    private val zone = ZoneId.of("Europe/Budapest")
-    private val today: String = LocalDate.now(zone).toString()
-    val thisMonth: String = today.take(7)
+    // The old app read `new Date()` on every render: the phone's own zone, and a new day shows up
+    // without restarting. `refreshToday()` is called whenever Home comes back to the screen.
+    private val todayFlow = MutableStateFlow(currentToday())
+    private val thisMonth: String get() = todayFlow.value.take(7)
 
     private val month = MutableStateFlow(thisMonth)
     val openDate = MutableStateFlow<String?>(null)
@@ -91,11 +94,11 @@ class HomeViewModel(
             prefs.stringFlow(PrefKeys.WALLET_KEEP_BOTH),
         ) { _, _, _, _ -> 1 }
 
-    private val trigger = combine(month, version) { m, _ -> m }
+    private val trigger = combine(month, version, todayFlow) { m, _, t -> m to t }
 
     val state: StateFlow<HomeUiState?> =
         trigger
-            .mapLatest { m -> withContext(Dispatchers.IO) { load(m) } }
+            .mapLatest { (m, t) -> withContext(Dispatchers.IO) { load(m, t) } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun parseKeepBoth(raw: String?): Set<String> {
@@ -112,7 +115,10 @@ class HomeViewModel(
         }
     }
 
-    private suspend fun load(m: String): HomeUiState {
+    private suspend fun load(
+        m: String,
+        today: String,
+    ): HomeUiState {
         val all = listByDateRange(db, "$m-01", "$m-31", currencies = CurrencyFilter.ALL)
         val huf = all.filter { currencyOf(it.currency) == HOME_CURRENCY }
         val grouped = groupDays(all) { it.toReceiptData() }
@@ -165,7 +171,7 @@ class HomeViewModel(
             }
         return HomeUiState(
             today = today,
-            thisMonth = thisMonth,
+            thisMonth = today.take(7),
             month = m,
             days = grouped,
             monthTotal = sumTotals(huf.map { it.toReceiptData() }),
@@ -233,6 +239,11 @@ class HomeViewModel(
         viewModelScope.launch {
             prefs.setString(PrefKeys.HOME_HIDE_BALANCE, if (hidden) "1" else "0")
         }
+    }
+
+    fun refreshToday() {
+        val now = currentToday()
+        if (now != todayFlow.value) todayFlow.value = now
     }
 
     fun backToThisMonth() {

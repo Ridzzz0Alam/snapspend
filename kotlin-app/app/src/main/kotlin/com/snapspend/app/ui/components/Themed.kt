@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -82,7 +84,7 @@ fun SnapText(
             letterSpacing = spacing.sp,
         ).let { base ->
             if (scaledLine != null) base.copy(lineHeight = scaledLine.sp) else base
-        }
+        }.merge(rnTextBox(hasLineHeight = scaledLine != null))
     val content: @Composable () -> Unit = {
         Text(
             text = text,
@@ -99,3 +101,18 @@ fun SnapText(
         content()
     }
 }
+
+/**
+ * React Native's Android text box, which the old layouts were measured with: with a `lineHeight`
+ * every line is exactly that tall with the glyphs centred (no trimming at the top or bottom);
+ * without one the font padding is kept (`includeFontPadding` defaults to true there).
+ */
+internal fun rnTextBox(hasLineHeight: Boolean): TextStyle =
+    if (hasLineHeight) {
+        TextStyle(
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
+    } else {
+        TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = true))
+    }

@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,18 +31,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.AppContainer
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.DatePickerOptions
 import com.snapspend.app.ui.components.Dialogs
+import com.snapspend.app.ui.components.NativeSwitch
 import com.snapspend.app.ui.components.SnapButton
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.ToastTone
@@ -63,6 +62,10 @@ import kotlinx.coroutines.delay
 fun DailyLogScreen(container: AppContainer) {
     val vm: DailyLogViewModel = appViewModel { DailyLogViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refreshToday()
+        onPauseOrDispose { }
+    }
     val current = state
     val c = LocalSnapPalette.current
     val context = LocalContext.current
@@ -74,6 +77,10 @@ fun DailyLogScreen(container: AppContainer) {
         delay(2000)
         copied = false
     }
+
+    // The old screen set `copied` back to false whenever the range changed.
+    val rangeKey = current?.range
+    LaunchedEffect(rangeKey) { copied = false }
 
     if (current == null) {
         Box(modifier = Modifier.fillMaxSize().background(c.canvas))
@@ -232,17 +239,12 @@ fun DailyLogScreen(container: AppContainer) {
                         fontSize = 14f,
                         fontWeight = 500,
                     )
-                    Switch(
+                    NativeSwitch(
                         checked = current.grandTotal,
                         onCheckedChange = { vm.setGrandTotal(it) },
                         modifier = Modifier.semantics { contentDescription = "Include GRAND TOTAL" },
-                        colors =
-                            SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                uncheckedThumbColor = Color.White,
-                                checkedTrackColor = c.primary,
-                                uncheckedTrackColor = c.border,
-                            ),
+                        trackOn = c.primary,
+                        trackOff = c.border,
                     )
                 }
             }

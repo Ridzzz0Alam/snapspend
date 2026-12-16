@@ -14,13 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -28,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -89,7 +82,7 @@ fun SettingsDivider(plain: Boolean = false) {
 @Composable
 fun SettingsRow(
     title: String,
-    icon: ImageVector? = null,
+    icon: String? = null,
     subtitle: String? = null,
     subtitleTone: String = "muted",
     onPress: (() -> Unit)? = null,
@@ -158,11 +151,10 @@ fun SettingsRow(
                         .background(iconBg, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
+                MaterialSymbol(
+                    name = icon,
                     tint = tint,
-                    modifier = Modifier.size(18.dp),
+                    size = 18.dp,
                 )
             }
         }
@@ -187,35 +179,28 @@ fun SettingsRow(
         when {
             busy -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             toggle -> {
-                Switch(
+                NativeSwitch(
                     checked = switchValue == true,
                     onCheckedChange = null,
                     enabled = !disabled,
-                    colors =
-                        SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            uncheckedThumbColor = Color.White,
-                            checkedTrackColor = c.primary,
-                            uncheckedTrackColor = c.border,
-                        ),
+                    trackOn = c.primary,
+                    trackOff = c.border,
                 )
             }
             radio -> {
                 Box(modifier = Modifier.alpha(if (selected == true) 1f else 0f)) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
+                    MaterialSymbol(
+                        name = "check",
                         tint = c.primary,
-                        modifier = Modifier.size(22.dp),
+                        size = 22.dp,
                     )
                 }
             }
             chevron -> {
-                Icon(
-                    imageVector = Icons.Filled.ChevronRight,
-                    contentDescription = null,
+                MaterialSymbol(
+                    name = "chevron_right",
                     tint = c.muted,
-                    modifier = Modifier.size(22.dp),
+                    size = 22.dp,
                 )
             }
         }
