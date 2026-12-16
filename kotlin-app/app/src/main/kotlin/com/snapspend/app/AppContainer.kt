@@ -1,0 +1,48 @@
+package com.snapspend.app
+
+import android.content.Context
+import com.snapspend.app.data.addNewDefaultCategories
+import com.snapspend.app.data.db.LegacyImportResult
+import com.snapspend.app.data.db.SnapSpendDatabase
+import com.snapspend.app.data.db.importLegacyIfNeeded
+import com.snapspend.app.data.prefs.AppPreferences
+import com.snapspend.app.data.prefs.KvImportResult
+import com.snapspend.app.data.prefs.SecretStore
+import com.snapspend.app.data.prefs.importLegacyKvIfNeeded
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+class AppContainer(
+    context: Context,
+) {
+    private val appContext = context.applicationContext
+
+    val database: SnapSpendDatabase by lazy { SnapSpendDatabase.build(appContext) }
+    val preferences: AppPreferences by lazy { AppPreferences.create(appContext) }
+    val secretStore: SecretStore by lazy { SecretStore.encrypted(appContext) }
+
+    private val initMutex = Mutex()
+    private var initResult: LegacyImportResult? = null
+
+    var kvImportResult: KvImportResult? = null
+        private set
+
+    /** Runs the one-time legacy import before any repository reads the database. */
+    suspend fun initialize(): LegacyImportResult =
+        initMutex.withLock {
+            initResult?.let { return@withLock it }
+            val result =
+                withContext(Dispatchers.IO) {
+                    val legacy = importLegacyIfNeeded(appContext, database)
+                    kvImportResult = importLegacyKvIfNeeded(appContext, preferences)
+                    if (legacy !is LegacyImportResult.Failed) {
+                        addNewDefaultCategories(database)
+                    }
+                    legacy
+                }
+            initResult = result
+            result
+        }
+}
