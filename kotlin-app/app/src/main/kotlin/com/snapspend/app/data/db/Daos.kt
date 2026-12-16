@@ -146,6 +146,11 @@ interface ReceiptDao {
     @Query("SELECT COUNT(*) FROM receipts WHERE deleted_at IS NULL")
     fun liveCountFlow(): Flow<Int>
 
+    @Query(
+        "SELECT COUNT(*) || '|' || COALESCE(MAX(updated_at), 0) FROM receipts WHERE deleted_at IS NULL",
+    )
+    fun liveVersionFlow(): Flow<String>
+
     @Query("SELECT COUNT(*) FROM receipts")
     fun totalCount(): Int
 
@@ -430,4 +435,9 @@ interface BalanceEntryDao {
 
     @Query("SELECT COUNT(*) FROM balance_entries")
     fun count(): Int
+
+    @Query(
+        "SELECT COUNT(*) || '|' || COALESCE(MAX(updated_at), 0) FROM balance_entries",
+    )
+    fun versionFlow(): Flow<String>
 }

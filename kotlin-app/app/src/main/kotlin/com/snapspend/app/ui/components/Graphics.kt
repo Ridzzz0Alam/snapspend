@@ -1,0 +1,174 @@
+package com.snapspend.app.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.snapspend.app.ui.theme.LocalSnapPalette
+import com.snapspend.core.misc.categoryVisual
+import com.snapspend.core.misc.storeVisual
+
+@Composable
+fun EmptyStateGraphic(
+    kind: String = "receipts",
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    val c = LocalSnapPalette.current
+    Column(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Canvas(modifier = Modifier.size(width = 96.dp, height = 84.dp)) {
+            val w = size.width
+            val h = size.height
+            drawCircle(color = c.primarySoft, radius = w * 34f / 96f, center = Offset(w * 48f / 96f, h * 44f / 84f))
+            if (kind == "insights") {
+                val barW = w * 10f / 96f
+                val radius = CornerRadius(4.dp.toPx())
+                drawRoundRect(c.primary.copy(alpha = 0.45f), Offset(w * 28f / 96f, h * 46f / 84f), Size(barW, h * 18f / 84f), radius)
+                drawRoundRect(c.primary.copy(alpha = 0.75f), Offset(w * 43f / 96f, h * 34f / 84f), Size(barW, h * 30f / 84f), radius)
+                drawRoundRect(c.primary, Offset(w * 58f / 96f, h * 24f / 84f), Size(barW, h * 40f / 84f), radius)
+            } else {
+                val rx = w * 30f / 96f
+                val ry = h * 18f / 84f
+                drawRoundRect(
+                    color = c.card,
+                    topLeft = Offset(rx, ry),
+                    size = Size(w * 36f / 96f, h * 48f / 84f),
+                    cornerRadius = CornerRadius(8.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = c.primary,
+                    topLeft = Offset(rx, ry),
+                    size = Size(w * 36f / 96f, h * 48f / 84f),
+                    cornerRadius = CornerRadius(8.dp.toPx()),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+                drawRoundRect(c.primary, Offset(w * 38f / 96f, h * 29f / 84f), Size(w * 20f / 96f, h * 4f / 84f), CornerRadius(2.dp.toPx()))
+                drawRoundRect(
+                    c.muted.copy(alpha = 0.5f),
+                    Offset(w * 38f / 96f, h * 38f / 84f),
+                    Size(w * 14f / 96f, h * 3.5f / 84f),
+                    CornerRadius(1.75.dp.toPx()),
+                )
+                drawRoundRect(
+                    c.muted.copy(alpha = 0.5f),
+                    Offset(w * 38f / 96f, h * 46f / 84f),
+                    Size(w * 18f / 96f, h * 3.5f / 84f),
+                    CornerRadius(1.75.dp.toPx()),
+                )
+                drawCircle(c.primary, radius = w * 10f / 96f, center = Offset(w * 66f / 96f, h * 56f / 84f))
+                val check =
+                    Path().apply {
+                        moveTo(w * 62f / 96f, h * 56f / 84f)
+                        lineTo(w * 65f / 96f, h * 59f / 84f)
+                        lineTo(w * 70f / 96f, h * 53f / 84f)
+                    }
+                drawPath(
+                    path = check,
+                    color = c.onPrimary,
+                    style =
+                        Stroke(
+                            width = 2.2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round,
+                        ),
+                )
+            }
+        }
+        SnapText(
+            text = title,
+            modifier = Modifier.padding(top = 4.dp),
+            color = c.text,
+            fontSize = 15f,
+            fontWeight = 600,
+            textAlign = TextAlign.Center,
+        )
+        if (!subtitle.isNullOrEmpty()) {
+            SnapText(
+                text = subtitle,
+                modifier = Modifier.padding(top = 2.dp),
+                color = c.muted,
+                fontSize = 13f,
+                lineHeight = 18f,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+fun CategoryBadge(
+    category: String?,
+    size: Int = 32,
+) {
+    val c = LocalSnapPalette.current
+    val visual = categoryVisual(category)
+    val color = colorFromString(visual.color)
+    Box(
+        modifier =
+            Modifier
+                .size(size.dp)
+                .background(
+                    colorFromString(if (c.dark) visual.bgDark else visual.bgLight),
+                    CircleShape,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        SnapText(
+            text = category?.take(1)?.uppercase() ?: "?",
+            color = color,
+            fontSize = size * 0.42f,
+            fontWeight = 700,
+        )
+    }
+}
+
+@Composable
+fun StoreAvatar(
+    store: String,
+    size: Int = 30,
+) {
+    val c = LocalSnapPalette.current
+    val visual = storeVisual(store)
+    val color = colorFromString(visual.color)
+    Box(
+        modifier =
+            Modifier
+                .size(size.dp)
+                .background(
+                    colorFromString(if (c.dark) visual.bgDark else visual.bgLight),
+                    CircleShape,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        SnapText(
+            text = visual.initials,
+            color = color,
+            fontSize = maxOf(10f, size * 0.38f),
+            fontWeight = 700,
+        )
+    }
+}
+
+private fun colorFromString(value: String): Color =
+    com.snapspend.app.ui.theme
+        .parseColor(value)

@@ -3,6 +3,73 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
+## Phase 6 handed back (2026-12-16)
+
+- **What was ported**
+  - `src/constants/fonts.ts` -> `core/misc/Fonts.kt` (`fontForWeight`, `settingsType`, family
+    names) and `app/ui/theme/Typography.kt` (Inter 400/500/600/700 + Google Sans Code from
+    `res/font`, copied from the same `@expo-google-fonts` packages).
+  - `src/lib/themes.ts` palette -> `app/ui/theme/Colors.kt` and `Theme.kt` (`SnapSpendTheme`,
+    System/Light/Dark from DataStore `app_color_mode`, status/nav bar icon appearance).
+  - `src/components/Themed.tsx` -> `ui/components/Themed.kt` (`SnapText`: settingsType, scaled
+    line height, +2% tracking, selectable log). `ui.tsx` -> `KitUi.kt` (buttons, card surface,
+    glow, `IconBox`, `GhostButton`, `TopBar`, `IconButton`, status bar shield). `ScalePressable`,
+    `Highlight` (`Pop`/`Glow`), `Graphics` (`EmptyStateGraphic`, badges), `Toast`, `AddSheet`,
+    `SettingsList`, `dialogs/store.ts` + `DialogHost.tsx` (alerts, calendar with marked days,
+    12-hour time picker), `HomeHero`, `ScanQueueList` stub.
+  - `app/(tabs)/_layout.tsx` -> `SnapSpendRoot.kt`: custom bottom bar (4 tabs + raised "+", 64dp
+    bar plus gesture inset, AddSheet), type-safe Navigation Compose routes in `Routes.kt`, and
+    placeholder destinations for screens in later phases. `app/(tabs)/index.tsx` ->
+    `ui/screens/home/HomeScreen.kt` + `HomeViewModel.kt` (Room live versions, balance,
+    currencies, transfers row, notifications count, day accordion, copy day, calendar jump,
+    fresh-day pop/glow and scroll). `app/(tabs)/log.tsx` ->
+    `ui/screens/log/DailyLogScreen.kt` + `DailyLogViewModel.kt` (presets, custom range,
+    GRAND TOTAL switch, core `formatDailyLog`, copy/share).
+  - `src/hooks/useBalance.ts`, `useNotifications.ts`, `useReceiptsVersion.ts`, `useAppTheme.ts`
+    behaviours folded into Room `Flow` version queries and the DataStore mode flow.
+  - Phase 5's temporary Developer screen is reachable from Settings -> Developer tools; the
+    one-time secrets notice is shown as an alert once via `AppContainer.consumeSecretsNotice`.
+- **Tests**
+  - Kotlin: 454 total (341 core + 113 app, 1 skipped under Robolectric). Phase 6 added
+    `FontsTest.kt` (ports all 14 cases of `__tests__/fonts.test.ts` in two methods),
+    `ColorsTest.kt` (palette/colour parsing) and `Phase6DataTest.kt` (Room sample data through
+    `toReceiptData()` and core `formatDailyLog` equals the golden month text; Home days/totals
+    and stores match the old app). No TypeScript tests exist for the Expo UI screens themselves.
+  - TypeScript: unchanged, 586/586; `npx tsc --noEmit` passes.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL` (341 core + 113 app tests, 1 skipped).
+  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL`.
+  - `cd kotlin-app && ./gradlew installPreview`: installed on the OnePlus (GM1900, Android 12);
+    `am start -W` cold launch 1,149 ms. Preview package only; the owner's real app was untouched.
+  - `npx tsc --noEmit`: passes. `npx jest --runInBand`: 44 suites, 586 tests passed.
+- **Known gaps, guesses, differences**
+  - Added `material-icons-extended` (Compose BOM) for the Material symbol icons, Navigation
+    Compose and lifecycle-viewmodel-compose (versions from the existing catalog/BOM), applied
+    the Kotlin serialization plugin to `app` for type-safe routes, and added the VIBRATE
+    permission for haptics. Ask if `material-icons-extended` should be replaced by a small
+    hand-picked icon set later.
+  - Intentionally stubbed until their phases: sync state on Home is "not signed in" and pull to
+    refresh is absent (Phase 9); `ScanQueueList` renders nothing and AddSheet Scan/From gallery
+    just go Home (Phase 7); Home saved/date/day deep-link handling (Phase 7/8); Items, Balance,
+    Notifications, Transfers, Expense, Review, Sync and Balance entry destinations are titled
+    placeholders; Settings is a minimal Appearance + Developer page (full Settings in Phase 9).
+  - Date picker is the ported in-app calendar overlay; Home's marked days query blocks briefly
+    on an IO dispatcher inside the dialog callback (same synchronous query as the TS screen).
+  - Stat card values shrink to fit with `onTextLayout` overflow stepping, emulating RN
+    `adjustsFontSizeToFit` (verified on the OnePlus with large balances).
+  - Home and Daily Log "today" use `Europe/Budapest`; other Phase 5 repositories still use the
+    system zone.
+  - The preview app on the OnePlus uses its own sandbox/data (52 expenses on 23 days at check
+    time), not the real app's database.
+- **Reviewer checks on the phone**
+  - Preview installed and checked on the OnePlus: dark, light and System theme switching;
+    Home hero cards, month arrows, transfers row, day rows; Daily Log chips/card/log/copy/share
+    buttons; AddSheet; Go to a day calendar with marked days; Settings -> Developer tools
+    counts. Check copy day / copy range / share text against the old app for the same data,
+    day expand/collapse and month swipe, and bell count if Wallet payments are present.
+  - Check the real app is still installed and untouched (`com.snapspend.app`).
+
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -528,6 +595,17 @@ Shared MockWebServer/recording transport helpers live in
 
 Fixtures for the legacy importer are built in the tests from the real `src/db/migrations/0000..0010`
 SQL read through the `repoRoot` system property; no fixture copies were added.
+
+## Test mapping (Phase 6)
+
+| TypeScript test | Kotlin test |
+|---|---|
+| `__tests__/fonts.test.ts` | `core/src/test/.../misc/FontsTest.kt` |
+| New theme colour parsing | `app/src/test/.../ui/theme/ColorsTest.kt` |
+| New Room -> Daily Log / Home day integration | `app/src/test/.../Phase6DataTest.kt` |
+
+The Phase 6 screen layouts have no TypeScript unit tests; their data paths are covered by the
+existing core `homeDays`/`format` tests plus the integration test above.
 
 ## Open questions
 

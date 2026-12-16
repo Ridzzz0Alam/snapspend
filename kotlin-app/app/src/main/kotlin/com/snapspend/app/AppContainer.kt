@@ -29,6 +29,14 @@ class AppContainer(
     var kvImportResult: KvImportResult? = null
         private set
 
+    private var secretsNoticeShown = false
+
+    fun consumeSecretsNotice(imported: Boolean): Boolean {
+        if (!imported || secretsNoticeShown) return false
+        secretsNoticeShown = true
+        return true
+    }
+
     /** Runs the one-time legacy import before any repository reads the database. */
     suspend fun initialize(): LegacyImportResult =
         initMutex.withLock {

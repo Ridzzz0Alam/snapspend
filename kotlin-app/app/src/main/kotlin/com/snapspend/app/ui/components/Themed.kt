@@ -1,0 +1,101 @@
+package com.snapspend.app.ui.components
+
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.snapspend.app.ui.theme.LocalSnapPalette
+import com.snapspend.app.ui.theme.fontFamilyFor
+import com.snapspend.core.misc.settingsType
+import kotlin.math.roundToInt
+
+@Composable
+fun SnapText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = LocalSnapPalette.current.text,
+    fontSize: Float? = null,
+    fontWeight: Any? = null,
+    fontFamily: String? = null,
+    lineHeight: Float? = null,
+    letterSpacing: Float? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    textAlign: TextAlign? = null,
+    selectable: Boolean = false,
+) {
+    SnapText(
+        text = AnnotatedString(text),
+        modifier = modifier,
+        color = color,
+        fontSize = fontSize,
+        fontWeight = fontWeight,
+        fontFamily = fontFamily,
+        lineHeight = lineHeight,
+        letterSpacing = letterSpacing,
+        maxLines = maxLines,
+        overflow = overflow,
+        textAlign = textAlign,
+        selectable = selectable,
+    )
+}
+
+@Composable
+fun SnapText(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    color: Color = LocalSnapPalette.current.text,
+    fontSize: Float? = null,
+    fontWeight: Any? = null,
+    fontFamily: String? = null,
+    lineHeight: Float? = null,
+    letterSpacing: Float? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    textAlign: TextAlign? = null,
+    selectable: Boolean = false,
+) {
+    val sourceSize = fontSize
+    val scaled = settingsType(sourceSize?.toDouble(), fontWeight, fontFamily)
+    val outputSize = scaled.fontSize?.toFloat()
+    val size = outputSize ?: 14f
+    val scaledLine =
+        if (sourceSize != null && lineHeight != null && outputSize != null && outputSize != sourceSize) {
+            (lineHeight * (outputSize / sourceSize)).roundToInt().toFloat()
+        } else {
+            lineHeight
+        }
+    val spacing = letterSpacing ?: if (fontFamily == null) size * 0.02f else 0f
+    val style =
+        TextStyle(
+            color = color,
+            fontSize = size.sp,
+            fontFamily = fontFamilyFor(scaled.fontFamily),
+            fontWeight = FontWeight.Normal,
+            letterSpacing = spacing.sp,
+        ).let { base ->
+            if (scaledLine != null) base.copy(lineHeight = scaledLine.sp) else base
+        }
+    val content: @Composable () -> Unit = {
+        Text(
+            text = text,
+            modifier = modifier,
+            style = style,
+            maxLines = maxLines,
+            overflow = overflow,
+            textAlign = textAlign ?: TextAlign.Unspecified,
+        )
+    }
+    if (selectable) {
+        SelectionContainer { content() }
+    } else {
+        content()
+    }
+}

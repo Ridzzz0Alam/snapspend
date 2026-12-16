@@ -1,0 +1,341 @@
+package com.snapspend.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.snapspend.app.ui.theme.LocalSnapPalette
+import com.snapspend.app.ui.theme.SnapPalette
+
+enum class ButtonKind {
+    PRIMARY,
+    SECONDARY,
+    DANGER,
+}
+
+enum class ButtonSize {
+    NORMAL,
+    SMALL,
+}
+
+fun Modifier.kitGradient(
+    colors: List<Color>,
+    shape: Shape,
+): Modifier =
+    this
+        .clip(shape)
+        .drawBehind {
+            val brush =
+                Brush.linearGradient(
+                    colors = colors,
+                    start =
+                        androidx.compose.ui.geometry
+                            .Offset(size.width, 0f),
+                    end =
+                        androidx.compose.ui.geometry
+                            .Offset(0f, size.height),
+                )
+            drawRect(brush)
+        }
+
+fun Modifier.cardSurface(
+    palette: SnapPalette,
+    shape: Shape = RoundedCornerShape(20.dp),
+): Modifier =
+    if (palette.dark) {
+        background(palette.card, shape)
+    } else {
+        this
+            .shadow(
+                elevation = 6.dp,
+                shape = shape,
+                ambientColor = palette.shadow.copy(alpha = 0.18f),
+                spotColor = palette.shadow.copy(alpha = 0.18f),
+            ).background(palette.card, shape)
+    }
+
+fun Modifier.glowShadow(
+    palette: SnapPalette,
+    shape: Shape,
+): Modifier =
+    this.shadow(
+        elevation = 8.dp,
+        shape = shape,
+        ambientColor = palette.glow.copy(alpha = 0.45f),
+        spotColor = palette.glow.copy(alpha = 0.45f),
+    )
+
+private fun pressedAlpha(
+    pressed: Boolean,
+    disabled: Boolean,
+): Float = if (pressed || disabled) 0.5f else 1f
+
+@Composable
+fun SnapButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    disabled: Boolean = false,
+    kind: ButtonKind = ButtonKind.PRIMARY,
+    size: ButtonSize = ButtonSize.NORMAL,
+) {
+    val c = LocalSnapPalette.current
+    val small = size == ButtonSize.SMALL
+    val shape = RoundedCornerShape(if (small) 10.dp else 14.dp)
+    val fg =
+        when (kind) {
+            ButtonKind.PRIMARY -> c.onPrimary
+            ButtonKind.SECONDARY -> c.link
+            ButtonKind.DANGER -> Color.White
+        }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    var base =
+        Modifier
+            .height(if (small) 36.dp else 48.dp)
+            .clip(shape)
+    if (kind == ButtonKind.SECONDARY) {
+        base = base.background(c.card, shape).border(1.dp, c.inputBorder, shape)
+    } else if (kind == ButtonKind.DANGER) {
+        base = base.background(c.error, shape)
+    } else if (!small && !disabled) {
+        base = base.glowShadow(c, shape).kitGradient(c.gradient, shape)
+    } else {
+        base = base.kitGradient(c.gradient, shape)
+    }
+    Box(
+        modifier =
+            modifier
+                .then(base)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = !disabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).alpha(pressedAlpha(pressed, disabled))
+                .padding(horizontal = if (small) 12.dp else 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        SnapText(
+            text = label.uppercase(),
+            color = fg,
+            fontSize = if (small) 13f else 16f,
+            fontWeight = 600,
+            lineHeight = if (small) 18f else 24f,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+fun IconBox(
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    tint: Color? = null,
+    content: @Composable () -> Unit,
+) {
+    val c = LocalSnapPalette.current
+    Box(
+        modifier =
+            modifier
+                .size(size)
+                .background(tint ?: c.field, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun GhostButton(
+    icon: ImageVector,
+    accessibilityLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: Int = 0,
+    dot: Color? = null,
+    size: Dp = 40.dp,
+    iconTint: Color? = null,
+    enabled: Boolean = true,
+) {
+    val c = LocalSnapPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    val iconSize = size * 0.55f
+    Box(modifier = modifier) {
+        Box(
+            modifier =
+                Modifier
+                    .size(size)
+                    .background(c.card, shape)
+                    .border(0.5.dp, c.ghostBorder, shape)
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                    .semantics { contentDescription = accessibilityLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint ?: c.text,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+        if (badge > 0) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 5.dp, y = (-5).dp)
+                        .height(18.dp)
+                        .background(c.error, RoundedCornerShape(9.dp))
+                        .border(1.5.dp, c.card, RoundedCornerShape(9.dp))
+                        .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                SnapText(
+                    text = if (badge > 9) "9+" else badge.toString(),
+                    color = Color.White,
+                    fontSize = 10f,
+                    fontWeight = 700,
+                    lineHeight = 13f,
+                )
+            }
+        }
+        if (dot != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-6).dp, y = 6.dp)
+                        .size(9.dp)
+                        .background(dot, RoundedCornerShape(5.dp))
+                        .border(1.5.dp, c.card, RoundedCornerShape(5.dp)),
+            )
+        }
+    }
+}
+
+@Composable
+fun TopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    right: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val c = LocalSnapPalette.current
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(c.card)
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 12.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SnapText(
+            text = title,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            color = c.text,
+            fontSize = 24f,
+            fontWeight = 700,
+            lineHeight = 30f,
+            letterSpacing = -0.3f,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (right != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement =
+                    androidx.compose.foundation.layout.Arrangement
+                        .spacedBy(10.dp),
+                content = right,
+            )
+        }
+    }
+}
+
+@Composable
+fun IconButton(
+    icon: ImageVector,
+    accessibilityLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+) {
+    val c = LocalSnapPalette.current
+    Box(
+        modifier =
+            modifier
+                .size(width = 40.dp, height = 44.dp)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = accessibilityLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (danger) c.error else c.text,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+fun ScrollStatusBarShield(
+    scrollY: Float,
+    threshold: Float = 80f,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val alpha = (scrollY / threshold).coerceIn(0f, 1f)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(color.copy(alpha = color.alpha * alpha)),
+    )
+}
