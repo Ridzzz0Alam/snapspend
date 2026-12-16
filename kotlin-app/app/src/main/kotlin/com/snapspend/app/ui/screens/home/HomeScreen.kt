@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +58,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.StoredReceipt
+import com.snapspend.app.sync.SyncState
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.DatePickerOptions
 import com.snapspend.app.ui.components.Dialogs
@@ -85,6 +88,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     container: AppContainer,
@@ -118,6 +122,25 @@ fun HomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
+    val sync by container.syncService.state.collectAsStateWithLifecycle(initialValue = SyncState())
+    var refreshing by remember { mutableStateOf(false) }
+
+    fun onRefresh() {
+        if (!sync.signedIn) {
+            showToast("Sign in to Sync in Settings to sync phones")
+            return
+        }
+        refreshing = true
+        scope.launch {
+            try {
+                container.syncService.syncNow().await()
+                showToast("Synced", ToastTone.OK)
+            } finally {
+                refreshing = false
+            }
+        }
+    }
+
     val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
     val screenHeight = with(LocalDensity.current) { screenHeightDp.toPx() }
     val dayY = remember { mutableStateMapOf<String, Float>() }
@@ -184,360 +207,370 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(c.canvas)) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState),
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = ::onRefresh,
+            modifier = Modifier.fillMaxSize(),
         ) {
-            HomeHero(
-                month = current.month,
-                isThisMonth = current.month == current.thisMonth,
-                atCurrent = current.month >= current.thisMonth,
-                monthTotal = current.monthTotal,
-                monthOthers = current.monthOthers,
-                todayTotal = current.todayTotal,
-                count = current.count,
-                dayCount = current.days.size,
-                balance = current.balance,
-                hidden = current.hideBalance,
-                notifications = current.notifications,
-                onPrev = { vm.shiftMonth(-1) },
-                onNext = { vm.shiftMonth(1) },
-                onPickDate = ::pickDate,
-                onBackToThisMonth = { vm.backToThisMonth() },
-                onToggleHidden = { vm.setHideBalance(!current.hideBalance) },
-                onSearch = onOpenItems,
-                onOpenNotifications = onOpenNotifications,
-                onOpenSync = onOpenSync,
-                onOpenBalance = onOpenBalance,
-            )
             Column(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = screenHeightDp * 0.6f)
-                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                        .background(c.card)
-                        .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 56.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                        .fillMaxSize()
+                        .verticalScroll(scrollState),
             ) {
-                ScanQueueList(
-                    jobs = queue.jobs,
-                    onReview = onOpenReview,
-                    onRetry = { container.scanQueue.retry(it) },
-                    onRemove = { container.scanQueue.remove(it) },
+                HomeHero(
+                    month = current.month,
+                    isThisMonth = current.month == current.thisMonth,
+                    atCurrent = current.month >= current.thisMonth,
+                    monthTotal = current.monthTotal,
+                    monthOthers = current.monthOthers,
+                    todayTotal = current.todayTotal,
+                    count = current.count,
+                    dayCount = current.days.size,
+                    balance = current.balance,
+                    hidden = current.hideBalance,
+                    notifications = current.notifications,
+                    syncSignedIn = sync.signedIn,
+                    syncError = sync.lastError,
+                    onPrev = { vm.shiftMonth(-1) },
+                    onNext = { vm.shiftMonth(1) },
+                    onPickDate = ::pickDate,
+                    onBackToThisMonth = { vm.backToThisMonth() },
+                    onToggleHidden = { vm.setHideBalance(!current.hideBalance) },
+                    onSearch = onOpenItems,
+                    onOpenNotifications = onOpenNotifications,
+                    onOpenSync = onOpenSync,
+                    onOpenBalance = onOpenBalance,
                 )
-                Row(
+                Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                            .padding(bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                            .defaultMinSize(minHeight = screenHeightDp * 0.6f)
+                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                            .background(c.card)
+                            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 56.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    SnapText(
-                        text = "Days",
-                        color = c.text,
-                        fontSize = 16f,
-                        fontWeight = 600,
-                        lineHeight = 20f,
+                    ScanQueueList(
+                        jobs = queue.jobs,
+                        onReview = onOpenReview,
+                        onRetry = { container.scanQueue.retry(it) },
+                        onRemove = { container.scanQueue.remove(it) },
                     )
-                    SnapText(
-                        text = monthLabel(current.month, short = true),
-                        color = c.muted,
-                        fontSize = 14f,
-                    )
-                }
-                if (current.transfers.count > 0) {
-                    val interaction = remember { MutableInteractionSource() }
-                    val pressed by interaction.collectIsPressedAsState()
                     Row(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (pressed) c.field else Color.Transparent)
-                                .clickable(
-                                    interactionSource = interaction,
-                                    indication = null,
-                                    role = Role.Button,
-                                    onClick = { onOpenTransfers(current.month) },
-                                ).semantics {
-                                    contentDescription =
-                                        "Transfers in ${monthLabel(current.month)}, ${formatFt(current.transfers.total)}. Open transfers"
-                                }.defaultMinSize(minHeight = 64.dp)
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                                .padding(horizontal = 8.dp)
+                                .padding(bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        IconBox(tint = c.primarySoft) {
-                            MaterialSymbol(
-                                name = "send_money",
-                                tint = c.onPrimarySoft,
-                                size = 24.dp,
-                            )
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            SnapText(
-                                text = "Transfers",
-                                color = c.text,
-                                fontSize = 16f,
-                                fontWeight = 600,
-                                lineHeight = 20f,
-                            )
-                            SnapText(
-                                text =
-                                    "${current.transfers.count} in ${monthLabel(current.month, short = true)}, not spending",
-                                color = c.muted,
-                                fontSize = 13f,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
                         SnapText(
-                            text = formatFt(current.transfers.total),
+                            text = "Days",
                             color = c.text,
                             fontSize = 16f,
                             fontWeight = 600,
                             lineHeight = 20f,
                         )
-                        MaterialSymbol(
-                            name = "chevron_right",
-                            tint = c.muted,
-                            size = 22.dp,
+                        SnapText(
+                            text = monthLabel(current.month, short = true),
+                            color = c.muted,
+                            fontSize = 14f,
                         )
                     }
-                }
-                if (current.days.isEmpty()) {
-                    EmptyStateGraphic(
-                        kind = "receipts",
-                        title =
-                            if (current.month == current.thisMonth) {
-                                "No expenses this month yet"
-                            } else {
-                                "No expenses in this month"
-                            },
-                        subtitle =
-                            if (current.month == current.thisMonth) {
-                                "Tap + to scan a receipt or add one by hand."
-                            } else {
-                                null
-                            },
-                    )
-                }
-                current.days.forEach { day ->
-                    val open = openDate == day.date
-                    val isFreshDay = fresh?.date == day.date
-                    val headline = dayHeadline(day, current.monthTotal)
-                    val shape = RoundedCornerShape(16.dp)
-                    val borderColor =
-                        when {
-                            isFreshDay -> c.warn
-                            open -> c.inputBorder
-                            else -> Color.Transparent
-                        }
-                    val borderWidth = if (isFreshDay) 1.5.dp else 1.dp
-                    val containerModifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .background(if (open) c.canvas else Color.Transparent)
-                            .border(borderWidth, borderColor, shape)
-                            // A React Native border takes layout space; Compose's only draws.
-                            .padding(borderWidth)
-                    val enter =
-                        isFreshDay &&
-                            day.receipts.size == 1 &&
-                            day.receipts
-                                .first()
-                                .receipt.id == fresh?.id
-                    key(day.date) {
-                        Pop(
-                            trigger = if (isFreshDay) fresh?.at else null,
-                            modifier = containerModifier,
-                            enter = enter,
-                            onLayout = { y ->
-                                dayY[day.date] = y
-                                if (fresh?.date == day.date) scrollToFresh()
-                            },
+                    if (current.transfers.count > 0) {
+                        val interaction = remember { MutableInteractionSource() }
+                        val pressed by interaction.collectIsPressedAsState()
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (pressed) c.field else Color.Transparent)
+                                    .clickable(
+                                        interactionSource = interaction,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onClick = { onOpenTransfers(current.month) },
+                                    ).semantics {
+                                        contentDescription =
+                                            "Transfers in ${monthLabel(
+                                                current.month,
+                                            )}, ${formatFt(current.transfers.total)}. Open transfers"
+                                    }.defaultMinSize(minHeight = 64.dp)
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                val headInteraction = remember { MutableInteractionSource() }
-                                val headPressed by headInteraction.collectIsPressedAsState()
-                                Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clip(shape)
-                                            .background(if (headPressed) c.field else Color.Transparent)
-                                            .clickable(
-                                                interactionSource = headInteraction,
-                                                indication = null,
-                                                role = Role.Button,
-                                                onClick = { vm.toggleDay(day.date) },
-                                            ).semantics {
-                                                contentDescription =
-                                                    "${formatLogDate(day.date)}, ${headline.main}"
-                                            }.defaultMinSize(minHeight = 64.dp)
-                                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                ) {
-                                    IconBox(tint = if (open) c.primarySoft else null) {
+                            IconBox(tint = c.primarySoft) {
+                                MaterialSymbol(
+                                    name = "send_money",
+                                    tint = c.onPrimarySoft,
+                                    size = 24.dp,
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                SnapText(
+                                    text = "Transfers",
+                                    color = c.text,
+                                    fontSize = 16f,
+                                    fontWeight = 600,
+                                    lineHeight = 20f,
+                                )
+                                SnapText(
+                                    text =
+                                        "${current.transfers.count} in ${monthLabel(current.month, short = true)}, not spending",
+                                    color = c.muted,
+                                    fontSize = 13f,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            SnapText(
+                                text = formatFt(current.transfers.total),
+                                color = c.text,
+                                fontSize = 16f,
+                                fontWeight = 600,
+                                lineHeight = 20f,
+                            )
+                            MaterialSymbol(
+                                name = "chevron_right",
+                                tint = c.muted,
+                                size = 22.dp,
+                            )
+                        }
+                    }
+                    if (current.days.isEmpty()) {
+                        EmptyStateGraphic(
+                            kind = "receipts",
+                            title =
+                                if (current.month == current.thisMonth) {
+                                    "No expenses this month yet"
+                                } else {
+                                    "No expenses in this month"
+                                },
+                            subtitle =
+                                if (current.month == current.thisMonth) {
+                                    "Tap + to scan a receipt or add one by hand."
+                                } else {
+                                    null
+                                },
+                        )
+                    }
+                    current.days.forEach { day ->
+                        val open = openDate == day.date
+                        val isFreshDay = fresh?.date == day.date
+                        val headline = dayHeadline(day, current.monthTotal)
+                        val shape = RoundedCornerShape(16.dp)
+                        val borderColor =
+                            when {
+                                isFreshDay -> c.warn
+                                open -> c.inputBorder
+                                else -> Color.Transparent
+                            }
+                        val borderWidth = if (isFreshDay) 1.5.dp else 1.dp
+                        val containerModifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .background(if (open) c.canvas else Color.Transparent)
+                                .border(borderWidth, borderColor, shape)
+                                // A React Native border takes layout space; Compose's only draws.
+                                .padding(borderWidth)
+                        val enter =
+                            isFreshDay &&
+                                day.receipts.size == 1 &&
+                                day.receipts
+                                    .first()
+                                    .receipt.id == fresh?.id
+                        key(day.date) {
+                            Pop(
+                                trigger = if (isFreshDay) fresh?.at else null,
+                                modifier = containerModifier,
+                                enter = enter,
+                                onLayout = { y ->
+                                    dayY[day.date] = y
+                                    if (fresh?.date == day.date) scrollToFresh()
+                                },
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    val headInteraction = remember { MutableInteractionSource() }
+                                    val headPressed by headInteraction.collectIsPressedAsState()
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(shape)
+                                                .background(if (headPressed) c.field else Color.Transparent)
+                                                .clickable(
+                                                    interactionSource = headInteraction,
+                                                    indication = null,
+                                                    role = Role.Button,
+                                                    onClick = { vm.toggleDay(day.date) },
+                                                ).semantics {
+                                                    contentDescription =
+                                                        "${formatLogDate(day.date)}, ${headline.main}"
+                                                }.defaultMinSize(minHeight = 64.dp)
+                                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    ) {
+                                        IconBox(tint = if (open) c.primarySoft else null) {
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center,
+                                            ) {
+                                                SnapText(
+                                                    text = day.date.drop(8),
+                                                    color = if (open) c.onPrimarySoft else c.text,
+                                                    fontSize = 16f,
+                                                    fontWeight = 600,
+                                                    lineHeight = 18f,
+                                                )
+                                                SnapText(
+                                                    text = weekdayShort(day.date).uppercase(),
+                                                    color = if (open) c.onPrimarySoft else c.muted,
+                                                    fontSize = 10f,
+                                                    fontWeight = 600,
+                                                    lineHeight = 12f,
+                                                )
+                                            }
+                                        }
                                         Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
                                         ) {
                                             SnapText(
-                                                text = day.date.drop(8),
-                                                color = if (open) c.onPrimarySoft else c.text,
+                                                text =
+                                                    (if (day.date == current.today) "Today, " else "") +
+                                                        formatLogDate(day.date),
+                                                color = c.text,
                                                 fontSize = 16f,
                                                 fontWeight = 600,
-                                                lineHeight = 18f,
+                                                lineHeight = 20f,
                                             )
                                             SnapText(
-                                                text = weekdayShort(day.date).uppercase(),
-                                                color = if (open) c.onPrimarySoft else c.muted,
-                                                fontSize = 10f,
-                                                fontWeight = 600,
-                                                lineHeight = 12f,
+                                                text = day.stores.joinToString(", "),
+                                                color = c.muted,
+                                                fontSize = 14f,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         }
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            SnapText(
+                                                text = headline.main,
+                                                color = c.text,
+                                                fontSize = 16f,
+                                                fontWeight = 600,
+                                                lineHeight = 20f,
+                                            )
+                                            SnapText(
+                                                text = headline.sub,
+                                                color = c.muted,
+                                                fontSize = 14f,
+                                            )
+                                        }
+                                        MaterialSymbol(
+                                            name =
+                                                if (open) "expand_less" else "expand_more",
+                                            tint = c.muted,
+                                            size = 22.dp,
+                                        )
                                     }
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    // Old app: `entering={FadeIn.duration(180)}`, and the hairline is the
+                                    // body's top border, so it spans the whole card.
+                                    AnimatedVisibility(
+                                        visible = open,
+                                        enter = fadeIn(tween(180)),
+                                        exit = ExitTransition.None,
                                     ) {
-                                        SnapText(
-                                            text =
-                                                (if (day.date == current.today) "Today, " else "") +
-                                                    formatLogDate(day.date),
-                                            color = c.text,
-                                            fontSize = 16f,
-                                            fontWeight = 600,
-                                            lineHeight = 20f,
-                                        )
-                                        SnapText(
-                                            text = day.stores.joinToString(", "),
-                                            color = c.muted,
-                                            fontSize = 14f,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        SnapText(
-                                            text = headline.main,
-                                            color = c.text,
-                                            fontSize = 16f,
-                                            fontWeight = 600,
-                                            lineHeight = 20f,
-                                        )
-                                        SnapText(
-                                            text = headline.sub,
-                                            color = c.muted,
-                                            fontSize = 14f,
-                                        )
-                                    }
-                                    MaterialSymbol(
-                                        name =
-                                            if (open) "expand_less" else "expand_more",
-                                        tint = c.muted,
-                                        size = 22.dp,
-                                    )
-                                }
-                                // Old app: `entering={FadeIn.duration(180)}`, and the hairline is the
-                                // body's top border, so it spans the whole card.
-                                AnimatedVisibility(
-                                    visible = open,
-                                    enter = fadeIn(tween(180)),
-                                    exit = ExitTransition.None,
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .height(0.5.dp)
-                                                    .background(c.inputBorder),
-                                        )
-                                        Column(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                                        ) {
-                                            day.receipts.forEach { line ->
-                                                val receipt = line.receipt
-                                                val annotated = receiptLineText(line, c)
-                                                val active = fresh?.id == receipt.id
-                                                key(receipt.id, if (active) fresh?.at else 0) {
-                                                    Glow(
-                                                        active = active,
-                                                        color = c.warnBg,
-                                                        modifier =
-                                                            Modifier
-                                                                .fillMaxWidth()
-                                                                .clip(RoundedCornerShape(8.dp)),
-                                                    ) {
-                                                        val interaction = remember { MutableInteractionSource() }
-                                                        val pressed by interaction.collectIsPressedAsState()
-                                                        Box(
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .height(0.5.dp)
+                                                        .background(c.inputBorder),
+                                            )
+                                            Column(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                                            ) {
+                                                day.receipts.forEach { line ->
+                                                    val receipt = line.receipt
+                                                    val annotated = receiptLineText(line, c)
+                                                    val active = fresh?.id == receipt.id
+                                                    key(receipt.id, if (active) fresh?.at else 0) {
+                                                        Glow(
+                                                            active = active,
+                                                            color = c.warnBg,
                                                             modifier =
                                                                 Modifier
                                                                     .fillMaxWidth()
-                                                                    .clip(RoundedCornerShape(8.dp))
-                                                                    .background(if (pressed) c.card else Color.Transparent)
-                                                                    .clickable(
-                                                                        interactionSource = interaction,
-                                                                        indication = null,
-                                                                        role = Role.Button,
-                                                                        onClick = { onOpenReceipt(receipt.id) },
-                                                                    ).semantics {
-                                                                        contentDescription =
-                                                                            "${receipt.store}, ${lineTotalText(
-                                                                                line.total,
-                                                                                line.currency,
-                                                                            )}. Open expense"
-                                                                    }.padding(horizontal = 6.dp, vertical = 7.dp),
+                                                                    .clip(RoundedCornerShape(8.dp)),
                                                         ) {
-                                                            SnapText(
-                                                                text = annotated,
-                                                                color = c.text,
-                                                                fontSize = 14f,
-                                                                lineHeight = 20f,
-                                                            )
+                                                            val interaction = remember { MutableInteractionSource() }
+                                                            val pressed by interaction.collectIsPressedAsState()
+                                                            Box(
+                                                                modifier =
+                                                                    Modifier
+                                                                        .fillMaxWidth()
+                                                                        .clip(RoundedCornerShape(8.dp))
+                                                                        .background(if (pressed) c.card else Color.Transparent)
+                                                                        .clickable(
+                                                                            interactionSource = interaction,
+                                                                            indication = null,
+                                                                            role = Role.Button,
+                                                                            onClick = { onOpenReceipt(receipt.id) },
+                                                                        ).semantics {
+                                                                            contentDescription =
+                                                                                "${receipt.store}, ${lineTotalText(
+                                                                                    line.total,
+                                                                                    line.currency,
+                                                                                )}. Open expense"
+                                                                        }.padding(horizontal = 6.dp, vertical = 7.dp),
+                                                            ) {
+                                                                SnapText(
+                                                                    text = annotated,
+                                                                    color = c.text,
+                                                                    fontSize = 14f,
+                                                                    lineHeight = 20f,
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
-                                            }
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                            ) {
-                                                SnapText(
-                                                    text = dayTotalLines(day).joinToString("\n"),
-                                                    color = c.text,
-                                                    fontSize = 14f,
-                                                    fontWeight = 700,
-                                                )
-                                                SnapText(
-                                                    text = if (copied == day.date) "Copied" else "Copy day",
-                                                    modifier =
-                                                        Modifier
-                                                            .clickable(
-                                                                role = Role.Button,
-                                                                onClick = { copyDay(day) },
-                                                            ).padding(vertical = 4.dp, horizontal = 4.dp),
-                                                    color = c.link,
-                                                    fontSize = 14f,
-                                                )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                ) {
+                                                    SnapText(
+                                                        text = dayTotalLines(day).joinToString("\n"),
+                                                        color = c.text,
+                                                        fontSize = 14f,
+                                                        fontWeight = 700,
+                                                    )
+                                                    SnapText(
+                                                        text = if (copied == day.date) "Copied" else "Copy day",
+                                                        modifier =
+                                                            Modifier
+                                                                .clickable(
+                                                                    role = Role.Button,
+                                                                    onClick = { copyDay(day) },
+                                                                ).padding(vertical = 4.dp, horizontal = 4.dp),
+                                                        color = c.link,
+                                                        fontSize = 14f,
+                                                    )
+                                                }
                                             }
                                         }
                                     }

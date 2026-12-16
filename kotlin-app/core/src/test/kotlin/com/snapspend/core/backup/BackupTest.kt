@@ -47,6 +47,17 @@ class BackupTest {
     }
 
     @Test
+    fun encodesABackupThatParsesBackToTheSameData() {
+        val parsed = parseBackup(resource("/backup/backup_v1.json"))
+        assertTrue(parsed is ParseBackupResult.Ok)
+        val encoded = encodeBackup(parsed.backup)
+        val again = parseBackup(encoded)
+        assertTrue(again is ParseBackupResult.Ok)
+        assertEquals(parsed.backup, again.backup)
+        assertTrue(encoded.startsWith("""{"format":"snapspend-backup","version":1,"exportedAt":1765200000000"""))
+    }
+
+    @Test
     fun mergeOutcomeFollowsLastWriteWins() {
         assertEquals(MergeOutcome.ADDED, mergeOutcome(null, 10))
         assertEquals(MergeOutcome.UPDATED, mergeOutcome(9, 10))

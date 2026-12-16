@@ -91,3 +91,6 @@ fun parseBackup(text: String): ParseBackupResult {
 }
 
 private fun damaged(detail: String) = ParseBackupResult.Error("The backup file is damaged ($detail).")
+
+/** The backup JSON as the old app writes it (same field order, nulls and defaults included). */
+fun encodeBackup(backup: Backup): String = backupJson.encodeToString(Backup.serializer(), backup)

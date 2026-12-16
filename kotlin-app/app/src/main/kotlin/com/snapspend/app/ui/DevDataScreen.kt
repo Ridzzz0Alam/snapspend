@@ -1,15 +1,13 @@
 package com.snapspend.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +23,13 @@ import com.snapspend.app.data.SEED_NOTE
 import com.snapspend.app.data.clearSampleData
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.seedSampleData
+import com.snapspend.app.ui.components.Banner
+import com.snapspend.app.ui.components.BannerTone
+import com.snapspend.app.ui.components.ButtonKind
+import com.snapspend.app.ui.components.SnapButton
+import com.snapspend.app.ui.components.SnapText
+import com.snapspend.app.ui.components.TopBar
+import com.snapspend.app.ui.theme.LocalSnapPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,8 +62,10 @@ private fun loadCounts(db: SnapSpendDatabase): TableCounts =
 @Composable
 fun DevDataScreen(
     container: AppContainer,
+    onBack: () -> Unit,
     showSecretsNotice: Boolean = false,
 ) {
+    val c = LocalSnapPalette.current
     var counts by remember { mutableStateOf<TableCounts?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -67,60 +74,75 @@ fun DevDataScreen(
         counts = withContext(Dispatchers.IO) { loadCounts(container.database) }
     }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+        TopBar(title = "Developer tools", onBack = onBack)
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Snap Spend", style = MaterialTheme.typography.headlineMedium)
             if (showSecretsNotice) {
-                Text("Please enter your AI key again and sign in to Sync in Settings.")
+                Banner(
+                    tone = BannerTone.WARN,
+                    text = "Please enter your AI key again and sign in to Sync in Settings.",
+                )
             }
-            Text("Developer data", style = MaterialTheme.typography.titleMedium)
+            SnapText(text = "Developer data", color = c.text, fontSize = 16f, fontWeight = 600)
             val current = counts
             if (current == null) {
-                Text("Loading")
+                SnapText(text = "Loading", color = c.muted)
             } else {
-                Text("${current.liveExpenses} expenses stored")
-                Text("Live, not deleted")
-                Text("Table row counts")
-                Text("receipts ${current.receipts}")
-                Text("items ${current.items}")
-                Text("adjustments ${current.adjustments}")
-                Text("store_aliases ${current.storeAliases}")
-                Text("categories ${current.categories}")
-                Text("sync_state ${current.syncState}")
-                Text("photo_uploads ${current.photoUploads}")
-                Text("balance_entries ${current.balanceEntries}")
+                SnapText(text = "${current.liveExpenses} expenses stored", color = c.text)
+                SnapText(text = "Live, not deleted", color = c.muted, fontSize = 12f)
+                SnapText(text = "Table row counts", color = c.text, fontSize = 14f, fontWeight = 600)
+                for (
+                line in
+                listOf(
+                    "receipts ${current.receipts}",
+                    "items ${current.items}",
+                    "adjustments ${current.adjustments}",
+                    "store_aliases ${current.storeAliases}",
+                    "categories ${current.categories}",
+                    "sync_state ${current.syncState}",
+                    "photo_uploads ${current.photoUploads}",
+                    "balance_entries ${current.balanceEntries}",
+                )
+                ) {
+                    SnapText(text = line, color = c.text, fontFamily = "mono")
+                }
             }
-            Text("Sample data")
-            Text(
-                "Sample expenses are the SPEC §6 golden-test data, tagged “$SEED_NOTE”. " +
-                    "Clearing never touches real expenses.",
+            SnapText(text = "Sample data", color = c.text, fontSize = 16f, fontWeight = 600)
+            SnapText(
+                text =
+                    "Sample expenses are the SPEC §6 golden-test data, tagged “$SEED_NOTE”. " +
+                        "Clearing never touches real expenses.",
+                color = c.muted,
+                fontSize = 13f,
+                lineHeight = 18f,
             )
-            Button(
-                onClick = {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { seedSampleData(container.database) }
-                        refresh++
-                    }
-                },
-            ) {
-                Text("Load sample data")
-            }
-            Button(
-                onClick = {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { clearSampleData(container.database) }
-                        refresh++
-                    }
-                },
-            ) {
-                Text("Clear sample data")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SnapButton(
+                    label = "Load sample data",
+                    onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { seedSampleData(container.database) }
+                            refresh++
+                        }
+                    },
+                )
+                SnapButton(
+                    label = "Clear sample data",
+                    kind = ButtonKind.SECONDARY,
+                    onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { clearSampleData(container.database) }
+                            refresh++
+                        }
+                    },
+                )
             }
         }
     }

@@ -58,6 +58,8 @@ fun HomeHero(
     balance: BalanceSummary?,
     hidden: Boolean,
     notifications: Int,
+    syncSignedIn: Boolean,
+    syncError: String?,
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onPickDate: () -> Unit,
@@ -69,6 +71,14 @@ fun HomeHero(
     onOpenBalance: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
+    val syncDot =
+        if (!syncSignedIn) {
+            null
+        } else if (syncError != null) {
+            c.warn
+        } else {
+            c.ok
+        }
     val others = otherTotalsText(monthOthers)
     val counts =
         "$count expense${if (count == 1) "" else "s"} on $dayCount day${if (dayCount == 1) "" else "s"}" +
@@ -97,8 +107,13 @@ fun HomeHero(
                 )
                 GhostButton(
                     icon = "sync",
-                    accessibilityLabel = "Sync is off. Open sync settings",
-                    dot = null,
+                    accessibilityLabel =
+                        when {
+                            !syncSignedIn -> "Sync is off. Open sync settings"
+                            syncError != null -> "Sync problem. Open sync settings"
+                            else -> "Synced. Open sync settings"
+                        },
+                    dot = syncDot,
                     onClick = onOpenSync,
                 )
             },

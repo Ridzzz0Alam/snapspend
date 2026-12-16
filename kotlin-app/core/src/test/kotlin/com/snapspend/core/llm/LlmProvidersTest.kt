@@ -4,6 +4,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -342,6 +344,28 @@ class LlmProvidersTest {
             val error = out.errOrFail()
             assertEquals(GeminiErrorKind.BAD_KEY, error.kind)
             assertFalse((error.detail ?: "").contains(key))
+        }
+
+    @Test
+    fun fetchesImageModelsFromAnOllamaServerAndTurnsFailuresIntoNull() =
+        runBlocking {
+            val server = MockWebServer()
+            server.start()
+            try {
+                val base = server.url("/").toString()
+                server.enqueue(
+                    MockResponse().setResponseCode(200).setBody(
+                        """{"models":[{"slug":"qwen3-vl:8b","input_modalities":["text","image"]},{"slug":"llama3","input_modalities":["text"]}]}""",
+                    ),
+                )
+                assertEquals(listOf("qwen3-vl:8b"), fetchOllamaModels(base, HttpTransport()))
+                val request = server.takeRequest()
+                assertEquals("/v1/models", request.path)
+                server.enqueue(MockResponse().setResponseCode(500).setBody("nope"))
+                assertNull(fetchOllamaModels(base, HttpTransport()))
+            } finally {
+                server.shutdown()
+            }
         }
 
     @Test

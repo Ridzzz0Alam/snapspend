@@ -7,12 +7,11 @@ import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.db.importLegacyIfNeeded
 import com.snapspend.app.data.prefs.AppPreferences
 import com.snapspend.app.data.prefs.KvImportResult
-import com.snapspend.app.data.prefs.SecretKeys
 import com.snapspend.app.data.prefs.SecretStore
 import com.snapspend.app.data.prefs.importLegacyKvIfNeeded
 import com.snapspend.app.media.PhotoCache
 import com.snapspend.app.sync.ScanQueueManager
-import com.snapspend.app.sync.fetchServerPhoto
+import com.snapspend.app.sync.SyncService
 import com.snapspend.app.wallet.WalletImportManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -30,16 +29,11 @@ class AppContainer(
     val scanQueue: ScanQueueManager by lazy { ScanQueueManager(appContext, database, preferences, secretStore) }
     val homeLaunch: HomeLaunchState = HomeLaunchState()
     val walletImport: WalletImportManager by lazy { WalletImportManager(appContext, database) }
+    val syncService: SyncService by lazy {
+        SyncService(appContext, database, preferences, secretStore)
+    }
     val photoCache: PhotoCache by lazy {
-        PhotoCache(appContext) { key ->
-            val token =
-                try {
-                    secretStore.get(SecretKeys.SYNC_DEVICE_TOKEN)
-                } catch (_: Exception) {
-                    null
-                }
-            if (token.isNullOrEmpty()) null else fetchServerPhoto(token, key)
-        }
+        PhotoCache(appContext) { key -> syncService.fetchServerPhoto(key) }
     }
 
     private val initMutex = Mutex()

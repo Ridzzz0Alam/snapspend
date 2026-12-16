@@ -71,3 +71,21 @@ data class WalletMatchRoute(
 
 @Serializable
 data object SettingsWalletRoute
+
+@Serializable
+data object SettingsLlmRoute
+
+@Serializable
+data object SettingsCategoriesRoute
+
+@Serializable
+data object SettingsStoresRoute
+
+@Serializable
+data object SettingsPhotosRoute
+
+@Serializable
+data object SettingsBackupRoute
+
+@Serializable
+data object SettingsDailyTotalRoute

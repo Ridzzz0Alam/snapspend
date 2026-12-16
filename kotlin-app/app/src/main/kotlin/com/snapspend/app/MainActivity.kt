@@ -22,6 +22,8 @@ import androidx.core.app.ActivityCompat
 import com.snapspend.app.dailytotal.DailyTotalScheduler
 import com.snapspend.app.data.db.LegacyImportResult
 import com.snapspend.app.data.prefs.PrefKeys
+import com.snapspend.app.media.applyRetention
+import com.snapspend.app.sync.SyncWorker
 import com.snapspend.app.ui.LegacyImportErrorScreen
 import com.snapspend.app.ui.SnapSpendRoot
 import com.snapspend.app.ui.components.SnapText
@@ -55,6 +57,8 @@ class MainActivity : ComponentActivity() {
                     val result = container.initialize()
                     if (result !is LegacyImportResult.Failed) {
                         startDailyTotal(container)
+                        SyncWorker.schedule(this@MainActivity)
+                        applyRetention(this@MainActivity, container.database, container.preferences)
                     }
                     state =
                         when (result) {

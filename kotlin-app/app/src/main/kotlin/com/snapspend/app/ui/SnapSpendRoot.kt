@@ -58,8 +58,6 @@ import com.snapspend.app.ui.components.ToastTone
 import com.snapspend.app.ui.components.glowShadow
 import com.snapspend.app.ui.components.kitGradient
 import com.snapspend.app.ui.components.showToast
-import com.snapspend.app.ui.screens.PlaceholderScreen
-import com.snapspend.app.ui.screens.SettingsScreen
 import com.snapspend.app.ui.screens.balance.BalanceEntryScreen
 import com.snapspend.app.ui.screens.balance.BalanceScreen
 import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
@@ -71,6 +69,14 @@ import com.snapspend.app.ui.screens.log.DailyLogScreen
 import com.snapspend.app.ui.screens.notifications.NotificationsScreen
 import com.snapspend.app.ui.screens.receipt.ReceiptDetailScreen
 import com.snapspend.app.ui.screens.review.ReviewScreen
+import com.snapspend.app.ui.screens.settings.BackupSettingsScreen
+import com.snapspend.app.ui.screens.settings.CategoriesScreen
+import com.snapspend.app.ui.screens.settings.DailyTotalSettingsScreen
+import com.snapspend.app.ui.screens.settings.LlmSettingsScreen
+import com.snapspend.app.ui.screens.settings.PhotosSettingsScreen
+import com.snapspend.app.ui.screens.settings.SettingsHomeScreen
+import com.snapspend.app.ui.screens.settings.StoresScreen
+import com.snapspend.app.ui.screens.settings.SyncSettingsScreen
 import com.snapspend.app.ui.screens.transfers.TransfersScreen
 import com.snapspend.app.ui.screens.wallet.WalletCloudScreen
 import com.snapspend.app.ui.screens.wallet.WalletMatchScreen
@@ -110,9 +116,16 @@ fun SnapSpendRoot(
             rememberReceiptMediaController(container) {
                 navigateTab(navController, HomeRoute)
             }
+        LaunchedEffect(container) {
+            container.syncService.start()
+        }
         LifecycleResumeEffect(container) {
             container.walletImport.setForeground(true)
-            onPauseOrDispose { container.walletImport.setForeground(false) }
+            container.syncService.setForeground(true)
+            onPauseOrDispose {
+                container.walletImport.setForeground(false)
+                container.syncService.setForeground(false)
+            }
         }
 
         fun dismissToHome() {
@@ -199,10 +212,17 @@ fun SnapSpendRoot(
                             )
                         }
                         composable<SettingsRoute> {
-                            SettingsScreen(
+                            SettingsHomeScreen(
                                 container = container,
-                                onOpenDeveloper = { navController.navigate(DeveloperRoute) },
+                                onOpenLlm = { navController.navigate(SettingsLlmRoute) },
+                                onOpenSync = { navController.navigate(SyncSettingsRoute) },
                                 onOpenWallet = { navController.navigate(SettingsWalletRoute) },
+                                onOpenDailyTotal = { navController.navigate(SettingsDailyTotalRoute) },
+                                onOpenCategories = { navController.navigate(SettingsCategoriesRoute) },
+                                onOpenStores = { navController.navigate(SettingsStoresRoute) },
+                                onOpenPhotos = { navController.navigate(SettingsPhotosRoute) },
+                                onOpenBackup = { navController.navigate(SettingsBackupRoute) },
+                                onOpenDeveloper = { navController.navigate(DeveloperRoute) },
                             )
                         }
                         composable<ItemsRoute> {
@@ -293,7 +313,27 @@ fun SnapSpendRoot(
                                 onSaved = { id, date -> goHomeSaved(id, date) },
                             )
                         }
-                        composable<SyncSettingsRoute> { PlaceholderScreen("Sync") }
+                        composable<SettingsLlmRoute> {
+                            LlmSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SettingsCategoriesRoute> {
+                            CategoriesScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SettingsStoresRoute> {
+                            StoresScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SettingsPhotosRoute> {
+                            PhotosSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SettingsBackupRoute> {
+                            BackupSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SettingsDailyTotalRoute> {
+                            DailyTotalSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
+                        composable<SyncSettingsRoute> {
+                            SyncSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
                         composable<SettingsWalletRoute> {
                             WalletSettingsScreen(
                                 container = container,
@@ -320,8 +360,7 @@ fun SnapSpendRoot(
                             )
                         }
                         composable<DeveloperRoute> {
-                            com.snapspend.app.ui
-                                .DevDataScreen(container)
+                            DevDataScreen(container = container, onBack = { backOrHome() })
                         }
                     }
                 }

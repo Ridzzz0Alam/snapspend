@@ -35,6 +35,7 @@ fun SettingsGroup(
     title: String? = null,
     footer: String? = null,
     plain: Boolean = false,
+    footerContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val c = LocalSnapPalette.current
@@ -63,6 +64,7 @@ fun SettingsGroup(
                 lineHeight = 16f,
             )
         }
+        footerContent?.invoke()
     }
 }
 

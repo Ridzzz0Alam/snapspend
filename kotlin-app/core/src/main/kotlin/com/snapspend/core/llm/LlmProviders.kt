@@ -215,3 +215,16 @@ fun parseOllamaModels(body: JsonElement?): List<String> {
         .map { (it as JsonPrimitive).content }
         .sorted()
 }
+
+/** Ollama `/v1/models`, image-reading models only on Ollama Cloud (D96). Null when the server fails. */
+suspend fun fetchOllamaModels(
+    server: String,
+    http: HttpTransport = HttpTransport(),
+): List<String>? {
+    val base = normalizeOllamaServer(server)
+    val outcome = http.execute("GET", "$base/v1/models", emptyMap(), null, LLM_TIMEOUT_MS)
+    if (outcome !is HttpOutcome.Response) return null
+    if (outcome.status !in 200..299) return null
+    val body = parseJsonOrNull(outcome.body) ?: return null
+    return parseOllamaModels(body)
+}
