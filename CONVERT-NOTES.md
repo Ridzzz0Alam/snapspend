@@ -3,101 +3,6 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
-## Phase 5 handed back (2026-12-16)
-
-- **What was ported**
-  - `src/db/schema.ts` -> `app/data/db/Entities.kt`, `Daos.kt`, `SnapSpendDatabase.kt`: all 8
-    tables, snake_case columns, indices, foreign keys (items/adjustments ON DELETE CASCADE),
-    `currency` default `HUF`, `snapspend-room.db` version 1, exported schema JSON committed at
-    `app/schemas/.../1.json`. Room `Flow` DAO query included for the live receipt count.
-  - `src/db/repository.ts` -> `app/data/ReceiptRepository.kt` (create/update/soft delete,
-    range filters for transfers and currencies, duplicates, dynamic Items list with exact
-    SQLite ordering and accent-insensitive search, stores, recent, photo-retention queries).
-  - `src/db/lists.ts` -> `ListsRepository.kt`, `src/db/syncState.ts` -> `SyncStateRepository.kt`.
-  - `src/db/balance.ts` -> `BalanceRepository.kt`, `src/db/wallet.ts` ->
-    `WalletRepository.kt`, `src/db/photos.ts` -> `PhotosRepository.kt`,
-    `src/db/photoSyncRun.ts` -> `PhotoSyncRun.kt`.
-  - `src/db/backup.ts` -> `BackupRepository.kt` (build, receipt docs, apply receipt doc, merge
-    backup; parse/mergeOutcome stay in `core/backup`), `src/db/sync.ts` ->
-    `SyncRepository.kt` (collect outgoing, apply incoming, runSync with injected `SendSync`).
-  - `src/db/seed.ts`, `seedData.ts` -> `SampleData.kt`, `SeedData.kt`; `src/db/ids.ts` ->
-    `Models.kt` (`newId()` UUID v4). `SeedCallback` creates the initial 13 old-migration
-    categories and INTERSPAR alias; startup calls `addNewDefaultCategories` once as the old
-    app did.
-  - `LegacyImporter.kt` (§4.2): opens `files/SQLite/snapspend.db` read-only, copies all 8 tables
-    column by column by name (missing columns use defaults, e.g. `currency` -> `HUF`), clears
-    Room tables and inserts in one Room transaction, verifies row counts per table, rolls back
-    on failure and leaves the old file untouched, writes `snapspend.db.imported`, never deletes
-    the old DB. `image_paths` URIs are rewritten only when the `/files/` root differs from the
-    current `filesDir`. Error screen shows "Could not move your expenses. Nothing was changed."
-    with a "Send details" share button. On first successful import the notice
-    "Please enter your AI key again and sign in to Sync in Settings." is shown once.
-  - `LegacyKvImporter.kt` (§4.3): reads `<filesDir>/SQLite/ExpoSQLiteStorage`, table `storage`
-    (confirmed from `expo-sqlite/src/Storage.ts`), imports the 11 listed keys plus the six
-    per-provider `*_model` keys from `useLlmSettings.ts` into DataStore (`snapspend_prefs` file
-    via `AppPreferences`), writes `ExpoSQLiteStorage.imported`. Missing/corrupt files are not
-    fatal: defaults stay and failures are retried next launch.
-  - `SecretStore.kt` (§4.6): `EncryptedSharedPreferences` (file `snapspend_secrets`) with the
-    same key names (`sync_device_token`, `<provider>_api_key`); secrets are not migrated.
-  - `AppContainer.kt`, `SnapSpendApp.kt`, `MainActivity.kt`, `ui/DevDataScreen.kt`,
-    `ui/LegacyImportErrorScreen.kt`: startup runs the import before any DB read; the temporary
-    developer screen (until Phase 6's shell) shows live expense count, all 8 table row counts,
-    Load/Clear sample data, and the one-time secrets notice.
-- **Tests**
-  - Kotlin: 447 total (339 core unchanged + 108 new app tests; 1 app secret-store
-    encrypted round-trip test skipped under Robolectric because AndroidKeyStore is absent).
-    App tests cover
-    repository, lists, balance DB, wallet DB, backup DB merge, sync data layer two-phone scenarios
-    (JSON round-trip through the ported server logic in test support), two-phone photo sync and
-    repository photo names, non-shop DB, legacy importer fixtures (full 8-table copy, missing
-    currency column, migration 0005 backfill, failed-import rollback), kv import, DataStore
-    preferences and secret store/key names.
-  - TypeScript: unchanged, 586/586.
-- **Commands run and result**
-  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
-    ktlintCheck`: `BUILD SUCCESSFUL` (339 core + 108 app tests, 1 skipped under Robolectric).
-  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL` (not installed; no adb).
-  - `npx tsc --noEmit`: passes.
-  - `npx jest --runInBand`: `44 passed`, `586 passed`.
-- **Known gaps, guesses, differences**
-  - Added Room 2.8.5 (KSP 2.3.15), DataStore Preferences 1.3.0, security-crypto 1.1.0,
-    coroutines-android 1.11.0, explicit kotlinx-serialization-json in `app`, Robolectric 4.18.1.
-    `androidx.security.crypto` APIs are deprecated but allowed by CONVERT §2; warnings only.
-  - Repositories are synchronous top-level functions (as in the TS); app startup/service code
-    calls them on `Dispatchers.IO`. Room in tests uses `allowMainThreadQueries`; production does
-    not. Room tests use Robolectric SDK 35 (`app/src/test/resources/robolectric.properties`).
-  - `listItems` builds the same SQL ordering/filter SQL and runs via `openHelper` for dynamic
-    store/category IN lists; search runs through core `matchesSearch` after the query.
-  - Entities keep enum columns as `String` (unknown values preserved); typed enums are mapped at
-    the repository boundary. `StoredReceipt.toReceiptData()` maps known values for formatting.
-  - `LegacyImporter` clears seeded Room rows inside the import transaction so old categories /
-    aliases replace defaults rather than conflicting; a fresh DB seeds original 13 categories
-    and startup adds the 8 non-shop ones, matching the old migration + startup flow.
-  - kv import also carries the per-provider model keys (`gemini_model` etc.) from the old
-    kv-store even though §4.3 only lists the 11 main keys (same keys/meanings in the same
-    file).
-  - EncryptedSharedPreferences round-trip test is skipped under Robolectric (`assumeNoException`
-    because Robolectric has no AndroidKeyStore); the wrapper itself and key names are tested
-    with a plain SharedPreferences adapter. Phone check of encrypted storage lands with Phase 9
-    sign-in/LLM settings.
-  - Sync API/HTTP client (`syncApi.ts`, `syncApi.test.ts`) and service scheduling remain Phase 9;
-    `sync.test.ts` data layer and two-phone merge are ported here. The TS Worker photo handler
-    tests remain in the TypeScript suite; the Kotlin two-phone tests use an in-memory bucket.
-  - Old files remain untouched; no phone installs or adb commands were run in this phase.
-- **Reviewer checks on the phone**
-  - The preview app cannot see the real app's database (separate sandbox). To check the legacy
-    import, push a copy of the owner's `SQLite/snapspend.db` (and optionally
-    `ExpoSQLiteStorage`) into the preview app's files dir or use a fixture; the developer
-    screen should show the same live expense count as the old Developer panel and matching row
-    counts for all 8 tables. The legacy marker files must appear beside the old DB/kv files, and
-    the old DB must still exist.
-  - Check the one-time notice "Please enter your AI key again and sign in to Sync in Settings."
-    appears on the first launch after an import (and not on later launches after the marker).
-  - Check the "Send details" share sheet opens with the failure detail on a failed fixture
-    import (e.g. orphan item fixture) and that nothing was imported.
-  - Check Load sample data / Clear sample data on the developer screen changes the live count
-    and only removes `[sample data]` rows.
-
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -225,6 +130,141 @@ Fixed by the reviewer (regression tests in `ReviewPhase4Test.kt`):
   The 58 other `trim()` calls from phases 2-3 are left for now: they only differ on those
   control characters and BOMs.
 - OpenRouter price `true` counts as 1 like JS `Number(true)`.
+
+## Phase 5 review: PASSED with fixes (2026-12-16)
+
+Checked by the reviewer:
+- All checks pass: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
+  assembleRelease ktlintCheck` (339 core + 109 app tests), `npx tsc --noEmit`, `npx jest` (586/586).
+- Room entities match `src/db/schema.ts` column for column (names, nullability, `currency`
+  default, indices, cascades). No destructive-migration fallback. All 11 kv keys and the
+  `<provider>_model` keys match the old app's `getItemSync` keys.
+- Every DB test of `repository`, `lists`, `balanceDb`, `wallet`, `backup`, `sync`, `photoSync` and
+  `nonShop` has a Kotlin counterpart (the pure ones were ported in Phases 2-3). `listItems`,
+  `listByDateRange`, `listRecent` and `listStores` build the same SQL as the drizzle queries
+  (filters, order, NULL time handling, search after the query).
+- **Import on the OnePlus (preview build).** The owner's Nov 28 phone database
+  (`~/snapspend-phone-backup-2026-11-28`), upgraded with the old app's own migrations 0004-0010,
+  plus a Wallet no-receipt expense, a transfer, a pass, an EUR and a deleted USD expense, kg
+  quantities, Hungarian text, balance entries, sync state, photo uploads and 600 bulk expenses
+  (607 receipts, 4805 items) was put at `files/SQLite/snapspend.db`. After launch every row of all
+  8 tables equals the source (pulled the Room file and compared with sqlite3); the only changes are
+  the photo paths moved to the preview package's folder (expected: different package) and the 8
+  non-shop categories added once by the startup step, as the old app did. Money columns stay
+  INTEGER, quantities REAL. The developer screen showed 606 live expenses and all counts; the
+  one-time notice appeared once; Load / Clear sample data added 6 and removed exactly those. The
+  raw Nov 28 schema (before migrations 0004-0010) also imports. A kv file carried app colour,
+  provider, model, retention, hide balance and sync account; unknown keys and a stray API key were
+  not copied. A corrupt database shows "Could not move your expenses. Nothing was changed.", writes
+  no marker, keeps the file, and Send details opens the share sheet with the reason.
+- Not checked: a copy of the owner's **current** database. The real app is a release build, so
+  `run-as` can't read it; `adb backup` needs a tap on the phone. Do it with the owner at Phase 10.
+
+Fixed by the reviewer:
+- **Photo paths rewritten for the same app.** The importer compared stored paths with
+  `filesDir.canonicalPath`. expo stored `file:///data/user/0/<pkg>/files/...`; where
+  `/data/user/0` links to `/data/data` the canonical path differs, so every photo path of the real
+  app would have been rewritten. Paths under the absolute or the canonical files dir are now kept
+  (`ReviewPhase5Test`).
+- Import failures now carry the exception message (`SQLiteDatabaseCorruptException: file is not a
+  database ...`), not only its class name, so "Send details" says what went wrong.
+- Developer screen says "Sample expenses ... real expenses" (expense, not receipt, for saved
+  spending).
+
+## Phase 5 handed back (2026-12-16)
+
+- **What was ported**
+  - `src/db/schema.ts` -> `app/data/db/Entities.kt`, `Daos.kt`, `SnapSpendDatabase.kt`: all 8
+    tables, snake_case columns, indices, foreign keys (items/adjustments ON DELETE CASCADE),
+    `currency` default `HUF`, `snapspend-room.db` version 1, exported schema JSON committed at
+    `app/schemas/.../1.json`. Room `Flow` DAO query included for the live receipt count.
+  - `src/db/repository.ts` -> `app/data/ReceiptRepository.kt` (create/update/soft delete,
+    range filters for transfers and currencies, duplicates, dynamic Items list with exact
+    SQLite ordering and accent-insensitive search, stores, recent, photo-retention queries).
+  - `src/db/lists.ts` -> `ListsRepository.kt`, `src/db/syncState.ts` -> `SyncStateRepository.kt`.
+  - `src/db/balance.ts` -> `BalanceRepository.kt`, `src/db/wallet.ts` ->
+    `WalletRepository.kt`, `src/db/photos.ts` -> `PhotosRepository.kt`,
+    `src/db/photoSyncRun.ts` -> `PhotoSyncRun.kt`.
+  - `src/db/backup.ts` -> `BackupRepository.kt` (build, receipt docs, apply receipt doc, merge
+    backup; parse/mergeOutcome stay in `core/backup`), `src/db/sync.ts` ->
+    `SyncRepository.kt` (collect outgoing, apply incoming, runSync with injected `SendSync`).
+  - `src/db/seed.ts`, `seedData.ts` -> `SampleData.kt`, `SeedData.kt`; `src/db/ids.ts` ->
+    `Models.kt` (`newId()` UUID v4). `SeedCallback` creates the initial 13 old-migration
+    categories and INTERSPAR alias; startup calls `addNewDefaultCategories` once as the old
+    app did.
+  - `LegacyImporter.kt` (§4.2): opens `files/SQLite/snapspend.db` read-only, copies all 8 tables
+    column by column by name (missing columns use defaults, e.g. `currency` -> `HUF`), clears
+    Room tables and inserts in one Room transaction, verifies row counts per table, rolls back
+    on failure and leaves the old file untouched, writes `snapspend.db.imported`, never deletes
+    the old DB. `image_paths` URIs are rewritten only when the `/files/` root differs from the
+    current `filesDir`. Error screen shows "Could not move your expenses. Nothing was changed."
+    with a "Send details" share button. On first successful import the notice
+    "Please enter your AI key again and sign in to Sync in Settings." is shown once.
+  - `LegacyKvImporter.kt` (§4.3): reads `<filesDir>/SQLite/ExpoSQLiteStorage`, table `storage`
+    (confirmed from `expo-sqlite/src/Storage.ts`), imports the 11 listed keys plus the six
+    per-provider `*_model` keys from `useLlmSettings.ts` into DataStore (`snapspend_prefs` file
+    via `AppPreferences`), writes `ExpoSQLiteStorage.imported`. Missing/corrupt files are not
+    fatal: defaults stay and failures are retried next launch.
+  - `SecretStore.kt` (§4.6): `EncryptedSharedPreferences` (file `snapspend_secrets`) with the
+    same key names (`sync_device_token`, `<provider>_api_key`); secrets are not migrated.
+  - `AppContainer.kt`, `SnapSpendApp.kt`, `MainActivity.kt`, `ui/DevDataScreen.kt`,
+    `ui/LegacyImportErrorScreen.kt`: startup runs the import before any DB read; the temporary
+    developer screen (until Phase 6's shell) shows live expense count, all 8 table row counts,
+    Load/Clear sample data, and the one-time secrets notice.
+- **Tests**
+  - Kotlin: 447 total (339 core unchanged + 108 new app tests; 1 app secret-store
+    encrypted round-trip test skipped under Robolectric because AndroidKeyStore is absent).
+    App tests cover
+    repository, lists, balance DB, wallet DB, backup DB merge, sync data layer two-phone scenarios
+    (JSON round-trip through the ported server logic in test support), two-phone photo sync and
+    repository photo names, non-shop DB, legacy importer fixtures (full 8-table copy, missing
+    currency column, migration 0005 backfill, failed-import rollback), kv import, DataStore
+    preferences and secret store/key names.
+  - TypeScript: unchanged, 586/586.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
+    ktlintCheck`: `BUILD SUCCESSFUL` (339 core + 108 app tests, 1 skipped under Robolectric).
+  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL` (not installed; no adb).
+  - `npx tsc --noEmit`: passes.
+  - `npx jest --runInBand`: `44 passed`, `586 passed`.
+- **Known gaps, guesses, differences**
+  - Added Room 2.8.5 (KSP 2.3.15), DataStore Preferences 1.3.0, security-crypto 1.1.0,
+    coroutines-android 1.11.0, explicit kotlinx-serialization-json in `app`, Robolectric 4.18.1.
+    `androidx.security.crypto` APIs are deprecated but allowed by CONVERT §2; warnings only.
+  - Repositories are synchronous top-level functions (as in the TS); app startup/service code
+    calls them on `Dispatchers.IO`. Room in tests uses `allowMainThreadQueries`; production does
+    not. Room tests use Robolectric SDK 35 (`app/src/test/resources/robolectric.properties`).
+  - `listItems` builds the same SQL ordering/filter SQL and runs via `openHelper` for dynamic
+    store/category IN lists; search runs through core `matchesSearch` after the query.
+  - Entities keep enum columns as `String` (unknown values preserved); typed enums are mapped at
+    the repository boundary. `StoredReceipt.toReceiptData()` maps known values for formatting.
+  - `LegacyImporter` clears seeded Room rows inside the import transaction so old categories /
+    aliases replace defaults rather than conflicting; a fresh DB seeds original 13 categories
+    and startup adds the 8 non-shop ones, matching the old migration + startup flow.
+  - kv import also carries the per-provider model keys (`gemini_model` etc.) from the old
+    kv-store even though §4.3 only lists the 11 main keys (same keys/meanings in the same
+    file).
+  - EncryptedSharedPreferences round-trip test is skipped under Robolectric (`assumeNoException`
+    because Robolectric has no AndroidKeyStore); the wrapper itself and key names are tested
+    with a plain SharedPreferences adapter. Phone check of encrypted storage lands with Phase 9
+    sign-in/LLM settings.
+  - Sync API/HTTP client (`syncApi.ts`, `syncApi.test.ts`) and service scheduling remain Phase 9;
+    `sync.test.ts` data layer and two-phone merge are ported here. The TS Worker photo handler
+    tests remain in the TypeScript suite; the Kotlin two-phone tests use an in-memory bucket.
+  - Old files remain untouched; no phone installs or adb commands were run in this phase.
+- **Reviewer checks on the phone**
+  - The preview app cannot see the real app's database (separate sandbox). To check the legacy
+    import, push a copy of the owner's `SQLite/snapspend.db` (and optionally
+    `ExpoSQLiteStorage`) into the preview app's files dir or use a fixture; the developer
+    screen should show the same live expense count as the old Developer panel and matching row
+    counts for all 8 tables. The legacy marker files must appear beside the old DB/kv files, and
+    the old DB must still exist.
+  - Check the one-time notice "Please enter your AI key again and sign in to Sync in Settings."
+    appears on the first launch after an import (and not on later launches after the marker).
+  - Check the "Send details" share sheet opens with the failure detail on a failed fixture
+    import (e.g. orphan item fixture) and that nothing was imported.
+  - Check Load sample data / Clear sample data on the developer screen changes the live count
+    and only removes `[sample data]` rows.
 
 ## Phase 4 handed back (2026-12-16)
 

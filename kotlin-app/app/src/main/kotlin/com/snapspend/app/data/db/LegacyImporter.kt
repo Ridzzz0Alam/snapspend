@@ -303,7 +303,7 @@ fun importLegacyIfNeeded(
                 .openDatabase(oldFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
                 .use { old -> readLegacyData(old, context.filesDir) }
         } catch (e: Exception) {
-            return LegacyImportResult.Failed(e.javaClass.simpleName)
+            return LegacyImportResult.Failed("${e.javaClass.simpleName}: ${e.message}")
         }
 
     try {
@@ -330,7 +330,7 @@ fun importLegacyIfNeeded(
     } catch (e: ImportMismatchException) {
         return LegacyImportResult.Failed(e.detail)
     } catch (e: Exception) {
-        return LegacyImportResult.Failed(e.javaClass.simpleName)
+        return LegacyImportResult.Failed("${e.javaClass.simpleName}: ${e.message}")
     }
 
     try {
@@ -345,8 +345,14 @@ private fun rewriteImagePath(
     path: String,
     filesDir: File,
 ): String {
-    val base = "file://" + filesDir.canonicalPath
-    if (path == base || path.startsWith("$base/")) return path
+    // expo stored `file:///data/user/0/<pkg>/files/...`. On some Android versions that path is a
+    // link to /data/data, so a canonical-path-only check would rewrite every path of the same
+    // app. A path under either spelling of our own files dir is kept as it is.
+    val base = "file://" + filesDir.absolutePath
+    val canonical = "file://" + runCatching { filesDir.canonicalPath }.getOrDefault(filesDir.absolutePath)
+    for (root in listOf(base, canonical)) {
+        if (path == root || path.startsWith("$root/")) return path
+    }
     if (!path.startsWith("file://")) return path
     val marker = "/files/"
     val index = path.indexOf(marker)
@@ -357,7 +363,7 @@ private fun rewriteImagePath(
 
 private val legacyJson = Json { ignoreUnknownKeys = true }
 
-private fun rewriteImagePaths(
+internal fun rewriteImagePaths(
     raw: String,
     filesDir: File,
 ): String {

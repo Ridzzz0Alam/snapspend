@@ -97,8 +97,8 @@ fun DevDataScreen(
             }
             Text("Sample data")
             Text(
-                "Sample receipts are the SPEC §6 golden-test data, tagged “$SEED_NOTE”. " +
-                    "Clearing never touches real receipts.",
+                "Sample expenses are the SPEC §6 golden-test data, tagged “$SEED_NOTE”. " +
+                    "Clearing never touches real expenses.",
             )
             Button(
                 onClick = {
