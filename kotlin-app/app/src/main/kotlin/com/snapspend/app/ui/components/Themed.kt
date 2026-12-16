@@ -1,5 +1,6 @@
 package com.snapspend.app.ui.components
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +19,8 @@ import com.snapspend.app.ui.theme.fontFamilyFor
 import com.snapspend.core.misc.settingsType
 import kotlin.math.roundToInt
 
+private const val MIN_SHRINK_SP = 6f
+
 @Composable
 fun SnapText(
     text: String,
@@ -32,6 +35,7 @@ fun SnapText(
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign? = null,
     selectable: Boolean = false,
+    autoShrink: Boolean = false,
 ) {
     SnapText(
         text = AnnotatedString(text),
@@ -46,6 +50,7 @@ fun SnapText(
         overflow = overflow,
         textAlign = textAlign,
         selectable = selectable,
+        autoShrink = autoShrink,
     )
 }
 
@@ -63,6 +68,7 @@ fun SnapText(
     overflow: TextOverflow = TextOverflow.Clip,
     textAlign: TextAlign? = null,
     selectable: Boolean = false,
+    autoShrink: Boolean = false,
 ) {
     val sourceSize = fontSize
     val scaled = settingsType(sourceSize?.toDouble(), fontWeight, fontFamily)
@@ -93,6 +99,8 @@ fun SnapText(
             maxLines = maxLines,
             overflow = overflow,
             textAlign = textAlign ?: TextAlign.Unspecified,
+            // RN `adjustsFontSizeToFit`: the biggest size up to the asked one that fits.
+            autoSize = if (autoShrink && size > MIN_SHRINK_SP) TextAutoSize.StepBased(MIN_SHRINK_SP.sp, size.sp, 0.25.sp) else null,
         )
     }
     if (selectable) {

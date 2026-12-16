@@ -1,6 +1,9 @@
 package com.snapspend.app.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,6 +23,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,8 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
 
 private const val MAX_SCALE = 6f
+private val EASE_IN_OUT_QUAD = CubicBezierEasing(0.455f, 0.03f, 0.515f, 0.955f)
 
 @Composable
 private fun ZoomableImage(
@@ -45,6 +52,7 @@ private fun ZoomableImage(
     var scale by remember(uri) { mutableFloatStateOf(1f) }
     var tx by remember(uri) { mutableFloatStateOf(0f) }
     var ty by remember(uri) { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
     Box(
         modifier =
             Modifier
@@ -64,10 +72,16 @@ private fun ZoomableImage(
                 }.pointerInput(uri) {
                     detectTapGestures(
                         onDoubleTap = {
+                            // Reanimated `withTiming`: 300 ms, ease in-out (quad).
                             val next = if (scale > 1f) 1f else 2.5f
-                            scale = next
-                            tx = 0f
-                            ty = 0f
+                            val from = Triple(scale, tx, ty)
+                            scope.launch {
+                                animate(0f, 1f, animationSpec = tween(300, easing = EASE_IN_OUT_QUAD)) { f, _ ->
+                                    scale = from.first + (next - from.first) * f
+                                    tx = from.second * (1f - f)
+                                    ty = from.third * (1f - f)
+                                }
+                            }
                         },
                     )
                 },
@@ -124,6 +138,8 @@ fun ImageViewer(
             Row(
                 modifier =
                     Modifier
+                        // Old bar: `zIndex: 1`, so a zoomed page slides under it, never over Close.
+                        .zIndex(1f)
                         .fillMaxWidth()
                         .background(Color.Black)
                         .statusBarsPadding()

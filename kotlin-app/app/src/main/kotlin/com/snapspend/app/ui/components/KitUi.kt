@@ -160,6 +160,7 @@ fun SnapButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            autoShrink = true,
         )
     }
 }
