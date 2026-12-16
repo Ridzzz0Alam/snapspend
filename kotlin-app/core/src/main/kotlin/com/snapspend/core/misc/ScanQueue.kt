@@ -1,7 +1,7 @@
 package com.snapspend.core.misc
 
-import com.snapspend.core.receipt.ExtractedReceipt
-import com.snapspend.core.receipt.GeminiError
+import com.snapspend.core.llm.ExtractedReceipt
+import com.snapspend.core.llm.GeminiError
 
 enum class JobStatus(
     val wire: String,

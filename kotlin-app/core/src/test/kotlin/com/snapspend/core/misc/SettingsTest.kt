@@ -1,5 +1,6 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.llm.DEFAULT_GEMINI_MODEL
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

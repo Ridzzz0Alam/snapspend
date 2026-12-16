@@ -1,9 +1,9 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.llm.ExtractedReceipt
+import com.snapspend.core.llm.GeminiError
+import com.snapspend.core.llm.GeminiErrorKind
 import com.snapspend.core.model.ReceiptKind
-import com.snapspend.core.receipt.ExtractedReceipt
-import com.snapspend.core.receipt.GeminiError
-import com.snapspend.core.receipt.GeminiErrorKind
 import com.snapspend.core.receipt.GeminiReceipt
 import kotlin.test.Test
 import kotlin.test.assertEquals

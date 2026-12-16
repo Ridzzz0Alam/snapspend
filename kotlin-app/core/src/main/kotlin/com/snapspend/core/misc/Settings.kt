@@ -1,9 +1,7 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.llm.DEFAULT_GEMINI_MODEL
 import com.snapspend.core.text.JS_SPACES
-
-/** Matches `DEFAULT_GEMINI_MODEL` in `src/lib/gemini.ts`; the client itself is not ported here. */
-const val DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 private const val MASK = "••••••••"
 
