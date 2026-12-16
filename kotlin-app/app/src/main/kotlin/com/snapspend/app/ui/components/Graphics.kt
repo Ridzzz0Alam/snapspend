@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -133,11 +134,10 @@ fun CategoryBadge(
                 ),
         contentAlignment = Alignment.Center,
     ) {
-        SnapText(
-            text = category?.take(1)?.uppercase() ?: "?",
-            color = color,
-            fontSize = size * 0.42f,
-            fontWeight = 700,
+        MaterialSymbol(
+            name = visual.icon,
+            tint = color,
+            size = (size * 0.56f).dp,
         )
     }
 }
@@ -172,3 +172,46 @@ fun StoreAvatar(
 private fun colorFromString(value: String): Color =
     com.snapspend.app.ui.theme
         .parseColor(value)
+
+@Composable
+fun HeroBackdrop(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val sx = size.width / 400f
+        val sy = size.height / 260f
+        drawOval(
+            color = Color.White.copy(alpha = 0.09f),
+            topLeft = Offset((330f - 95f) * sx, (40f - 95f) * sy),
+            size = Size(190f * sx, 190f * sy),
+        )
+        val wave1 =
+            Path().apply {
+                moveTo(-10f * sx, 140f * sy)
+                quadraticTo(105f * sx, 90f * sy, 215f * sx, 140f * sy)
+                quadraticTo(325f * sx, 190f * sy, 415f * sx, 125f * sy)
+                lineTo(415f * sx, 270f * sy)
+                lineTo(-10f * sx, 270f * sy)
+                close()
+            }
+        drawPath(wave1, Color.White.copy(alpha = 0.09f))
+        val wave2 =
+            Path().apply {
+                moveTo(-10f * sx, 185f * sy)
+                quadraticTo(125f * sx, 130f * sy, 250f * sx, 182f * sy)
+                quadraticTo(340f * sx, 212f * sy, 415f * sx, 165f * sy)
+                lineTo(415f * sx, 270f * sy)
+                lineTo(-10f * sx, 270f * sy)
+                close()
+            }
+        drawPath(wave2, Color(0xFFA5B4FC).copy(alpha = 0.14f))
+        val wave3 =
+            Path().apply {
+                moveTo(-10f * sx, 225f * sy)
+                quadraticTo(150f * sx, 185f * sy, 280f * sx, 220f * sy)
+                quadraticTo(350f * sx, 230f * sy, 415f * sx, 208f * sy)
+                lineTo(415f * sx, 270f * sy)
+                lineTo(-10f * sx, 270f * sy)
+                close()
+            }
+        drawPath(wave3, Color.White.copy(alpha = 0.08f))
+    }
+}

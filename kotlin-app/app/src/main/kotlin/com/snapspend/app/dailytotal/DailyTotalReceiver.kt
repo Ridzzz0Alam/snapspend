@@ -1,0 +1,46 @@
+package com.snapspend.app.dailytotal
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import java.util.Calendar
+
+/**
+ * The daily total alarm (D98): posts the notification, then sets tomorrow's alarm. Also sets the
+ * alarm again after a reboot, an app update, or a clock / time zone change.
+ */
+class DailyTotalReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action != DailyTotalScheduler.ACTION_FIRE) {
+            DailyTotalScheduler.schedule(context)
+            return
+        }
+        val target = DailyTotalScheduler.nextAt(context)
+        val now = System.currentTimeMillis()
+        if (target > 0 && now < target - DailyTotalScheduler.ON_TIME_MS) {
+            // An early step on the way to the target (see DailyTotalScheduler): set the next one.
+            DailyTotalScheduler.schedule(context)
+            return
+        }
+        try {
+            DailyTotalNotifier.post(context, dayOfAlarm(context))
+        } catch (_: Exception) {
+            // Never crash in the background; tomorrow's alarm is still set below.
+        }
+        DailyTotalScheduler.schedule(context, after = maxOf(now, target))
+    }
+
+    /**
+     * The day the alarm was meant for. A late delivery just after midnight still reports the day
+     * that ended, not the new (empty) one.
+     */
+    private fun dayOfAlarm(context: Context): String {
+        val now = System.currentTimeMillis()
+        val planned = DailyTotalScheduler.nextAt(context)
+        val at = if (planned in (now - 6 * 3600_000L)..now) planned else now
+        return DailyTotalNotifier.isoDate(Calendar.getInstance().apply { timeInMillis = at })
+    }
+}

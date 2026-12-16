@@ -38,6 +38,7 @@ fun PlaceholderScreen(title: String) {
 fun SettingsScreen(
     container: AppContainer,
     onOpenDeveloper: () -> Unit,
+    onOpenWallet: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
     val scope = rememberCoroutineScope()
@@ -70,6 +71,13 @@ fun SettingsScreen(
                         },
                     )
                 }
+            }
+            SettingsGroup(title = "Google Wallet") {
+                SettingsRow(
+                    icon = "wallet",
+                    title = "Google Wallet",
+                    onPress = onOpenWallet,
+                )
             }
             SettingsGroup(title = "Developer") {
                 SettingsRow(

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -49,6 +50,7 @@ import com.snapspend.app.ui.components.AddSheet
 import com.snapspend.app.ui.components.DialogHost
 import com.snapspend.app.ui.components.Dialogs
 import com.snapspend.app.ui.components.MaterialSymbol
+import com.snapspend.app.ui.components.NotificationPopup
 import com.snapspend.app.ui.components.ScalePressable
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.ToastHost
@@ -58,11 +60,21 @@ import com.snapspend.app.ui.components.kitGradient
 import com.snapspend.app.ui.components.showToast
 import com.snapspend.app.ui.screens.PlaceholderScreen
 import com.snapspend.app.ui.screens.SettingsScreen
+import com.snapspend.app.ui.screens.balance.BalanceEntryScreen
+import com.snapspend.app.ui.screens.balance.BalanceScreen
 import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
 import com.snapspend.app.ui.screens.home.HomeScreen
+import com.snapspend.app.ui.screens.insights.InsightsScreen
+import com.snapspend.app.ui.screens.items.ItemHistoryScreen
+import com.snapspend.app.ui.screens.items.ItemsScreen
 import com.snapspend.app.ui.screens.log.DailyLogScreen
+import com.snapspend.app.ui.screens.notifications.NotificationsScreen
 import com.snapspend.app.ui.screens.receipt.ReceiptDetailScreen
 import com.snapspend.app.ui.screens.review.ReviewScreen
+import com.snapspend.app.ui.screens.transfers.TransfersScreen
+import com.snapspend.app.ui.screens.wallet.WalletCloudScreen
+import com.snapspend.app.ui.screens.wallet.WalletMatchScreen
+import com.snapspend.app.ui.screens.wallet.WalletSettingsScreen
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
 import com.snapspend.core.misc.parseColorMode
@@ -94,6 +106,14 @@ fun SnapSpendRoot(
         val navController = rememberNavController()
         var addOpen by remember { mutableStateOf(false) }
         val rootMedia = rememberReceiptMediaController(container)
+        val popupMedia =
+            rememberReceiptMediaController(container) {
+                navigateTab(navController, HomeRoute)
+            }
+        LifecycleResumeEffect(container) {
+            container.walletImport.setForeground(true)
+            onPauseOrDispose { container.walletImport.setForeground(false) }
+        }
 
         fun dismissToHome() {
             navController.popBackStack(HomeRoute, inclusive = false)
@@ -113,6 +133,12 @@ fun SnapSpendRoot(
 
         fun backOrHome() {
             navController.popBackStack()
+        }
+
+        fun showMergedReceipt(receiptId: String) {
+            navController.popBackStack()
+            navController.popBackStack()
+            navController.navigate(ReceiptRoute(receiptId))
         }
         val backStack by navController.currentBackStackEntryAsState()
         val destination = backStack?.destination
@@ -166,18 +192,67 @@ fun SnapSpendRoot(
                             )
                         }
                         composable<LogRoute> { DailyLogScreen(container) }
-                        composable<InsightsRoute> { PlaceholderScreen("Insights") }
+                        composable<InsightsRoute> {
+                            InsightsScreen(
+                                container = container,
+                                onOpenHistory = { key -> navController.navigate(ItemHistoryRoute(key)) },
+                            )
+                        }
                         composable<SettingsRoute> {
                             SettingsScreen(
                                 container = container,
                                 onOpenDeveloper = { navController.navigate(DeveloperRoute) },
+                                onOpenWallet = { navController.navigate(SettingsWalletRoute) },
                             )
                         }
-                        composable<ItemsRoute> { PlaceholderScreen("Items") }
-                        composable<NotificationsRoute> { PlaceholderScreen("Notifications") }
-                        composable<BalanceRoute> { PlaceholderScreen("Main balance") }
-                        composable<BalanceEntryRoute> { PlaceholderScreen("Set balance") }
-                        composable<TransfersRoute> { PlaceholderScreen("Transfers") }
+                        composable<ItemsRoute> {
+                            ItemsScreen(
+                                container = container,
+                                onOpenHistory = { key -> navController.navigate(ItemHistoryRoute(key)) },
+                            )
+                        }
+                        composable<ItemHistoryRoute> { entry ->
+                            val route = entry.toRoute<ItemHistoryRoute>()
+                            ItemHistoryScreen(
+                                container = container,
+                                key = route.key,
+                                onBack = { backOrHome() },
+                            )
+                        }
+                        composable<NotificationsRoute> {
+                            NotificationsScreen(
+                                container = container,
+                                onBack = { backOrHome() },
+                                onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
+                                onHome = { goHome() },
+                            )
+                        }
+                        composable<BalanceRoute> {
+                            BalanceScreen(
+                                container = container,
+                                onBack = { backOrHome() },
+                                onAddMoney = { navController.navigate(BalanceEntryRoute("add")) },
+                                onSetBalance = { navController.navigate(BalanceEntryRoute("set")) },
+                            )
+                        }
+                        composable<BalanceEntryRoute> { entry ->
+                            val route = entry.toRoute<BalanceEntryRoute>()
+                            BalanceEntryScreen(
+                                container = container,
+                                kindParam = route.kind,
+                                onBack = { backOrHome() },
+                            )
+                        }
+                        composable<TransfersRoute> { entry ->
+                            val route = entry.toRoute<TransfersRoute>()
+                            TransfersScreen(
+                                container = container,
+                                initialMonth = route.month,
+                                onBack = { backOrHome() },
+                                onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
+                                onAddTransfer = { navController.navigate(ExpenseNewRoute("transfer")) },
+                            )
+                        }
                         composable<ExpenseNewRoute> { entry ->
                             val route = entry.toRoute<ExpenseNewRoute>()
                             ExpenseNewScreen(
@@ -219,8 +294,31 @@ fun SnapSpendRoot(
                             )
                         }
                         composable<SyncSettingsRoute> { PlaceholderScreen("Sync") }
-                        composable<WalletCloudRoute> { PlaceholderScreen("From Cloud") }
-                        composable<WalletMatchRoute> { PlaceholderScreen("Match a saved expense") }
+                        composable<SettingsWalletRoute> {
+                            WalletSettingsScreen(
+                                container = container,
+                                onBack = { backOrHome() },
+                                onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
+                            )
+                        }
+                        composable<WalletCloudRoute> { entry ->
+                            val route = entry.toRoute<WalletCloudRoute>()
+                            WalletCloudScreen(
+                                container = container,
+                                id = route.id,
+                                onBack = { backOrHome() },
+                                onMatched = { _, receiptId -> showMergedReceipt(receiptId) },
+                            )
+                        }
+                        composable<WalletMatchRoute> { entry ->
+                            val route = entry.toRoute<WalletMatchRoute>()
+                            WalletMatchScreen(
+                                container = container,
+                                id = route.id,
+                                onBack = { backOrHome() },
+                                onMatched = { _, receiptId -> showMergedReceipt(receiptId) },
+                            )
+                        }
                         composable<DeveloperRoute> {
                             com.snapspend.app.ui
                                 .DevDataScreen(container)
@@ -241,6 +339,12 @@ fun SnapSpendRoot(
                 },
                 onAddExpense = { navController.navigate(ExpenseNewRoute()) },
                 onAddMoney = { navController.navigate(BalanceEntryRoute("add")) },
+            )
+            NotificationPopup(
+                container = container,
+                allowed = showBar,
+                media = popupMedia,
+                onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
             )
             DialogHost()
             ToastHost()

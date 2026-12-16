@@ -18,6 +18,11 @@ data object SettingsRoute
 data object ItemsRoute
 
 @Serializable
+data class ItemHistoryRoute(
+    val key: String,
+)
+
+@Serializable
 data object NotificationsRoute
 
 @Serializable
@@ -63,3 +68,6 @@ data class WalletCloudRoute(
 data class WalletMatchRoute(
     val id: String,
 )
+
+@Serializable
+data object SettingsWalletRoute

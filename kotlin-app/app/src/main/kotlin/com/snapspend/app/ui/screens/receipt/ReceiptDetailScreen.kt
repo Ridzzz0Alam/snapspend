@@ -46,6 +46,7 @@ import com.snapspend.app.data.setWalletNoReceipt
 import com.snapspend.app.data.toReceiptData
 import com.snapspend.app.data.updateReceipt
 import com.snapspend.app.media.localPhotoUris
+import com.snapspend.app.media.rememberExpensePhotos
 import com.snapspend.app.media.toReceiptInput
 import com.snapspend.app.ui.LiveLists
 import com.snapspend.app.ui.components.AlertButton
@@ -188,7 +189,7 @@ private fun ReceiptView(
     val context = LocalContext.current
     val db = container.database
     val scope = rememberCoroutineScope()
-    val images = remember(stored.imagePaths) { localPhotoUris(stored.imagePaths) }
+    val images = rememberExpensePhotos(container, stored.id, stored.imagePaths, stored.photos)
     var viewer by remember { mutableStateOf<Int?>(null) }
     var attachError by remember { mutableStateOf<String?>(null) }
     val media =

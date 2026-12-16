@@ -3,6 +3,111 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
+## Phase 8 handed back (2026-12-16)
+
+- **What was ported**
+  - Native modules moved into the app: `modules/wallet-listener` ->
+    `app/wallet/WalletQueue.kt`, `WalletNotificationService.kt` (package
+    `com.snapspend.app.wallet`, Expo wrapper removed); `modules/daily-total` ->
+    `app/dailytotal/DailyTotalScheduler.kt`, `DailyTotalReceiver.kt`, `DailyTotalNotifier.kt`
+    (package `com.snapspend.app.dailytotal`, Expo wrapper removed), with
+    `res/raw/snapspend_ka_ching.wav` and `res/drawable/snapspend_ic_receipt.xml` copied. Manifest
+    carries POST_NOTIFICATIONS/RECEIVE_BOOT_COMPLETED/exact-alarm permissions, the
+    NotificationListenerService, the daily-total receiver, and the `snapspend://` deep link.
+    `DailyTotalNotifier` now opens Room's `databases/snapspend-room.db` read-only, keeps the
+    HUF-only rule, transfers excluded, pass reminder, balance text and pending Wallet text.
+    SharedPreferences name `snapspend_daily_total` is unchanged.
+  - `src/wallet/walletService.ts` -> `app/wallet/WalletImportManager.kt`: 3-minute
+    `readyWalletLines` wait, 30 s check while foreground, immediate/resume import, queue drop,
+    "Check for payments now" (`all`). `SnapSpendRoot` starts/stops it with the resumed lifecycle.
+  - `src/wallet/walletReview.ts` -> `app/wallet/WalletReview.kt` (keep-both list in
+    `wallet_keep_both`, `listWalletDuplicates`, sequential review alerts) and `NotificationCard`.
+  - `src/notifications/shown.ts` -> `app/notifications/ShownNotifications.kt` (same
+    `notifications_shown` list, newest 300 via core `rememberShown`).
+  - `src/hooks/useNotifications.ts`, `NotificationCard.tsx`, `NotificationPopup.tsx`,
+    `app/notifications.tsx` -> `notifications/NotificationsState.kt` (Room + keep-both flow),
+    `ui/components/NotificationCard.kt`, `NotificationPopup.kt` (one popup, only on main tabs,
+    Skip all, mark shown on open/scan), `ui/screens/notifications/NotificationsScreen.kt`.
+  - `app/(tabs)/items.tsx` -> `ui/screens/items/ItemsScreen.kt` + `ItemsViewModel.kt` (search
+    English/original, sort chips with directions, date-preset/custom/store/category filter sheet,
+    stores/categories live, footer total/count, empty states); `app/item/[key].tsx` ->
+    `ItemHistoryScreen.kt` (stats, line chart, purchases list); `CategoryBadge` now draws the
+    Material Symbol category icon from core `categoryVisual`.
+  - `app/(tabs)/insights.tsx` -> `ui/screens/insights/InsightsScreen.kt` +
+    `InsightsViewModel.kt`: month switcher (arrows, swipe), gradient total card, 12-months bar
+    chart and selectable day chart with average line, four stat tiles, interactive category
+    donut, By store / By category / By card progress bars, Most bought top 10 linking to price
+    history. Charts are Compose Canvas (`ui/components/Charts.kt`).
+  - `app/balance/index.tsx`, `entry.tsx` -> `ui/screens/balance/BalanceScreens.kt` +
+    `BalanceViewModel.kt`: hero card + `HeroBackdrop`, breakdown, Add money / Set balance,
+    history with delete confirmation; entry form with forint parsing, date/time pickers and
+    future-time guard.
+  - `app/transfers.tsx` -> `ui/screens/transfers/TransfersScreen.kt`: month arrows, total/fees
+    card, Add transfer, list linking to Expense detail.
+  - `app/wallet-match/[id].tsx` -> `WalletMatchScreen.kt` (payment summary, 1 day/1 week/1 month
+    ranges, candidates with local photo zoom, Match merge + open merged expense).
+    `app/wallet-cloud/[id].tsx` -> `WalletCloudScreen.kt` + `media/PhotoCache.kt` +
+    `sync/ServerPhotoFetch.kt` (gallery grouped by month, 3 tiles a row, photo cache in
+    `cacheDir/server-photos`, server download capped at 3 parallel, dimmed paid tiles, Use this
+    receipt / View photo, pull-to-refresh attempt). `app/settings/wallet.tsx` ->
+    `WalletSettingsScreen.kt` (notification access, Check for payments now, App info, Counted
+    twice review, Needs receipt list) linked from Settings.
+  - `src/media/photoCache.ts`/`useExpensePhotos` -> `rememberExpensePhotos`; Expense detail now
+    shows server-cached pages when available. `MainActivity` starts the daily total (schedules,
+    asks POST_NOTIFICATIONS once on Android 13+ if enabled), handles `snapspend:///?day=` deep
+    links (cold and singleTop), and `SnapSpendRoot` runs foreground Wallet import. Added `OkHttp`
+    to the app module for the small photo GET (already in the version catalog/core).
+- **Tests**
+  - Kotlin: 473 total (346 core + 127 app, 1 skipped under Robolectric). Phase 8 added
+    `app/.../Phase8DataTest.kt` (5 tests): DailyTotalNotifier reads Room with computed scanned
+    total, manual, transfers excluded, EUR excluded, deleted excluded, passes ending, balance and
+    `formatFt`; pending Wallet queue count; WalletImportManager imports a synthetic queued
+    payment and drops the handled line; shown-notification ordering/cap; PhotoCache fetch once,
+    cache hit and non-JPEG rejection. Core tests from Phase 3 already cover notifications,
+    wallet parsing/matching/readiness, photo gallery, balance, transfers, insights, monthView
+    and price history.
+  - TypeScript: unchanged, 586/586; `npx tsc --noEmit` passes.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL` (346 core + 127 app tests, 1 skipped; lint 0 errors, 55 warnings).
+  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL`.
+  - `cd kotlin-app && ./gradlew installPreview`: installed on the OnePlus (GM1900, Android 12);
+    cold start `am start -W` 945 ms. Only the preview package was installed; the real app was
+    untouched.
+  - `npx tsc --noEmit`: passes. `npx jest --runInBand`: 44 suites, 586 tests passed.
+- **Known gaps, guesses, differences**
+  - `ServerPhotoFetch` is a small GET `/v1/photos/<key>` with the bearer token from `SecretStore`
+    and the Worker URL, enough for From Cloud once signed in. Full sync API/login is Phase 9; in
+    the preview app (not signed in) server-only photos show "Not on the server" and local photos
+    show normally.
+  - Daily total Settings UI (on/off, time, Send a test now, permission warning) is still Phase 9;
+    defaults are enabled at 23:30 and the alarm is scheduled at app start. `DailyTotalScheduler`
+    and its SharedPreferences are unchanged; the old alarm points at the old class, so the first
+    app start reschedules the new receiver (the owner's schedule values survive).
+  - `WalletSettingsScreen` is linked from the temporary Settings placeholder; other Settings
+    sub-screens remain Phase 9.
+  - NotificationListenerService access cannot be granted by automation; the manifest/service
+    definition is in place and synthetic `wallet_queue.jsonl` lines were imported via
+    WalletImportManager and shown on the phone. Duplicate notifications/`Keep both`/Merge review
+    flows were not exercised on the phone with a duplicate fixture; logic is ported from
+    `walletReview.ts` and DB merge/find were covered in Phase 5 tests.
+  - Charts are custom Compose `Canvas` approximations of gifted-charts: data, formatting, axis
+    ticks, colors, selections and labels follow the TS; pixel geometry may differ slightly.
+  - `Dropdown.tsx` remains for Phase 9; not used by Phase 8 screens.
+- **Reviewer checks on the phone**
+  - Preview installed and checked: Insights (12 months bars, Month day bars with average line and
+    tiles, donut, top items), Items list/sort/search/footer and price history line chart, Balance
+    hero/history/Add money/delete, Transfers month/list, Settings -> Google Wallet screen, bell
+    popup with a synthetic queued Wallet payment ("No receipt" clears it and bell badge), empty
+    Notifications screen, Match a saved expense and From Cloud screens, and
+    `snapspend:///?day=2026-12-16` opening Home on that day. Daily total nextAt was written to
+    `shared_prefs/snapspend_daily_total.xml`.
+  - Check on the phone: grant notification access in Google Wallet settings and confirm a real
+    Wallet payment queues/waits 3 minutes, pops up once, Scan receipt attaches it, No receipt
+    works; check the daily total notification at 23:30 / test its tap deep link; check duplicate
+    Merge / Keep both cards with a fixture; check From Cloud with a signed-in server photo.
+  - Check the real app is still installed and untouched (`com.snapspend.app`).
+
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -787,6 +892,13 @@ existing core `homeDays`/`format` tests plus the integration test above.
 
 `src/lib/reviewDraft.ts` tests were ported in Phase 3 (`ReviewDraftTest`, `NonShopTest`); the
 Review/Add expense forms use the same core `validateDraft`/`draftFromExtracted`/`draftFromStored`.
+
+## Test mapping (Phase 8)
+
+| TypeScript / module behaviour | Kotlin test |
+|---|---|
+| New DailyTotalNotifier Room reads, Wallet queue import, shown-list prefs, PhotoCache | `app/src/test/.../Phase8DataTest.kt` |
+| Notifications rules, Wallet parsing/matching/readiness, Photo gallery, Balance, Transfers, Insights, MonthView, PriceHistory (already pure in Phase 3) | existing core tests (`NotificationsTest`, `WalletTest`, `PhotoGalleryTest`, `BalanceTest`, `InsightsTest`, `MonthViewTest`, `PriceHistoryTest`) |
 
 ## Open questions
 
