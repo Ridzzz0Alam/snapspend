@@ -3,66 +3,6 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
-## Phase 4 handed back (2026-12-16)
-
-- **What was ported**
-  - `src/lib/gemini.ts` -> `core/llm/Gemini.kt`: REST URL/header rules, typed errors and messages,
-    HTTP error classification, key redaction, `testApiKey`, 90 s receipt timeout, one retry on
-    429/5xx/timeout, Gemini 3 `thinkingLevel: "low"`, thought-part filtering, response parsing
-    and zod-equivalent receipt validation.
-  - `src/lib/llmProviders.ts` -> `core/llm/LlmProviders.kt`: all six providers and their model
-    lists, `parseProvider`, `providerInfo`, `modelApi` routing, Ollama server normalization/cloud
-    check and model-list parsing.
-  - `src/lib/chatCompletions.ts` -> `core/llm/ChatCompletions.kt`: JSON schema conversion,
-    provider-specific request bodies, three-step 400 fallback, retry rule, error classification,
-    answer parsing, fenced JSON extraction, test-model call and shared HTTP JSON request.
-  - `src/lib/anthropic.ts` -> `core/llm/Anthropic.kt`: Messages endpoint, schema conversion with
-    `anyOf` nullables, three request bodies, headers, answer parsing and test-model call.
-  - `src/lib/openrouter.ts` -> `core/llm/OpenRouter.kt`: endpoint/headers, receipt request,
-    error classification, `GET /key`, image model list parsing/sorting and model fetch.
-  - `src/lib/receiptReader.ts` -> `core/llm/ReceiptReader.kt`: provider routing for reading and
-    testing, plus the `ReceiptReader` interface with `HttpReceiptReader` implementation.
-  - `core/llm/Http.kt`: OkHttp transport with per-request call timeout and cancellable async
-    execution; `core/llm/JsonSupport.kt`: strict JSON parsing helpers (kotlinx's
-    `parseToJsonElement` accepts unquoted strings such as HTML, so `parseJsonOrNull` rejects
-    non-standard JSON primitives like `JSON.parse`).
-  - Moved the Phase 3 placeholders into `core/llm/Gemini.kt`: `ExtractedReceipt`, `GeminiError`,
-    `GeminiErrorKind`, `GeminiResult`, and `DEFAULT_GEMINI_MODEL` (removed the local copy in
-    `misc/Settings.kt` and updated `ScanQueue` and its tests).
-  - Fixtures `gemini/valid_scanned.json` and `gemini/valid_total_only.json` are used from the
-    existing test resources (already committed in Phase 3).
-- **Tests**
-  - Kotlin: 334 passing tests total, 71 new Phase 4 test methods in `core/src/test/.../llm/`.
-    They cover all 83 TypeScript tests in the four source files (some TypeScript `it.each` tables
-    and two-scenario tests are grouped into one Kotlin test method while keeping every assertion;
-    HTTP tests use OkHttp `MockWebServer` with a recording/rewriting interceptor, including
-    timeout, network-failure, retry, fallback, header and URL checks).
-  - TypeScript: 83/83 in `gemini.test.ts`, `geminiReceipt.test.ts`, `openrouter.test.ts`,
-    `llmProviders.test.ts`; full suite 586/586.
-- **Commands run and result**
-  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
-    `BUILD SUCCESSFUL` (334 core tests).
-  - `npx tsc --noEmit`: passes.
-  - `npx jest --runInBand`: `44 passed`, `586 passed`.
-- **Known gaps, guesses, differences**
-  - Added `com.squareup.okhttp3:okhttp` 5.5.1, `com.squareup.okhttp3:mockwebserver` 5.5.1 and
-    `org.jetbrains.kotlinx:kotlinx-coroutines-core` 1.11.0 (needed for suspend HTTP calls).
-    `core` remains free of Android imports.
-  - HTTP calls are `suspend` functions; the TS `FetchLike` mock injection is replaced by an
-    injectable `HttpTransport` wrapping OkHttp (tests use MockWebServer via an interceptor that
-    records the original URL/headers/body and redirects to the local server).
-  - `parseJsonOrNull` enforces strict JSON so a 200 HTML/non-JSON response is `bad_response`.
-  - `toJsonSchema` / `toAnthropicSchema` preserve JSON property insertion order in the same way
-    as the JS object construction; compared as parsed JSON trees in tests.
-  - `LlmProviders.kt` uses typed enums (`AiProvider`, `ModelApi`) instead of TS string unions;
-    wire names and all visible labels/notes are copied verbatim. `ProviderInfo.keyUrl` is a
-    `String` (still matching `^https://`).
-  - `GeminiErrorKind` keeps the existing `IMAGE` value from Phase 3 alongside the TS kinds.
-  - `ReceiptReader` is an interface (`read`, `testKey`) over the ported top-level functions; the
-    top-level `readReceipt`/`testReader` remain for parity with `receiptReader.ts`.
-- **Reviewer checks on the phone**
-  - None needed yet. Phase 4 is pure `core` code (no UI or Android dependency).
-
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -161,6 +101,95 @@ For later phases:
   (zod's superRefine on the request).
 - Phase 9: an unknown `kind` in a pulled doc throws in the sealed-class decoder: catch it per
   response and show the sync error, never crash.
+
+## Phase 4 review: PASSED with fixes (2026-12-16)
+
+Checked by the reviewer:
+- All checks pass: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
+  assembleRelease ktlintCheck` (339 core tests), `npx tsc --noEmit`, `npx jest` (586/586).
+- Differential run, same inputs through the TypeScript and the Kotlin: 12 statuses x 20 error
+  bodies through `classifyChatError` and `classifyHttpError`, 17 chat, 8 Messages and 9 Gemini
+  answer bodies, 10 fenced/unfenced answers through `extractJsonText`, the JSON and Anthropic
+  schemas, all request bodies (3 chat flavours, Messages, Gemini with and without thinking),
+  OpenRouter and Ollama model lists, 13 Ollama servers, provider routing and `PROVIDERS`. All
+  matched after the fixes below, except one unreachable case: a non-string `refusal` (`true`)
+  gives a detail of `true` in JS and none in Kotlin.
+- Preview build installed and launched on the OnePlus; the current app untouched.
+
+Fixed by the reviewer (regression tests in `ReviewPhase4Test.kt`):
+- **Crash on a bad URL or key.** OkHttp throws `IllegalArgumentException` while building the
+  request for a malformed URL (hand-typed Ollama server like `my pc:11434`) or a header value
+  with a line break or non-ASCII character (a badly pasted key). `fetch` rejected there and the
+  app showed a network error; the port crashed. And OkHttp's message quotes the header value, so
+  `x-goog-api-key` / `x-api-key` would have leaked. `HttpTransport` now returns a network failure
+  with a fixed text.
+- **Keys printed by `toString()`.** `GeminiRequestOptions`, `JsonRequest`, `ReadOptions` and
+  `ReaderConfig` are data classes holding the key; their `toString()` now shows `[key]`.
+- **JS trim.** `JS_SPACE_CHARS` (Phase 3) was missing U+FEFF, which JS `\s` matches. Added, plus
+  `String.jsTrim()`; the LLM code uses it (Kotlin's `trim()` keeps U+FEFF and drops U+001C..1F).
+  The 58 other `trim()` calls from phases 2-3 are left for now: they only differ on those
+  control characters and BOMs.
+- OpenRouter price `true` counts as 1 like JS `Number(true)`.
+
+## Phase 4 handed back (2026-12-16)
+
+- **What was ported**
+  - `src/lib/gemini.ts` -> `core/llm/Gemini.kt`: REST URL/header rules, typed errors and messages,
+    HTTP error classification, key redaction, `testApiKey`, 90 s receipt timeout, one retry on
+    429/5xx/timeout, Gemini 3 `thinkingLevel: "low"`, thought-part filtering, response parsing
+    and zod-equivalent receipt validation.
+  - `src/lib/llmProviders.ts` -> `core/llm/LlmProviders.kt`: all six providers and their model
+    lists, `parseProvider`, `providerInfo`, `modelApi` routing, Ollama server normalization/cloud
+    check and model-list parsing.
+  - `src/lib/chatCompletions.ts` -> `core/llm/ChatCompletions.kt`: JSON schema conversion,
+    provider-specific request bodies, three-step 400 fallback, retry rule, error classification,
+    answer parsing, fenced JSON extraction, test-model call and shared HTTP JSON request.
+  - `src/lib/anthropic.ts` -> `core/llm/Anthropic.kt`: Messages endpoint, schema conversion with
+    `anyOf` nullables, three request bodies, headers, answer parsing and test-model call.
+  - `src/lib/openrouter.ts` -> `core/llm/OpenRouter.kt`: endpoint/headers, receipt request,
+    error classification, `GET /key`, image model list parsing/sorting and model fetch.
+  - `src/lib/receiptReader.ts` -> `core/llm/ReceiptReader.kt`: provider routing for reading and
+    testing, plus the `ReceiptReader` interface with `HttpReceiptReader` implementation.
+  - `core/llm/Http.kt`: OkHttp transport with per-request call timeout and cancellable async
+    execution; `core/llm/JsonSupport.kt`: strict JSON parsing helpers (kotlinx's
+    `parseToJsonElement` accepts unquoted strings such as HTML, so `parseJsonOrNull` rejects
+    non-standard JSON primitives like `JSON.parse`).
+  - Moved the Phase 3 placeholders into `core/llm/Gemini.kt`: `ExtractedReceipt`, `GeminiError`,
+    `GeminiErrorKind`, `GeminiResult`, and `DEFAULT_GEMINI_MODEL` (removed the local copy in
+    `misc/Settings.kt` and updated `ScanQueue` and its tests).
+  - Fixtures `gemini/valid_scanned.json` and `gemini/valid_total_only.json` are used from the
+    existing test resources (already committed in Phase 3).
+- **Tests**
+  - Kotlin: 334 passing tests total, 71 new Phase 4 test methods in `core/src/test/.../llm/`.
+    They cover all 83 TypeScript tests in the four source files (some TypeScript `it.each` tables
+    and two-scenario tests are grouped into one Kotlin test method while keeping every assertion;
+    HTTP tests use OkHttp `MockWebServer` with a recording/rewriting interceptor, including
+    timeout, network-failure, retry, fallback, header and URL checks).
+  - TypeScript: 83/83 in `gemini.test.ts`, `geminiReceipt.test.ts`, `openrouter.test.ts`,
+    `llmProviders.test.ts`; full suite 586/586.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL` (334 core tests).
+  - `npx tsc --noEmit`: passes.
+  - `npx jest --runInBand`: `44 passed`, `586 passed`.
+- **Known gaps, guesses, differences**
+  - Added `com.squareup.okhttp3:okhttp` 5.5.1, `com.squareup.okhttp3:mockwebserver` 5.5.1 and
+    `org.jetbrains.kotlinx:kotlinx-coroutines-core` 1.11.0 (needed for suspend HTTP calls).
+    `core` remains free of Android imports.
+  - HTTP calls are `suspend` functions; the TS `FetchLike` mock injection is replaced by an
+    injectable `HttpTransport` wrapping OkHttp (tests use MockWebServer via an interceptor that
+    records the original URL/headers/body and redirects to the local server).
+  - `parseJsonOrNull` enforces strict JSON so a 200 HTML/non-JSON response is `bad_response`.
+  - `toJsonSchema` / `toAnthropicSchema` preserve JSON property insertion order in the same way
+    as the JS object construction; compared as parsed JSON trees in tests.
+  - `LlmProviders.kt` uses typed enums (`AiProvider`, `ModelApi`) instead of TS string unions;
+    wire names and all visible labels/notes are copied verbatim. `ProviderInfo.keyUrl` is a
+    `String` (still matching `^https://`).
+  - `GeminiErrorKind` keeps the existing `IMAGE` value from Phase 3 alongside the TS kinds.
+  - `ReceiptReader` is an interface (`read`, `testKey`) over the ported top-level functions; the
+    top-level `readReceipt`/`testReader` remain for parity with `receiptReader.ts`.
+- **Reviewer checks on the phone**
+  - None needed yet. Phase 4 is pure `core` code (no UI or Android dependency).
 
 ## Phase 3 handed back (2026-12-15)
 

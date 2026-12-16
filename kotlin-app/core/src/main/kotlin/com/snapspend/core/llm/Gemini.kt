@@ -5,6 +5,7 @@ import com.snapspend.core.receipt.RECEIPT_RESPONSE_SCHEMA
 import com.snapspend.core.receipt.ValidationResult
 import com.snapspend.core.receipt.buildReceiptPrompt
 import com.snapspend.core.receipt.validateReceipt
+import com.snapspend.core.text.jsTrim
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +63,9 @@ data class GeminiRequestOptions(
     val model: String,
     val http: HttpTransport = HttpTransport(),
     val timeoutMs: Long = 60_000L,
-)
+) {
+    override fun toString(): String = "GeminiRequestOptions(model=$model, timeoutMs=$timeoutMs, apiKey=[key])"
+}
 
 data class AnswerText(
     val text: String,
@@ -238,8 +241,8 @@ suspend fun testApiKey(
     http: HttpTransport = HttpTransport(),
     timeoutMs: Long = TEST_KEY_TIMEOUT_MS,
 ): GeminiResult<ModelTestResult> {
-    val key = apiKey.trim()
-    val modelName = model.trim().ifEmpty { DEFAULT_GEMINI_MODEL }
+    val key = apiKey.jsTrim()
+    val modelName = model.jsTrim().ifEmpty { DEFAULT_GEMINI_MODEL }
     if (key.isEmpty()) {
         return GeminiResult.Err(
             GeminiError(GeminiErrorKind.NO_KEY, "Enter a Gemini API key first."),
@@ -282,7 +285,7 @@ suspend fun testApiKey(
 private val GEMINI_3 = Regex("^gemini-3")
 
 fun receiptThinkingConfig(model: String): JsonObject? =
-    if (GEMINI_3.containsMatchIn(model.trim())) {
+    if (GEMINI_3.containsMatchIn(model.jsTrim())) {
         buildJsonObject { put("thinkingLevel", "low") }
     } else {
         null
@@ -382,7 +385,7 @@ fun answerText(body: JsonElement?): GeminiResult<AnswerText> {
                 obj.stringOrNull("text")
             }?.joinToString("")
             ?: ""
-    if (text.trim().isEmpty()) {
+    if (text.jsTrim().isEmpty()) {
         return GeminiResult.Err(
             GeminiError(
                 kind = GeminiErrorKind.EMPTY_RESPONSE,
@@ -406,8 +409,8 @@ suspend fun extractReceipt(
     retryDelayMs: Long = RETRY_DELAY_MS,
     sleep: suspend (Long) -> Unit = { delay(it) },
 ): GeminiResult<ExtractedReceipt> {
-    val key = apiKey.trim()
-    val modelName = model.trim().ifEmpty { DEFAULT_GEMINI_MODEL }
+    val key = apiKey.jsTrim()
+    val modelName = model.jsTrim().ifEmpty { DEFAULT_GEMINI_MODEL }
     if (key.isEmpty()) {
         return GeminiResult.Err(
             GeminiError(GeminiErrorKind.NO_KEY, "Add your Gemini API key in Settings first."),

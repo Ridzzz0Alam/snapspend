@@ -1,11 +1,15 @@
 package com.snapspend.core.llm
 
+import com.snapspend.core.text.jsTrim
+
 data class ReaderConfig(
     val provider: AiProvider,
     val apiKey: String?,
     val model: String,
     val server: String? = null,
-)
+) {
+    override fun toString(): String = "ReaderConfig(provider=$provider, model=$model, server=$server, apiKey=[key])"
+}
 
 private fun chatEndpoint(config: ReaderConfig): ChatEndpoint =
     when (config.provider) {
@@ -28,7 +32,7 @@ private fun messagesEndpoint(config: ReaderConfig): MessagesEndpoint =
         ANTHROPIC_ENDPOINT
     }
 
-private fun modelOf(config: ReaderConfig): String = config.model.trim().ifEmpty { providerInfo(config.provider).defaultModel }
+private fun modelOf(config: ReaderConfig): String = config.model.jsTrim().ifEmpty { providerInfo(config.provider).defaultModel }
 
 suspend fun readReceipt(
     config: ReaderConfig,

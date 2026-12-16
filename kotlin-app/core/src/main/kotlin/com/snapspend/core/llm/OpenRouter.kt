@@ -1,6 +1,7 @@
 package com.snapspend.core.llm
 
 import com.snapspend.core.text.LOCALE_ORDER
+import com.snapspend.core.text.jsTrim
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -34,7 +35,7 @@ fun classifyOpenRouterError(
 suspend fun extractReceiptOpenRouter(options: ReadOptions): GeminiResult<ExtractedReceipt> =
     extractReceiptChat(
         OPENROUTER_ENDPOINT,
-        options.copy(model = options.model.trim().ifEmpty { DEFAULT_OPENROUTER_MODEL }),
+        options.copy(model = options.model.jsTrim().ifEmpty { DEFAULT_OPENROUTER_MODEL }),
     )
 
 data class OpenRouterKeyResult(
@@ -45,7 +46,7 @@ suspend fun testOpenRouterKey(
     apiKey: String,
     http: HttpTransport = HttpTransport(),
 ): GeminiResult<OpenRouterKeyResult> {
-    val key = apiKey.trim()
+    val key = apiKey.jsTrim()
     if (key.isEmpty()) {
         return GeminiResult.Err(
             GeminiError(GeminiErrorKind.NO_KEY, "Enter an OpenRouter API key first."),
@@ -86,6 +87,8 @@ private fun jsNumber(element: JsonElement?): Double {
     if (element == null) return Double.NaN
     if (element is JsonNull) return 0.0
     if (element is JsonPrimitive) {
+        if (!element.isString && element.content == "true") return 1.0
+        if (!element.isString && element.content == "false") return 0.0
         val content = element.content
         if (content.isBlank()) return 0.0
         return content.toDoubleOrNull() ?: Double.NaN

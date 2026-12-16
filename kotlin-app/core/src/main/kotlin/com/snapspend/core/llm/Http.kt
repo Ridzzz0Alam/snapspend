@@ -29,6 +29,8 @@ sealed interface HttpOutcome {
 
 private val JSON_MEDIA_TYPE = "application/json".toMediaType()
 
+internal const val INVALID_REQUEST = "Invalid server address or API key characters."
+
 object DefaultHttpClient {
     val instance: OkHttpClient by lazy {
         OkHttpClient
@@ -51,11 +53,21 @@ class HttpTransport(
         body: String?,
         timeoutMs: Long,
     ): HttpOutcome {
-        val builder = Request.Builder().url(url)
-        headers.forEach { (name, value) -> builder.header(name, value) }
-        val requestBody = if (body == null) null else body.toRequestBody(JSON_MEDIA_TYPE)
-        builder.method(method, requestBody)
-        val call = client.newCall(builder.build())
+        // OkHttp throws IllegalArgumentException for a malformed URL (a hand-typed Ollama server)
+        // or a header value with a forbidden character (a pasted key with a line break), where
+        // fetch rejected and the app showed a network error. Its message can quote the header
+        // value, so only a fixed text is passed on: never the key.
+        val request =
+            try {
+                val builder = Request.Builder().url(url)
+                headers.forEach { (name, value) -> builder.header(name, value) }
+                val requestBody = if (body == null) null else body.toRequestBody(JSON_MEDIA_TYPE)
+                builder.method(method, requestBody)
+                builder.build()
+            } catch (_: IllegalArgumentException) {
+                return HttpOutcome.Failure(timedOut = false, message = INVALID_REQUEST)
+            }
+        val call = client.newCall(request)
         call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS)
         return suspendCancellableCoroutine { continuation ->
             continuation.invokeOnCancellation {

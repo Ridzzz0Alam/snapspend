@@ -5,6 +5,7 @@ import com.snapspend.core.receipt.ValidationResult
 import com.snapspend.core.receipt.buildReceiptPrompt
 import com.snapspend.core.receipt.validateReceipt
 import com.snapspend.core.text.JS_SPACE_CHARS
+import com.snapspend.core.text.jsTrim
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -280,7 +281,10 @@ data class JsonRequest(
     val model: String,
     val http: HttpTransport = HttpTransport(),
     val timeoutMs: Long = LLM_TIMEOUT_MS,
-)
+) {
+    // headers carry the key too, so neither is printed.
+    override fun toString(): String = "JsonRequest(method=$method, url=$url, name=$name, model=$model, apiKey=[key])"
+}
 
 suspend fun requestJson(request: JsonRequest): GeminiResult<JsonElement> {
     val outcome =
@@ -390,7 +394,7 @@ fun chatAnswerText(body: JsonElement?): GeminiResult<AnswerText> {
                 content.mapNotNull { part -> (part as? JsonObject)?.stringOrNull("text") }.joinToString("")
             else -> ""
         }
-    if (text.trim().isEmpty()) {
+    if (text.jsTrim().isEmpty()) {
         return GeminiResult.Err(
             GeminiError(
                 kind = GeminiErrorKind.EMPTY_RESPONSE,
@@ -406,7 +410,7 @@ private val FENCED_JSON = Regex("```(?:json)?[$JS_SPACE_CHARS]*([\\s\\S]*?)```",
 
 fun extractJsonText(text: String): String {
     val fenced = FENCED_JSON.find(text)
-    val inner = (fenced?.groupValues?.get(1) ?: text).trim()
+    val inner = (fenced?.groupValues?.get(1) ?: text).jsTrim()
     val start = inner.indexOf('{')
     val end = inner.lastIndexOf('}')
     return if (start >= 0 && end > start) inner.substring(start, end + 1) else inner
@@ -500,16 +504,18 @@ data class ReadOptions(
     val timeoutMs: Long = LLM_TIMEOUT_MS,
     val retryDelayMs: Long = CHAT_RETRY_DELAY_MS,
     val sleep: suspend (Long) -> Unit = defaultSleep,
-)
+) {
+    override fun toString(): String = "ReadOptions(model=$model, images=${images.size}, apiKey=[key])"
+}
 
 suspend fun extractReceiptChat(
     endpoint: ChatEndpoint,
     options: ReadOptions,
 ): GeminiResult<ExtractedReceipt> {
-    val key = options.apiKey.trim()
+    val key = options.apiKey.jsTrim()
     val missing = missingInput(endpoint.name, key, endpoint.keyOptional, options.images)
     if (missing != null) return GeminiResult.Err(missing)
-    val modelName = options.model.trim()
+    val modelName = options.model.jsTrim()
     val response =
         sendWithFallbacks(
             chatBodies(options.images, options.categories, modelName, endpoint.flavor),
@@ -544,7 +550,7 @@ suspend fun testChatModel(
     model: String,
     http: HttpTransport = HttpTransport(),
 ): GeminiResult<ModelTestResult> {
-    val key = apiKey.trim()
+    val key = apiKey.jsTrim()
     if (key.isEmpty() && !endpoint.keyOptional) {
         return GeminiResult.Err(
             GeminiError(GeminiErrorKind.NO_KEY, "Enter a ${endpoint.name} API key first."),

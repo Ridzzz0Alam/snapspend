@@ -2,6 +2,7 @@ package com.snapspend.core.llm
 
 import com.snapspend.core.receipt.RECEIPT_RESPONSE_SCHEMA
 import com.snapspend.core.receipt.buildReceiptPrompt
+import com.snapspend.core.text.jsTrim
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -187,7 +188,7 @@ fun messageAnswerText(body: JsonElement?): GeminiResult<AnswerText> {
                 }
             }?.joinToString("")
             ?: ""
-    if (text.trim().isEmpty()) {
+    if (text.jsTrim().isEmpty()) {
         return GeminiResult.Err(
             GeminiError(
                 kind = GeminiErrorKind.EMPTY_RESPONSE,
@@ -203,10 +204,10 @@ suspend fun extractReceiptAnthropic(
     endpoint: MessagesEndpoint,
     options: ReadOptions,
 ): GeminiResult<ExtractedReceipt> {
-    val key = options.apiKey.trim()
+    val key = options.apiKey.jsTrim()
     val missing = missingInput(endpoint.name, key, false, options.images)
     if (missing != null) return GeminiResult.Err(missing)
-    val modelName = options.model.trim()
+    val modelName = options.model.jsTrim()
     val response =
         sendWithFallbacks(
             anthropicBodies(options.images, options.categories, modelName),
@@ -241,7 +242,7 @@ suspend fun testAnthropicModel(
     model: String,
     http: HttpTransport = HttpTransport(),
 ): GeminiResult<ModelTestResult> {
-    val key = apiKey.trim()
+    val key = apiKey.jsTrim()
     if (key.isEmpty()) {
         return GeminiResult.Err(
             GeminiError(GeminiErrorKind.NO_KEY, "Enter a ${endpoint.name} API key first."),

@@ -1,5 +1,6 @@
 package com.snapspend.core.llm
 
+import com.snapspend.core.text.jsTrim
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -179,7 +180,7 @@ private val TRAILING_VERSION = Regex("/(v1|api)$", RegexOption.IGNORE_CASE)
 private val OLLAMA_CLOUD_HOST = Regex("^https://(www\\.)?ollama\\.com$", RegexOption.IGNORE_CASE)
 
 fun normalizeOllamaServer(input: String?): String {
-    var s = (input ?: "").trim().replace(TRAILING_SLASHES, "")
+    var s = (input ?: "").jsTrim().replace(TRAILING_SLASHES, "")
     if (s.isEmpty()) return OLLAMA_CLOUD
     if (!HTTP_SCHEME.containsMatchIn(s)) s = "https://$s"
     return s.replace(TRAILING_VERSION, "")
