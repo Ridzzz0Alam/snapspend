@@ -31,6 +31,10 @@ data class BarChartDatum(
     val color: Color,
 )
 
+// gifted-charts leaves room above the top label too.
+private val BAR_TOP = 10.dp
+private val BAR_LABELS = 24.dp
+
 @Composable
 fun SimpleBarChart(
     data: List<BarChartDatum>,
@@ -59,7 +63,8 @@ fun SimpleBarChart(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(height)
+                // gifted-charts `height` is the plot area; the x labels sit below it.
+                .height(height + BAR_TOP + BAR_LABELS)
                 .let { base ->
                     if (onBarClick != null) {
                         base.pointerInput(data, yAxisWidth) {
@@ -78,8 +83,8 @@ fun SimpleBarChart(
                 },
     ) {
         val left = yAxisWidth.toPx()
-        val bottom = size.height - 18.dp.toPx()
-        val top = 4.dp.toPx()
+        val bottom = size.height - BAR_LABELS.toPx()
+        val top = BAR_TOP.toPx()
         val chartW = size.width - left
         val chartH = bottom - top
         val n = data.size
@@ -90,7 +95,14 @@ fun SimpleBarChart(
         for (section in 0..sections) {
             val y = bottom - chartH * section / sections
             if (section > 0) {
-                drawLine(gridColor, Offset(left, y), Offset(size.width, y), gridStroke)
+                // gifted-charts rules are dashed by default (dashWidth 4, dashGap 8).
+                drawLine(
+                    gridColor,
+                    Offset(left, y),
+                    Offset(size.width, y),
+                    gridStroke,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 8.dp.toPx())),
+                )
             }
             val value = axisMax * section / sections
             val measured = measurer.measure(formatY(value), labelStyle)
@@ -122,7 +134,7 @@ fun SimpleBarChart(
                 val measured = measurer.measure(datum.label, labelStyle)
                 drawText(
                     textLayoutResult = measured,
-                    topLeft = Offset(x + barW / 2f - measured.size.width / 2f, bottom + 4.dp.toPx()),
+                    topLeft = Offset(x + barW / 2f - measured.size.width / 2f, bottom + 8.dp.toPx()),
                 )
             }
         }
@@ -188,7 +200,14 @@ fun SimpleLineChart(
         for (section in 0..sections) {
             val y = bottom - chartH * section / sections
             if (section > 0) {
-                drawLine(gridColor, Offset(left, y), Offset(size.width, y), gridStroke)
+                // gifted-charts rules are dashed by default (dashWidth 4, dashGap 8).
+                drawLine(
+                    gridColor,
+                    Offset(left, y),
+                    Offset(size.width, y),
+                    gridStroke,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 8.dp.toPx())),
+                )
             }
             val value = axisMax * section / sections
             val measured = measurer.measure(formatY(value), labelStyle)

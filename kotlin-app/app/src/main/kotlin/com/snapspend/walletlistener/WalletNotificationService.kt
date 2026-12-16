@@ -1,9 +1,13 @@
-package com.snapspend.app.wallet
+package com.snapspend.walletlistener
+
+// Keeps the old app's class name on purpose: Android stores notification access by component
+// name, so the owner's grant carries over to the Kotlin app only if this name stays the same.
 
 import android.app.Notification
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.snapspend.app.wallet.WalletQueue
 import org.json.JSONObject
 
 /**

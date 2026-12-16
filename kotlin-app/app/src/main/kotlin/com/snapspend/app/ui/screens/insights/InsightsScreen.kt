@@ -219,6 +219,8 @@ fun InsightsScreen(
                     )
                     SnapText(
                         text = formatFt(monthTotal),
+                        // Old `monthAmount` / `monthSub`: marginTop 2 on top of the 2 dp gap.
+                        modifier = Modifier.padding(top = 2.dp),
                         color = Color.White,
                         fontSize = 28f,
                         fontWeight = 700,
@@ -228,6 +230,7 @@ fun InsightsScreen(
                     SnapText(
                         text =
                             "${inMonth.size} expense${if (inMonth.size == 1) "" else "s"} in ${monthLabel(selected)}",
+                        modifier = Modifier.padding(top = 2.dp),
                         color = Color.White.copy(alpha = 0.82f),
                         fontSize = 12f,
                     )
@@ -643,8 +646,8 @@ private fun CategoryDonut(
                                     val dx = tap.x - center.x
                                     val dy = tap.y - center.y
                                     val radius = sqrt(dx * dx + dy * dy)
-                                    val outer = (ringSize.toPx() / 2f) - 4.dp.toPx()
-                                    val inner = outer - 26.dp.toPx()
+                                    val outer = 78.dp.toPx()
+                                    val inner = 52.dp.toPx()
                                     if (radius < inner || radius > outer + 12.dp.toPx()) return@detectTapGestures
                                     var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())) + 90.0
                                     if (angle < 0) angle += 360.0
@@ -660,7 +663,8 @@ private fun CategoryDonut(
                                 }
                             },
                 ) {
-                    val radius = (ringSize.toPx() / 2f) - 17.dp.toPx()
+                    // gifted-charts `radius={78} innerRadius={52}`: a 26 dp ring centred 65 dp out.
+                    val radius = 65.dp.toPx()
                     val stroke = 26.dp.toPx()
                     var startAngle = -90f
                     for ((item, color) in slices) {

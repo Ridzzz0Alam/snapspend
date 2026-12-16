@@ -1,8 +1,12 @@
-package com.snapspend.app.dailytotal
+package com.snapspend.dailytotal
+
+// The old app's class name on purpose: alarms already set by the old app name this receiver.
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.snapspend.app.dailytotal.DailyTotalNotifier
+import com.snapspend.app.dailytotal.DailyTotalScheduler
 import java.util.Calendar
 
 /**
