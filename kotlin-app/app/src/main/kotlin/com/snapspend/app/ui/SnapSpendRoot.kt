@@ -42,6 +42,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.ui.components.AddSheet
@@ -51,15 +52,21 @@ import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.ScalePressable
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.ToastHost
+import com.snapspend.app.ui.components.ToastTone
 import com.snapspend.app.ui.components.glowShadow
 import com.snapspend.app.ui.components.kitGradient
+import com.snapspend.app.ui.components.showToast
 import com.snapspend.app.ui.screens.PlaceholderScreen
 import com.snapspend.app.ui.screens.SettingsScreen
+import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
 import com.snapspend.app.ui.screens.home.HomeScreen
 import com.snapspend.app.ui.screens.log.DailyLogScreen
+import com.snapspend.app.ui.screens.receipt.ReceiptDetailScreen
+import com.snapspend.app.ui.screens.review.ReviewScreen
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
 import com.snapspend.core.misc.parseColorMode
+import com.snapspend.core.receipt.ExpenseMode
 
 private data class TabInfo(
     val route: Any,
@@ -86,6 +93,27 @@ fun SnapSpendRoot(
         val c = LocalSnapPalette.current
         val navController = rememberNavController()
         var addOpen by remember { mutableStateOf(false) }
+        val rootMedia = rememberReceiptMediaController(container)
+
+        fun dismissToHome() {
+            navController.popBackStack(HomeRoute, inclusive = false)
+        }
+
+        fun goHome() {
+            dismissToHome()
+        }
+
+        fun goHomeSaved(
+            id: String,
+            date: String,
+        ) {
+            container.homeLaunch.openSaved(id, date)
+            dismissToHome()
+        }
+
+        fun backOrHome() {
+            navController.popBackStack()
+        }
         val backStack by navController.currentBackStackEntryAsState()
         val destination = backStack?.destination
         val showBar =
@@ -134,6 +162,7 @@ fun SnapSpendRoot(
                                 onOpenNotifications = { navController.navigate(NotificationsRoute) },
                                 onOpenSync = { navController.navigate(SyncSettingsRoute) },
                                 onOpenBalance = { navController.navigate(BalanceRoute) },
+                                onOpenReview = { jobId -> navController.navigate(ReviewRoute(jobId)) },
                             )
                         }
                         composable<LogRoute> { DailyLogScreen(container) }
@@ -149,10 +178,49 @@ fun SnapSpendRoot(
                         composable<BalanceRoute> { PlaceholderScreen("Main balance") }
                         composable<BalanceEntryRoute> { PlaceholderScreen("Set balance") }
                         composable<TransfersRoute> { PlaceholderScreen("Transfers") }
-                        composable<ExpenseNewRoute> { PlaceholderScreen("Add expense") }
-                        composable<ReceiptRoute> { PlaceholderScreen("Expense") }
-                        composable<ReviewRoute> { PlaceholderScreen("Review receipt") }
+                        composable<ExpenseNewRoute> { entry ->
+                            val route = entry.toRoute<ExpenseNewRoute>()
+                            ExpenseNewScreen(
+                                container = container,
+                                modeParam = route.mode,
+                                onBack = { backOrHome() },
+                                onSaved = { id, date, mode ->
+                                    if (mode == ExpenseMode.TRANSFER) {
+                                        navController.navigate(TransfersRoute(date.take(7))) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                inclusive = false
+                                            }
+                                            launchSingleTop = true
+                                        }
+                                    } else {
+                                        goHomeSaved(id, date)
+                                    }
+                                },
+                            )
+                        }
+                        composable<ReceiptRoute> { entry ->
+                            val route = entry.toRoute<ReceiptRoute>()
+                            ReceiptDetailScreen(
+                                container = container,
+                                id = route.id,
+                                onBack = { backOrHome() },
+                                onHome = { goHome() },
+                                onOpenWalletCloud = { id -> navController.navigate(WalletCloudRoute(id)) },
+                                onOpenWalletMatch = { id -> navController.navigate(WalletMatchRoute(id)) },
+                            )
+                        }
+                        composable<ReviewRoute> { entry ->
+                            val route = entry.toRoute<ReviewRoute>()
+                            ReviewScreen(
+                                container = container,
+                                jobId = route.jobId,
+                                onBack = { backOrHome() },
+                                onSaved = { id, date -> goHomeSaved(id, date) },
+                            )
+                        }
                         composable<SyncSettingsRoute> { PlaceholderScreen("Sync") }
+                        composable<WalletCloudRoute> { PlaceholderScreen("From Cloud") }
+                        composable<WalletMatchRoute> { PlaceholderScreen("Match a saved expense") }
                         composable<DeveloperRoute> {
                             com.snapspend.app.ui
                                 .DevDataScreen(container)
@@ -163,9 +231,15 @@ fun SnapSpendRoot(
             AddSheet(
                 visible = addOpen,
                 onClose = { addOpen = false },
-                onScan = { navigateTab(navController, HomeRoute) },
-                onGallery = { navigateTab(navController, HomeRoute) },
-                onAddExpense = { navController.navigate(ExpenseNewRoute) },
+                onScan = {
+                    navigateTab(navController, HomeRoute)
+                    rootMedia.scan(null) { message -> showToast(message, ToastTone.WARN) }
+                },
+                onGallery = {
+                    navigateTab(navController, HomeRoute)
+                    rootMedia.galleryBatch()
+                },
+                onAddExpense = { navController.navigate(ExpenseNewRoute()) },
                 onAddMoney = { navController.navigate(BalanceEntryRoute("add")) },
             )
             DialogHost()

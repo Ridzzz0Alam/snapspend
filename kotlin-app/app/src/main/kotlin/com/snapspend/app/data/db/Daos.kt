@@ -343,6 +343,9 @@ interface StoreAliasDao {
     @Query("SELECT * FROM store_aliases ORDER BY raw COLLATE NOCASE")
     fun allOrdered(): List<StoreAliasEntity>
 
+    @Query("SELECT * FROM store_aliases ORDER BY raw COLLATE NOCASE")
+    fun allOrderedFlow(): Flow<List<StoreAliasEntity>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertIgnore(alias: StoreAliasEntity)
 
@@ -366,6 +369,9 @@ interface CategoryDao {
 
     @Query("SELECT name FROM categories ORDER BY position ASC")
     fun names(): List<String>
+
+    @Query("SELECT name FROM categories ORDER BY position ASC")
+    fun namesFlow(): Flow<List<String>>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     fun insertAll(categories: List<CategoryEntity>)

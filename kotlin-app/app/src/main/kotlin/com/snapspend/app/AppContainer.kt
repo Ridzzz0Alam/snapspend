@@ -9,6 +9,7 @@ import com.snapspend.app.data.prefs.AppPreferences
 import com.snapspend.app.data.prefs.KvImportResult
 import com.snapspend.app.data.prefs.SecretStore
 import com.snapspend.app.data.prefs.importLegacyKvIfNeeded
+import com.snapspend.app.sync.ScanQueueManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -22,6 +23,8 @@ class AppContainer(
     val database: SnapSpendDatabase by lazy { SnapSpendDatabase.build(appContext) }
     val preferences: AppPreferences by lazy { AppPreferences.create(appContext) }
     val secretStore: SecretStore by lazy { SecretStore.encrypted(appContext) }
+    val scanQueue: ScanQueueManager by lazy { ScanQueueManager(appContext, database, preferences, secretStore) }
+    val homeLaunch: HomeLaunchState = HomeLaunchState()
 
     private val initMutex = Mutex()
     private var initResult: LegacyImportResult? = null

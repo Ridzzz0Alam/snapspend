@@ -3,6 +3,100 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
+## Phase 7 handed back (2026-12-16)
+
+- **What was ported**
+  - `src/lib/images.ts` -> `core/misc/ImageSizing.kt` (`LONG_EDGE_PX = 1600`, `JPEG_QUALITY = 0.7`,
+    `fitLongEdge`, `receiptPageName`), tested from `__tests__/images.test.ts`.
+  - `src/media/receiptImages.ts` -> `app/media/ReceiptImages.kt`: `toFileUri`, `compressPage`
+    (`BitmapFactory` with `inSampleSize` capped at 2x target, EXIF orientation applied, resize to
+    1600 px long edge, JPEG 70 in cache, base64), `saveReceiptImages` to the same
+    `filesDir/receipts/<receiptId>/page-N.jpg` paths, `saveDownloadedPhoto`, `readPhotoBytes`,
+    `deleteReceiptImages`, `deleteTempFiles`.
+  - `src/media/receiptPhotos.ts` -> `app/media/ReceiptPhotos.kt` (`fileExists`, `localPhotoUris`).
+  - `src/media/scanner.ts` -> `app/media/ReceiptScanner.kt` + `ui/ReceiptMediaController.kt`:
+    ML Kit Document Scanner (full mode, gallery import allowed, page limit 10, JPEG), friendly
+    scanner error message, Photo Picker batch (20) and attach (10) modes, single-photo picker in
+    Add expense.
+  - `src/hooks/useScanQueue.ts` -> `app/sync/ScanQueueManager.kt`: process-wide queue in
+    `AppContainer`, compress then read with the ported `ReceiptReader`, retry/remove/temp cleanup,
+    uses core `ScanQueue` transitions; `src/hooks/useLlmSettings.ts` reader-config reading ->
+    `app/data/LlmSettings.kt` (`ai_provider`, per-provider key in `SecretStore`, per-provider model,
+    `ollama_server`).
+  - `src/hooks/saveReceipt.ts` -> `app/media/SaveReceipt.kt` (`saveReceipt`, `attachReceipt`,
+    `SaveResult`, image copy/rollback, wallet time kept on attach).
+  - `src/components/form.tsx` -> `ui/components/Form.kt` (`FormField`, `Banner`, `Segmented`,
+    `Picker`); `src/components/ReceiptForm.tsx` -> `ui/components/ReceiptForm.kt` (all fields, item
+    rows, adjustments, sanity banner, duplicate warning, Currency, AM/PM TimeField, transfer and
+    pass fields, simple form / Transfer / Pass category choices); `StoreAvatar` from Phase 6 is
+    reused; `src/components/ZoomableImage.tsx` -> `ui/components/ImageViewer.kt`
+    (pinch 1-6x, drag, double-tap, pager, Close, hint) + `LocalImage.kt` file/content bitmap loader.
+  - `app/review/[jobId].tsx` -> `ui/screens/review/ReviewScreen.kt`: queue states, error/issues/notes
+    banners, page thumbnails, dirty confirmations, Retry/Discard, Save with wallet attach matching
+    (exact/near/dates, EUR/USD skipped, attachTo direct), save errors.
+  - `app/expense/new.tsx` -> `ui/screens/expense/ExpenseNewScreen.kt`: D116 simple form, initial
+    time, mode query, optional photo compression, transfer/pass hints, Save, toast and navigation.
+  - `app/receipt/[id].tsx` -> `ui/screens/receipt/ReceiptDetailScreen.kt`: read-only summary/items/
+    adjustments/note/photos/zoom, sanity banner, edit form with type switching (Expense/Transfer/
+    Pass), store alias on wallet rename, soft delete confirmation, Cancel discard confirmation,
+    wallet-only Receipt available / Receipt not available / Edit buttons, attach scan/gallery.
+  - `AppContainer.kt`, `HomeLaunch.kt`, `Routes.kt`, `SnapSpendRoot.kt`, `HomeViewModel.kt`,
+    `HomeScreen.kt`, `ScanQueueList.kt`: scanner/gallery wiring, review/expense/detail routes, queue
+    list UI on Home, `?saved`/highlight behaviour via a consumed `HomeLaunchState` (D89) and day
+    open event for D98; `TopBar` gained a back arrow; Material Symbols used throughout.
+- **Tests**
+  - Kotlin: 466 total (346 core + 120 app, 1 skipped under Robolectric). Phase 7 added
+    `core/.../misc/ImageSizingTest.kt` (ports all 5 `images.test.ts` cases), and
+    `app/.../Phase7DataTest.kt` (5 tests: save with copied images, wallet attach keeping time,
+    local photo filtering, reader config reading provider/model/server/secret, failed image copy
+    reports an error and rolls back). `ReviewDraft` core tests from Phase 3 cover the form
+    validation; `ReviewPhase6Test` still checks all material symbol names.
+  - TypeScript: unchanged, 586/586; `npx tsc --noEmit` passes.
+- **Commands run and result**
+  - `cd kotlin-app && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug ktlintCheck`:
+    `BUILD SUCCESSFUL` (346 core + 120 app tests, 1 skipped).
+  - `cd kotlin-app && ./gradlew assembleRelease`: `BUILD SUCCESSFUL`.
+  - `cd kotlin-app && ./gradlew installPreview`: installed on the OnePlus (GM1900, Android 12);
+    cold start `am start -W` 982 ms. Only the preview package was installed; the real app was
+    not touched.
+  - `npx tsc --noEmit`: passes. `npx jest --runInBand`: 44 suites, 586 tests passed.
+- **Known gaps, guesses, differences**
+  - Added `com.google.android.gms:play-services-mlkit-document-scanner:16.0.0` (latest stable from
+    Google Maven). EXIF uses the platform `android.media.ExifInterface` (API 24+), no new EXIF
+    dependency. No other dependencies added.
+  - **Review screen was not opened on the phone**: the preview app has no LLM key, so a gallery
+    import ends in a `NO_KEY` failed job, and only `ready`/`invalid_receipt` jobs open Review. The
+    queue, compression, failed card, Retry/Discard, gallery picker, scanner start and Add
+    expense/Expense detail were checked on the phone; Review saving/attach matching and the
+    Review UI still need a check with a working LLM key (or fixture).
+  - Wallet attach matching in Review (`walletCandidatesFor` alerts) and the wallet-only Detail
+    buttons "From Cloud" / "Match a saved expense" have no target screens yet: From Cloud and
+    Match are titled placeholders (Phase 8); the wallet candidate logic itself is ported and
+    compile-checked, not phone-checked with a real payment.
+  - `readReaderConfig` reads keys only from the encrypted Settings store; the old dev `.env`
+    Gemini fallback (D52) is not carried over (there is no Settings LLM screen until Phase 9).
+    API keys are never logged or printed; `ReaderConfig.toString` remains masked.
+  - Receipt detail shows local photos only; server-only photos via `photoCache` wait for Phase 9.
+    `Dropdown.tsx` is not ported yet (not used by these screens; Phase 9 Settings LLM).
+  - Photo picker limits are enforced by launcher (`20` batch, `10` attach); `ML Kit` page limit
+    is 10. Scanner output and gallery files are temporary until save, matching the old app.
+  - Saved highlight uses a one-shot `HomeLaunchState` consumed by Home instead of Expo query
+    params, so the same animation opens the day without replaying on back; `openDay` is ready for
+    the daily-total notification in Phase 8.
+  - `compressPage` uses `BitmapFactory` + JPEG 70; EXIF rotation was code-reviewed against the
+    standard orientation matrix but not tested on a rotated physical photo.
+- **Reviewer checks on the phone**
+  - Preview installed and checked: Add expense (Item/Category/Store/amount/currency/date/AM-PM
+    time, Transfer category switch, save toast, Home jump with day open + amber border + line),
+    Add expense photo picker, gallery import -> Home queue card -> failed read message -> Discard,
+    ML Kit scanner opens, Expense detail read view, Edit expense (simple form, Saved timestamp),
+    Delete confirmation soft-deletes and returns Home, Developer tools counts unchanged.
+  - Check with a working LLM key: scan a real Tesco/SPAR/Aldi receipt -> Review -> edit -> Save /
+    Retry with Gemini / Discard; attach to a Wallet payment; duplicate warning; sanity banner;
+    photos in receipt detail zoom; rotated camera photo orientation; attach receipt to an
+    existing Wallet expense from its screen.
+  - Check the real app is still installed and untouched (`com.snapspend.app`).
+
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -647,6 +741,16 @@ SQL read through the `repoRoot` system property; no fixture copies were added.
 
 The Phase 6 screen layouts have no TypeScript unit tests; their data paths are covered by the
 existing core `homeDays`/`format` tests plus the integration test above.
+
+## Test mapping (Phase 7)
+
+| TypeScript test | Kotlin test |
+|---|---|
+| `__tests__/images.test.ts` | `core/src/test/.../misc/ImageSizingTest.kt` |
+| New save/attach/reader-config/photo-path tests | `app/src/test/.../Phase7DataTest.kt` |
+
+`src/lib/reviewDraft.ts` tests were ported in Phase 3 (`ReviewDraftTest`, `NonShopTest`); the
+Review/Add expense forms use the same core `validateDraft`/`draftFromExtracted`/`draftFromStored`.
 
 ## Open questions
 

@@ -94,12 +94,23 @@ fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenBalance: () -> Unit,
+    onOpenReview: (String) -> Unit,
 ) {
     val vm: HomeViewModel = appViewModel { HomeViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val queue by container.scanQueue.state.collectAsStateWithLifecycle()
+    val homeOpen by container.homeLaunch.open.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refreshToday()
         onPauseOrDispose { }
+    }
+    LaunchedEffect(homeOpen) {
+        val target = homeOpen ?: return@LaunchedEffect
+        when {
+            target.savedId != null && target.date != null -> vm.showSaved(target.savedId, target.date)
+            target.day != null -> vm.openDay(target.day)
+        }
+        container.homeLaunch.consume()
     }
     val openDate by vm.openDate.collectAsStateWithLifecycle()
     val fresh by vm.fresh.collectAsStateWithLifecycle()
@@ -211,7 +222,12 @@ fun HomeScreen(
                         .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 56.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ScanQueueList()
+                ScanQueueList(
+                    jobs = queue.jobs,
+                    onReview = onOpenReview,
+                    onRetry = { container.scanQueue.retry(it) },
+                    onRemove = { container.scanQueue.remove(it) },
+                )
                 Row(
                     modifier =
                         Modifier

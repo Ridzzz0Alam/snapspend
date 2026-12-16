@@ -34,7 +34,9 @@ data class TransfersRoute(
 )
 
 @Serializable
-data object ExpenseNewRoute
+data class ExpenseNewRoute(
+    val mode: String? = null,
+)
 
 @Serializable
 data class ReceiptRoute(
@@ -51,3 +53,13 @@ data object SyncSettingsRoute
 
 @Serializable
 data object DeveloperRoute
+
+@Serializable
+data class WalletCloudRoute(
+    val id: String,
+)
+
+@Serializable
+data class WalletMatchRoute(
+    val id: String,
+)

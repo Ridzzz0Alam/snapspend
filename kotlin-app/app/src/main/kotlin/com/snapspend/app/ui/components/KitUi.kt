@@ -254,6 +254,7 @@ fun GhostButton(
 fun TopBar(
     title: String,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     right: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val c = LocalSnapPalette.current
@@ -263,10 +264,26 @@ fun TopBar(
                 .fillMaxWidth()
                 .background(c.card)
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = if (onBack != null) 12.dp else 20.dp)
                 .padding(top = 12.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onBack != null) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(44.dp)
+                        .clickable(role = Role.Button, onClick = onBack)
+                        .semantics { contentDescription = "Back" },
+                contentAlignment = Alignment.Center,
+            ) {
+                MaterialSymbol(
+                    name = "arrow_back",
+                    tint = c.text,
+                    size = 24.dp,
+                )
+            }
+        }
         SnapText(
             text = title,
             modifier =

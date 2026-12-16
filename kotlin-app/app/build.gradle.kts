@@ -128,6 +128,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.mlkit.document.scanner)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

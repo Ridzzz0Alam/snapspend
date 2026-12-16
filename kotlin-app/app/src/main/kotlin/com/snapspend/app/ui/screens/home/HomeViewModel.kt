@@ -230,6 +230,15 @@ class HomeViewModel(
         fresh.value = FreshDay("", iso, ++freshSeq)
     }
 
+    fun showSaved(
+        id: String,
+        date: String,
+    ) {
+        month.value = date.take(7)
+        openDate.value = date
+        fresh.value = FreshDay(id, date, ++freshSeq)
+    }
+
     fun markedDays(monthKey: String): Set<String> =
         runBlocking(Dispatchers.IO) {
             listByDateRange(db, "$monthKey-01", "$monthKey-31").map { it.date }.toSet()
