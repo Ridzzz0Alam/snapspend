@@ -29,8 +29,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -151,13 +158,32 @@ fun FormField(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(2.dp)
-                    .border(2.dp, (ringColor ?: Color.Transparent).copy(alpha = if (ringColor != null) 0.2f else 0f), ringShape)
-                    .padding(0.dp),
+                    // Old `ring` (borderWidth 2, margin -2): drawn 2 dp outside the box, no layout space.
+                    .drawBehind {
+                        val color = ringColor ?: return@drawBehind
+                        val w = 2.dp.toPx()
+                        val outline =
+                            ringShape.createOutline(
+                                Size(size.width + 2 * w, size.height + 2 * w),
+                                layoutDirection,
+                                this,
+                            )
+                        translate(-w, -w) {
+                            clipPath(
+                                androidx.compose.ui.graphics
+                                    .Path()
+                                    .apply { addOutline(outline) },
+                            ) {
+                                drawOutline(outline, color.copy(alpha = 0.2f), style = Stroke(width = 2 * w))
+                            }
+                        }
+                    },
         ) {
             BasicTextField(
                 value = value,
                 onValueChange = onChangeText,
+                // Without it `focused` never changes and the focus border and ring never show.
+                interactionSource = interaction,
                 modifier =
                     Modifier
                         .fillMaxWidth()

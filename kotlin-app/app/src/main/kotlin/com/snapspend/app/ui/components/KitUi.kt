@@ -29,7 +29,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.snapspend.app.ui.theme.InterMedium
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapPalette
 
@@ -99,6 +103,16 @@ fun Modifier.glowShadow(
         spotColor = palette.glow.copy(alpha = 0.45f),
     )
 
+/**
+ * React Native `opacity`: on Android RN fades each thing a view draws on its own (no offscreen
+ * layer), so a faded button's label shows its fill through it. Plain `alpha` flattens first.
+ */
+fun Modifier.rnOpacity(alpha: Float): Modifier =
+    graphicsLayer {
+        this.alpha = alpha
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+
 private fun pressedAlpha(
     pressed: Boolean,
     disabled: Boolean,
@@ -140,6 +154,8 @@ fun SnapButton(
     Box(
         modifier =
             modifier
+                // Old `styles.dim` faded the whole button, fill included, so the alpha goes first.
+                .rnOpacity(pressedAlpha(pressed, disabled))
                 .then(base)
                 .clickable(
                     interactionSource = interaction,
@@ -147,8 +163,7 @@ fun SnapButton(
                     enabled = !disabled,
                     role = Role.Button,
                     onClick = onClick,
-                ).alpha(pressedAlpha(pressed, disabled))
-                .padding(horizontal = if (small) 12.dp else 16.dp),
+                ).padding(horizontal = if (small) 12.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         SnapText(
@@ -259,32 +274,20 @@ fun TopBar(
     right: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val c = LocalSnapPalette.current
+    if (onBack != null) {
+        StackHeader(title = title, onBack = onBack, modifier = modifier, right = right)
+        return
+    }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(c.card)
                 .statusBarsPadding()
-                .padding(horizontal = if (onBack != null) 12.dp else 20.dp)
+                .padding(horizontal = 20.dp)
                 .padding(top = 12.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(44.dp)
-                        .clickable(role = Role.Button, onClick = onBack)
-                        .semantics { contentDescription = "Back" },
-                contentAlignment = Alignment.Center,
-            ) {
-                MaterialSymbol(
-                    name = "arrow_back",
-                    tint = c.text,
-                    size = 24.dp,
-                )
-            }
-        }
         SnapText(
             text = title,
             modifier =
@@ -311,6 +314,69 @@ fun TopBar(
     }
 }
 
+/**
+ * The old app's stack screens used the native Android header (React Navigation native-stack):
+ * a 56 dp toolbar on the card colour, a 56 dp "Navigate up" button at the edge, and the title
+ * at the 72 dp keyline in the theme's medium font (Inter Medium) at 20 sp.
+ */
+@Composable
+private fun StackHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier,
+    right: (@Composable RowScope.() -> Unit)?,
+) {
+    val c = LocalSnapPalette.current
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(c.card)
+                .statusBarsPadding()
+                .height(56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(56.dp)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .semantics { contentDescription = "Navigate up" },
+            contentAlignment = Alignment.Center,
+        ) {
+            MaterialSymbol(name = "arrow_back", tint = c.text, size = 24.dp)
+        }
+        // A plain Text: the native title never went through the old app's text size remap.
+        androidx.compose.material3.Text(
+            text = title,
+            modifier =
+                Modifier
+                    .padding(start = 16.dp, end = 16.dp)
+                    .weight(1f)
+                    .semantics { heading() },
+            style =
+                androidx.compose.ui.text.TextStyle(
+                    color = c.text,
+                    fontSize = 20.sp,
+                    fontFamily = InterMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
+                ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (right != null) {
+            Row(
+                modifier = Modifier.padding(end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement =
+                    androidx.compose.foundation.layout.Arrangement
+                        .spacedBy(10.dp),
+                content = right,
+            )
+        }
+    }
+}
+
 @Composable
 fun IconButton(
     icon: String,
@@ -321,12 +387,21 @@ fun IconButton(
     danger: Boolean = false,
 ) {
     val c = LocalSnapPalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier =
             modifier
                 .size(width = 40.dp, height = 44.dp)
-                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = accessibilityLabel },
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ).semantics { contentDescription = accessibilityLabel }
+                // Old `styles.faint`: 0.3 while pressed or disabled.
+                .rnOpacity(if (pressed || !enabled) 0.3f else 1f),
         contentAlignment = Alignment.Center,
     ) {
         MaterialSymbol(

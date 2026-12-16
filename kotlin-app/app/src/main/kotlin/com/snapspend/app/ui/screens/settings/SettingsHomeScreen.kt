@@ -238,7 +238,8 @@ fun SettingsHomeScreen(
 
             SnapText(
                 text = "SMART FEATURES",
-                modifier = Modifier.padding(start = 4.dp),
+                // Old style: marginTop 4 on top of the 14 dp gap.
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 color = c.muted,
                 fontSize = 11f,
                 fontWeight = 600,
@@ -377,6 +378,8 @@ private fun FeatureTile(
             Box(
                 modifier =
                     Modifier
+                        // Old `tileIcon`: marginBottom 2.
+                        .padding(bottom = 2.dp)
                         .size(36.dp)
                         .background(iconBg, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center,

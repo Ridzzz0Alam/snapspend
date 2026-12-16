@@ -3,92 +3,6 @@
 Working notes for the React Native to Kotlin conversion. The phase hand-back is kept at the
 top so the reviewer sees it first.
 
-## Phase 9 handed back (2026-12-16)
-
-- What was ported (TS -> Kotlin):
-  - `src/lib/syncApi.ts` -> `core/.../sync/SyncApi.kt`, `SyncHttp.kt` (HTTP client,
-    strict response validation, `requestProblem` id/updatedAt checks, devices/revoke/logout,
-    photo upload/download, `formatLastSynced`). Tests in `SyncApiTest.kt`.
-  - `src/sync/syncService.ts` -> `app/.../sync/SyncService.kt` (Credential Manager Google sign-in,
-    token/account in SecretStore/DataStore, 4 s change debounce, 30 s foreground timer, photo sync
-    with 2 min not-on-server retry, devices/revoke/sign-out) and `SyncWorker.kt` (15 min WorkManager
-    periodic job, scheduled after startup). Removed Phase 8's `ServerPhotoFetch.kt`; `PhotoCache`
-    now calls `SyncService.fetchServerPhoto`. `HomeHero` sync dot/accessibility and Home
-    pull-to-refresh wired to the same service.
-  - `src/hooks/useLlmSettings.ts` + `src/lib/llmProviders.ts` fetch -> `data/LlmSettings.kt`
-    extensions (`ProviderScreenState`, masked key) and `core/.../llm/LlmProviders.kt`
-    (`fetchOllamaModels`); `app/settings/llm.tsx` -> `ui/screens/settings/LlmSettingsScreen.kt`
-    (provider, model, key masked + replace/remove, Ollama server, OpenRouter/Ollama live models,
-    test key, encrypted key never shown in full).
-  - `app/(tabs)/settings.tsx` -> `SettingsHomeScreen.kt` (version pill, theme segmented, live
-    LLM/Sync/Wallet/Daily-total tiles, Categories/Stores/Photos/Backup, developer row in debug and
-    preview builds).
-  - `app/settings/{categories,stores,photos,backup,sync,dailyTotal}.tsx` ->
-    `ui/screens/settings/{Categories,Stores,PhotosSettings,BackupSettings,SyncSettings,DailyTotalSettings}Screen.kt`.
-    DB work in these screens runs on `Dispatchers.IO` (list stores and category usage are async;
-    mutations are off the main thread).
-  - `src/components/Dropdown.tsx` -> `ui/components/Dropdown.kt`; `src/hooks/useNow.ts` ->
-    `ui/components/UseNow.kt`; `src/media/exportFiles.ts` -> `media/ExportFiles.kt` (XLSX share,
-    JSON backup share, JSON import via system picker + merge + sync); `src/media/photoRetention.ts`
-    -> `media/PhotoRetention.kt`; `src/components/HomeHero.tsx` sync pill -> `HomeHero.kt`/`HomeScreen.kt`.
-  - Daily total app helpers -> `dailytotal/DailyTotalApp.kt`; Wallet access helpers ->
-    `wallet/WalletAccess.kt`; Developer screen -> themed `DevDataScreen.kt` with back bar.
-  - `core/.../backup/Backup.kt` gained `encodeBackup`; FileProvider + `res/xml/file_paths.xml` and
-    `<queries>` ACTION_SEND for the export share sheet; `buildConfig` enabled for version/DEBUG.
-  - Startup retention in `MainActivity`; WorkManager schedule in `MainActivity` after legacy
-    import. `SettingsGroup` gained `footerContent` for the LLM key link footer.
-
-- Tests: 14 new in Phase 9 (10 `SyncApiTest`, 1 `fetchOllamaModels`, 1 `encodeBackup`,
-  2 `Phase9DataTest` for LLM settings and photo retention). Total Kotlin tests 489
-  (358 core + 131 app), 1 existing skipped (`SecretStoreTest.encryptedStore...` under Robolectric
-  without AndroidKeyStore). Old TS suite unchanged: 586/586 passing.
-
-- Commands run and result:
-  - `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-    :app:assembleRelease :app:ktlintCheck :core:ktlintCheck`
-    `BUILD SUCCESSFUL in 3m 48s` / `133 actionable tasks: 28 executed, 105 up-to-date`
-  - `./gradlew :app:installPreview` -> `Installed on 1 device.` / `BUILD SUCCESSFUL in 27s`
-  - `npx tsc --noEmit` (clean) and `npx jest --silent` -> `44 suites passed, 586 tests passed`
-  - `adb logcat -b crash` after the final smoke run: empty (earlier Stores main-thread DB crash
-    was found on the phone and fixed).
-
-- Known gaps, guesses, differences from TS:
-  - D52 dev `.env` Gemini key fallback is still not carried over; keys come only from the
-    encrypted Settings store (`ApiKeySource.ENV` labels remain but are unreachable). No native
-    `.env` pipeline was added.
-  - Settings version pill shows native `v2.0.0` (`versionName` 2.0.0) instead of the old app.json
-    `1.0.0`.
-  - `SyncService` uses Credential Manager `GetGoogleIdOption` + `clearCredentialState`; email
-    falls back to `uniqueId` if Google returns no email (old app used user.email).
-  - Share availability is checked through `resolveActivity`; Android 11+ package visibility is
-    satisfied by the new ACTION_SEND `<queries>` entry.
-  - WorkManager periodic job is 15 min (Android minimum) plus the same on-demand/foreground sync
-    triggers as TS; scheduled on app startup rather than in `Application.onCreate` so Robolectric
-    tests do not hit uninitialised WorkManager.
-  - Developer tools are shown in debug and preview builds, hidden in release (preview's
-    `BuildConfig.DEBUG` is false with the custom build type, so the condition includes preview).
-  - `SettingsTextField` uses the same deprecated Compose `BasicTextField`/`PasswordVisualTransformation`
-    APIs as the existing `Form.kt`; compile warning only.
-
-- Phone checks done on OnePlus 7 (preview build `com.snapspend.app.preview`):
-  - Cold start ~981 ms; legacy preview data kept (52 expenses). Settings hub showed
-    LLM OpenRouter/no key, Sync off, Wallet off, Daily total 23:30, 21 categories, 3 store names,
-    photos 68 KB; WorkManager job visible in jobscheduler.
-  - Opened Categories (live item counts now correct after async fix), Store names (aliases and
-    suggestions), Receipt photos, Daily total, Sync (signed-out), Backup & export, Google Wallet,
-    LLM settings (OpenRouter live model list/search loaded), Developer tools. Excel export wrote
-    cache `snapspend-2026-12-16.xlsx` (195,232 bytes) and opened the Android share sheet; Import
-    backup opened the system document picker without crash.
-
-- Reviewer must check on the phone:
-  - Real Google sign-in, sync, devices/revoke, photo upload/download and two-phone sync with the
-    release app (`com.snapspend.app`) and S23/old app; preview cannot use the OAuth client.
-  - LLM key save/replace/remove/test with real keys, encrypted storage and masking; OpenRouter
-    and Ollama cloud/local model lists and server save on blur.
-  - Backup export old<->new both directions (JSON file actually saved/imported), Excel share to
-    Sheets/Files, daily total toggle/time/test and Android 13 notification permission.
-  - Photo retention warning/delete old photos; dark and light mode on every Settings sub-screen.
-
 ## Phase 1 review: PASSED (2026-12-15)
 
 Checked by the reviewer:
@@ -363,6 +277,132 @@ Fixed by the reviewer:
 - Bar charts: gifted-charts `height` is the plot area (labels below it), rules dashed (4 / 8),
   room above the top label; the bars were 22 dp short. Line chart rules dashed too.
 - Spending mix donut: gifted `radius={78} innerRadius={52}`; the ring was 91 / 65.
+
+## Phase 9 review: PASSED with fixes (2026-12-16)
+
+Checked by the reviewer:
+- All checks pass: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug
+  assembleRelease ktlintCheck` (495 tests; lint 0 errors, 62 warnings), `npx tsc --noEmit`,
+  `npx jest` (586/586).
+- `SyncApi`, `SyncService` and `PhotoRetention` follow `syncApi.ts`, `syncService.ts` and
+  `photoRetention.ts` step by step (same keys, messages, 4 s / 30 s / 2 min timings, photos before
+  and after the data, 401 signs the phone out). The 15 min WorkManager job is in CONVERT.md.
+- **Backup, both directions** (Phase 5 test database on the OnePlus): the JSON backup made on the
+  phone parses with the old `parseBackup` to the same backup as the old `buildBackup` of the same
+  database. The only differences: photo paths name the preview package, and the 8 non-shop
+  categories the old app also adds at start (`lists.ts`). An old-app backup goes through the new
+  `parseBackup` + `encodeBackup` unchanged.
+- **Excel export**: every zip entry of the phone's .xlsx equals the old `buildXlsx` output for the
+  same data (only the zip packing differs).
+- **Photo retention** on the phone: with two photo expenses dated October, "1 month" warned
+  "2 receipts dated before 16/11/2026", deleted only those files, cleared their paths, left
+  `updatedAt` alone and kept the December expense's two pages.
+- Settings, Categories, Store names, LLM API, Receipt photos, Backup & export and Daily total
+  compared with the real old app on the same phone (dark), and the new ones in light mode.
+- Not checked: Google sign-in, real two-phone sync, devices and photo transfer (the preview
+  can't use the OAuth client; check at the switch), LLM keys with real keys, Excel/backup saved
+  through the share sheet to Drive, Android 13 notification permission on the S23.
+
+Fixed by the reviewer (shared components, so earlier phases' screens change too):
+- **Stack screen header.** Every old stack screen used the native header: a 56 dp toolbar, the
+  "Navigate up" button at the edge and the title at 72 dp in Inter Medium 20 sp. `TopBar` with a
+  back arrow drew a 24 sp bold title instead (since Phase 7). Now pixel-identical.
+- **Text fields never showed focus**: `FormField` tracked focus on an interaction source the text
+  field never got, so the blue border and ring never appeared. The ring also took 2 dp of padding
+  (old `margin: -2`), moving every field and everything under it.
+- **Disabled and pressed buttons**: the fade was applied after the fill, so a disabled button kept
+  its full colour (Categories ADD looked active). It now goes first, one draw at a time like RN
+  (`rnOpacity`), so the label colour matches too. `IconButton` now fades to 0.3 when pressed or
+  disabled (Categories first "up").
+- `NativeSwitch` measures 47 x 27 dp like the platform switch (was 48 x 48, rows 8 dp taller);
+  settings rows have the old 56 dp minimum; Categories rows 56 dp with hairlines above and below;
+  Settings home: the 4 dp above SMART FEATURES and the 2 dp under each tile icon.
+
+## Phase 9 handed back (2026-12-16)
+
+- What was ported (TS -> Kotlin):
+  - `src/lib/syncApi.ts` -> `core/.../sync/SyncApi.kt`, `SyncHttp.kt` (HTTP client,
+    strict response validation, `requestProblem` id/updatedAt checks, devices/revoke/logout,
+    photo upload/download, `formatLastSynced`). Tests in `SyncApiTest.kt`.
+  - `src/sync/syncService.ts` -> `app/.../sync/SyncService.kt` (Credential Manager Google sign-in,
+    token/account in SecretStore/DataStore, 4 s change debounce, 30 s foreground timer, photo sync
+    with 2 min not-on-server retry, devices/revoke/sign-out) and `SyncWorker.kt` (15 min WorkManager
+    periodic job, scheduled after startup). Removed Phase 8's `ServerPhotoFetch.kt`; `PhotoCache`
+    now calls `SyncService.fetchServerPhoto`. `HomeHero` sync dot/accessibility and Home
+    pull-to-refresh wired to the same service.
+  - `src/hooks/useLlmSettings.ts` + `src/lib/llmProviders.ts` fetch -> `data/LlmSettings.kt`
+    extensions (`ProviderScreenState`, masked key) and `core/.../llm/LlmProviders.kt`
+    (`fetchOllamaModels`); `app/settings/llm.tsx` -> `ui/screens/settings/LlmSettingsScreen.kt`
+    (provider, model, key masked + replace/remove, Ollama server, OpenRouter/Ollama live models,
+    test key, encrypted key never shown in full).
+  - `app/(tabs)/settings.tsx` -> `SettingsHomeScreen.kt` (version pill, theme segmented, live
+    LLM/Sync/Wallet/Daily-total tiles, Categories/Stores/Photos/Backup, developer row in debug and
+    preview builds).
+  - `app/settings/{categories,stores,photos,backup,sync,dailyTotal}.tsx` ->
+    `ui/screens/settings/{Categories,Stores,PhotosSettings,BackupSettings,SyncSettings,DailyTotalSettings}Screen.kt`.
+    DB work in these screens runs on `Dispatchers.IO` (list stores and category usage are async;
+    mutations are off the main thread).
+  - `src/components/Dropdown.tsx` -> `ui/components/Dropdown.kt`; `src/hooks/useNow.ts` ->
+    `ui/components/UseNow.kt`; `src/media/exportFiles.ts` -> `media/ExportFiles.kt` (XLSX share,
+    JSON backup share, JSON import via system picker + merge + sync); `src/media/photoRetention.ts`
+    -> `media/PhotoRetention.kt`; `src/components/HomeHero.tsx` sync pill -> `HomeHero.kt`/`HomeScreen.kt`.
+  - Daily total app helpers -> `dailytotal/DailyTotalApp.kt`; Wallet access helpers ->
+    `wallet/WalletAccess.kt`; Developer screen -> themed `DevDataScreen.kt` with back bar.
+  - `core/.../backup/Backup.kt` gained `encodeBackup`; FileProvider + `res/xml/file_paths.xml` and
+    `<queries>` ACTION_SEND for the export share sheet; `buildConfig` enabled for version/DEBUG.
+  - Startup retention in `MainActivity`; WorkManager schedule in `MainActivity` after legacy
+    import. `SettingsGroup` gained `footerContent` for the LLM key link footer.
+
+- Tests: 14 new in Phase 9 (10 `SyncApiTest`, 1 `fetchOllamaModels`, 1 `encodeBackup`,
+  2 `Phase9DataTest` for LLM settings and photo retention). Total Kotlin tests 489
+  (358 core + 131 app), 1 existing skipped (`SecretStoreTest.encryptedStore...` under Robolectric
+  without AndroidKeyStore). Old TS suite unchanged: 586/586 passing.
+
+- Commands run and result:
+  - `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+    :app:assembleRelease :app:ktlintCheck :core:ktlintCheck`
+    `BUILD SUCCESSFUL in 3m 48s` / `133 actionable tasks: 28 executed, 105 up-to-date`
+  - `./gradlew :app:installPreview` -> `Installed on 1 device.` / `BUILD SUCCESSFUL in 27s`
+  - `npx tsc --noEmit` (clean) and `npx jest --silent` -> `44 suites passed, 586 tests passed`
+  - `adb logcat -b crash` after the final smoke run: empty (earlier Stores main-thread DB crash
+    was found on the phone and fixed).
+
+- Known gaps, guesses, differences from TS:
+  - D52 dev `.env` Gemini key fallback is still not carried over; keys come only from the
+    encrypted Settings store (`ApiKeySource.ENV` labels remain but are unreachable). No native
+    `.env` pipeline was added.
+  - Settings version pill shows native `v2.0.0` (`versionName` 2.0.0) instead of the old app.json
+    `1.0.0`.
+  - `SyncService` uses Credential Manager `GetGoogleIdOption` + `clearCredentialState`; email
+    falls back to `uniqueId` if Google returns no email (old app used user.email).
+  - Share availability is checked through `resolveActivity`; Android 11+ package visibility is
+    satisfied by the new ACTION_SEND `<queries>` entry.
+  - WorkManager periodic job is 15 min (Android minimum) plus the same on-demand/foreground sync
+    triggers as TS; scheduled on app startup rather than in `Application.onCreate` so Robolectric
+    tests do not hit uninitialised WorkManager.
+  - Developer tools are shown in debug and preview builds, hidden in release (preview's
+    `BuildConfig.DEBUG` is false with the custom build type, so the condition includes preview).
+  - `SettingsTextField` uses the same deprecated Compose `BasicTextField`/`PasswordVisualTransformation`
+    APIs as the existing `Form.kt`; compile warning only.
+
+- Phone checks done on OnePlus 7 (preview build `com.snapspend.app.preview`):
+  - Cold start ~981 ms; legacy preview data kept (52 expenses). Settings hub showed
+    LLM OpenRouter/no key, Sync off, Wallet off, Daily total 23:30, 21 categories, 3 store names,
+    photos 68 KB; WorkManager job visible in jobscheduler.
+  - Opened Categories (live item counts now correct after async fix), Store names (aliases and
+    suggestions), Receipt photos, Daily total, Sync (signed-out), Backup & export, Google Wallet,
+    LLM settings (OpenRouter live model list/search loaded), Developer tools. Excel export wrote
+    cache `snapspend-2026-12-16.xlsx` (195,232 bytes) and opened the Android share sheet; Import
+    backup opened the system document picker without crash.
+
+- Reviewer must check on the phone:
+  - Real Google sign-in, sync, devices/revoke, photo upload/download and two-phone sync with the
+    release app (`com.snapspend.app`) and S23/old app; preview cannot use the OAuth client.
+  - LLM key save/replace/remove/test with real keys, encrypted storage and masking; OpenRouter
+    and Ollama cloud/local model lists and server save on blur.
+  - Backup export old<->new both directions (JSON file actually saved/imported), Excel share to
+    Sheets/Files, daily total toggle/time/test and Android 13 notification permission.
+  - Photo retention warning/delete old photos; dark and light mode on every Settings sub-screen.
 
 ## Phase 8 handed back (2026-12-16)
 

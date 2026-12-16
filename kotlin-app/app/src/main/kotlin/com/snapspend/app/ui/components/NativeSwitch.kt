@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * React Native's `Switch` on Android is the platform's compact switch (SwitchCompat): a 34 x 14 dp
- * track and a 20 dp thumb that overhangs it, in a 48 x 48 touch area. This draws the same thing with
+ * track and a 20 dp thumb that overhangs it; the view measures 47 x 27 dp (OnePlus 7). This draws the same thing with
  * the old app's colours; Material 3's Switch is a different, larger control.
  */
 @Composable
@@ -54,7 +54,7 @@ fun NativeSwitch(
             )
         }
     Box(
-        modifier = base.size(width = 48.dp, height = 48.dp).alpha(if (enabled) 1f else 0.4f),
+        modifier = base.size(width = 47.dp, height = 27.dp).alpha(if (enabled) 1f else 0.4f),
         contentAlignment = Alignment.Center,
     ) {
         Box(modifier = Modifier.size(width = 34.dp, height = 14.dp).background(track, RoundedCornerShape(7.dp)))

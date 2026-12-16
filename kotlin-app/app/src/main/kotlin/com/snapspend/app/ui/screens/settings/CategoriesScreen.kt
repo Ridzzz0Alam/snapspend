@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -198,9 +199,8 @@ fun CategoriesScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 val currentEditing = editing
                 for ((index, name) in list.withIndex()) {
-                    if (index > 0) {
-                        Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
-                    }
+                    // Old list: a hairline above the list and under every row.
+                    Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
                     if (currentEditing?.from == name) {
                         Column(
                             modifier =
@@ -236,6 +236,7 @@ fun CategoriesScreen(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 56.dp)
                                     .padding(start = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -299,6 +300,7 @@ fun CategoriesScreen(
                         }
                     }
                 }
+                if (list.isNotEmpty()) Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.border))
             }
         }
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -131,8 +132,10 @@ fun SettingsRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                // Old `row`: minHeight 56.
+                .defaultMinSize(minHeight = 56.dp)
                 .background(if (pressed && enabled) c.field else Color.Transparent)
-                .alpha(if (disabled) 0.5f else 1f)
+                .rnOpacity(if (disabled) 0.5f else 1f)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
