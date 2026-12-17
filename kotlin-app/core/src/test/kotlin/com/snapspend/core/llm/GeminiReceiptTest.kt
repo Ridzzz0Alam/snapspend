@@ -395,6 +395,27 @@ class GeminiReceiptTest {
         }
 
     @Test
+    fun aBusyModelFallsBackToTheFallbackModel() =
+        testServer { s ->
+            s.enqueue(503, apiError(503, "UNAVAILABLE", "high demand"))
+            s.enqueue(200, answerJson(validScanned))
+            assertNotNull(run(s, model = "gemini-3.8-flash").okOrFail())
+            assertEquals(
+                listOf(generateContentUrl("gemini-3.8-flash"), generateContentUrl(FALLBACK_GEMINI_MODEL)),
+                s.requests.map { it.url },
+            )
+        }
+
+    @Test
+    fun theFallbackModelItselfIsTriedTwice() =
+        testServer { s ->
+            s.enqueue(503, apiError(503, "UNAVAILABLE"))
+            s.enqueue(200, answerJson(validScanned))
+            assertNotNull(run(s, model = FALLBACK_GEMINI_MODEL).okOrFail())
+            assertEquals(List(2) { generateContentUrl(FALLBACK_GEMINI_MODEL) }, s.requests.map { it.url })
+        }
+
+    @Test
     fun neverPutsTheApiKeyInAnError() =
         testServer { s ->
             s.enqueue(500, apiError(500, "INTERNAL", "boom $key"))

@@ -19,6 +19,15 @@ const val TEST_KEY_TIMEOUT_MS = 30_000L
 const val RECEIPT_TIMEOUT_MS = 90_000L
 const val RETRY_DELAY_MS = 2_000L
 
+/** Used for the second try when the chosen model is busy, slow or out of quota (D122). */
+const val FALLBACK_GEMINI_MODEL = "gemini-3.6-flash"
+
+/** A healthy read takes 4 to 20 s: after this the fallback gets its turn (D123). */
+const val FIRST_TRY_TIMEOUT_MS = 25_000L
+
+/** Limit for the second try, so a failed read ends after about 70 s in all. */
+const val SECOND_TRY_TIMEOUT_MS = 45_000L
+
 enum class GeminiErrorKind {
     NO_KEY,
     BAD_KEY,
@@ -422,12 +431,19 @@ suspend fun extractReceipt(
         )
     }
 
-    val body = buildReceiptRequest(images, categories, modelName)
-    val options = GeminiRequestOptions(apiKey = key, model = modelName, http = http, timeoutMs = timeoutMs)
-    var response = postGenerateContent(body, options)
+    suspend fun ask(
+        askModel: String,
+        askTimeoutMs: Long,
+    ): GeminiResult<JsonElement> =
+        postGenerateContent(
+            buildReceiptRequest(images, categories, askModel),
+            GeminiRequestOptions(apiKey = key, model = askModel, http = http, timeoutMs = askTimeoutMs),
+        )
+
+    var response = ask(modelName, minOf(timeoutMs, FIRST_TRY_TIMEOUT_MS))
     if (response is GeminiResult.Err && response.error.kind in RETRYABLE) {
         sleep(retryDelayMs)
-        response = postGenerateContent(body, options)
+        response = ask(FALLBACK_GEMINI_MODEL, minOf(timeoutMs, SECOND_TRY_TIMEOUT_MS))
     }
     if (response is GeminiResult.Err) return response
 
