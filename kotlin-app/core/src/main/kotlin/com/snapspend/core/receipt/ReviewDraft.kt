@@ -18,6 +18,7 @@ import com.snapspend.core.money.moneyInputText
 import com.snapspend.core.money.parseHuf
 import com.snapspend.core.money.parseMinorUnits
 import com.snapspend.core.money.parseMoney
+import com.snapspend.core.money.realCard
 import com.snapspend.core.totals.SanityCheck
 import com.snapspend.core.totals.parseDisplayDate
 import com.snapspend.core.totals.parseTime
@@ -157,7 +158,7 @@ fun draftFromExtracted(
         store = receipt.store,
         date = formatLogDate(receipt.date),
         time = receipt.time ?: "",
-        cardLast4 = receipt.cardLast4 ?: "",
+        cardLast4 = realCard(receipt.cardLast4) ?: "",
         paymentMethod = receipt.paymentMethod,
         printedTotal = moneyText(receipt.printedTotal, receipt.currency),
         note = "",
@@ -201,7 +202,7 @@ fun draftFromStored(
             store = receipt.store,
             date = formatLogDate(receipt.date),
             time = receipt.time ?: "",
-            cardLast4 = receipt.cardLast4 ?: "",
+            cardLast4 = realCard(receipt.cardLast4) ?: "",
             paymentMethod = receipt.paymentMethod,
             printedTotal = moneyText(receipt.printedTotal, currency),
             note = receipt.note ?: "",

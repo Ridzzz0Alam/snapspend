@@ -77,6 +77,7 @@ import com.snapspend.core.items.PASS_CATEGORY
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.money.formatMoney
+import com.snapspend.core.money.realCard
 import com.snapspend.core.receipt.ExpenseMode
 import com.snapspend.core.receipt.draftFromStored
 import com.snapspend.core.receipt.draftMode
@@ -207,7 +208,7 @@ private fun ReceiptView(
     val method = stored.paymentMethod?.replaceFirstChar { it.uppercaseChar() }
     val payment =
         if (stored.cardLast4 != null) {
-            "${method ?: "Card"} •••• ${stored.cardLast4}"
+            "${method ?: "Card"} •••• ${realCard(stored.cardLast4)}"
         } else {
             method ?: ""
         }

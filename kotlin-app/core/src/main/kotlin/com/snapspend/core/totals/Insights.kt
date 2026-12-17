@@ -5,6 +5,7 @@ import com.snapspend.core.items.effectiveUnitPrice
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptData
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.realCard
 import com.snapspend.core.receipt.normalizedKey
 import com.snapspend.core.text.LOCALE_ORDER
 
@@ -130,7 +131,7 @@ private class CardAgg(
 fun totalsByCard(receipts: List<ReceiptData>): List<CardTotal> {
     val map = LinkedHashMap<String?, CardAgg>()
     for (receipt in receipts) {
-        val entry = map.getOrPut(receipt.cardLast4) { CardAgg() }
+        val entry = map.getOrPut(realCard(receipt.cardLast4)) { CardAgg() }
         entry.total += receiptTotal(receipt)
         entry.count += 1
     }

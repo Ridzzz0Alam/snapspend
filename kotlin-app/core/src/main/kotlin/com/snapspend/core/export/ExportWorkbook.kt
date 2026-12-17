@@ -5,6 +5,7 @@ import com.snapspend.core.items.effectiveUnitPrice
 import com.snapspend.core.model.AdjustmentType
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.realCard
 
 data class ExportItem(
     val nameEn: String,
@@ -104,7 +105,7 @@ fun buildExportSheets(receipts: List<ExportReceipt>): List<SheetSpec> {
                     },
                     Cell.Number(it.lineTotal),
                     Cell.Text(it.category),
-                    r.cardLast4?.let { v -> Cell.Text(v) },
+                    realCard(r.cardLast4)?.let { v -> Cell.Text(v) },
                 )
             }
         }
@@ -121,7 +122,7 @@ fun buildExportSheets(receipts: List<ExportReceipt>): List<SheetSpec> {
                 sumOf(r, AdjustmentType.DISCOUNT)?.let { v -> Cell.Number(v) },
                 sumOf(r, AdjustmentType.CHARGE)?.let { v -> Cell.Number(v) },
                 sumOf(r, AdjustmentType.POINTS)?.let { v -> Cell.Number(v) },
-                r.cardLast4?.let { v -> Cell.Text(v) },
+                realCard(r.cardLast4)?.let { v -> Cell.Text(v) },
                 r.category?.let { v -> Cell.Text(v) },
                 r.note?.let { v -> Cell.Text(v) },
             )
