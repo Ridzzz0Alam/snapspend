@@ -342,12 +342,35 @@ ktlintCheck`, `npx tsc --noEmit`, `npx jest` (586/586), server typecheck: all pa
 positions equal the old app's within 1 px. The 46 and 52 dp buttons, Add money / Set balance and
 light mode were not looked at on the phone after this change.
 
+Parity on the owner's real data (2026-12-17, JSON backup with 57 expenses, deleted ones included):
+the old TypeScript and the Kotlin code ran on the same backup, each through its own database layer,
+and 467 result lines were compared.
+- Identical: Daily Log text (whole period, every week since 31 August, every day), Home days and
+  month totals, main balance, transfers, Insights per store, category, card and month, Items in every sort
+  order, searches, price history, store and category lists, payments waiting for a receipt.
+- The Kotlin JSON backup is byte-identical to the phone's, and every entry in the Kotlin .xlsx equals
+  the phone's own Excel export.
+- Legacy import: an old-format database (the old migrations, filled from the backup) imported with
+  all row counts right and the same results. Photo paths are rewritten to the app's folder.
+- One difference: two products that tie in "Most bought" (places 71 and 72, the screen shows 10)
+  swap places. The desktop JVM's `Collator` ignores spaces; not checked on Android.
+- Not covered: the phone's real database file, settings, photo files. The data has no EUR expenses.
+
+Google sign-in in the preview (2026-12-17): it failed on the S23 with "[28444] Developer console is not
+set up correctly", because only `com.snapspend.app` had an Android OAuth client. Added the client
+"Snap Spend Android (preview)" for `com.snapspend.app.preview` (same key SHA-1) in project
+`snapspend-516122`. A signed-in preview syncs the owner's real data: never sign in on a preview that
+holds test data (the OnePlus one does). Remove this client after the switch.
+
+Sync checked on the S23 preview (2026-12-17), server to Kotlin app: after Google sign-in all 57 expenses
+(deleted ones included), items, balance, categories and store names equal the owner's JSON backup;
+only the local photo paths differ. 30 of 32 photo pages downloaded and all decode. The two missing
+(Tesco 25/11, Aldi 27/11) were never on the server. Kotlin app to server is not checked yet.
+
 Still open before the switch:
-- The §8 checklist with the owner's real data. `adb backup` gives an empty file on Android 12 for
-  this app (tried 2026-12-17), so the real database can't be pulled. Use the old app's own
-  Backup & export for comparing totals and the Daily Log; the owner sends the file to the PC.
-- The legacy database import can only run on the real current data at the switch itself. The owner
-  makes a JSON backup first and keeps it off the phone.
+- `adb backup` gives an empty file on Android 12 for this app, so the phone's own database file can't
+  be pulled. The legacy import runs on it for the first time at the switch. The owner's JSON backup
+  (2026-12-17) is on the PC.
 - Google sign-in, two-phone sync, photo transfer, real AI keys and real receipts (after the switch).
 - Steps 2, 4 and 5 (install over, delete the React Native app, S23): each needs the owner's yes.
 
