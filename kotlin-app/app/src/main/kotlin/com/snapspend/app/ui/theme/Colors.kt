@@ -16,7 +16,8 @@ fun parseColor(value: String): Color {
         }
         if (hex.length == 8) {
             val number = hex.toLongOrNull(16) ?: return Color.Transparent
-            return Color(number)
+            // "#RRGGBBAA" as in CSS and the old app; Color(Long) wants the alpha first.
+            return Color(((number and 0xFF) shl 24) or (number shr 8))
         }
         return Color.Transparent
     }

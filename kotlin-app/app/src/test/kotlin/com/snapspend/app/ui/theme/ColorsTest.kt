@@ -9,7 +9,7 @@ class ColorsTest {
     @Test
     fun parsesHexAndRgba() {
         assertEquals(Color(0xFF0E33F3), parseColor("#0E33F3"))
-        assertEquals(Color(0x80FFFFFF), parseColor("#80FFFFFF"))
+        assertEquals(Color(0x80FFFFFF), parseColor("#FFFFFF80"))
         assertEquals(Color(255f / 255f, 255f / 255f, 255f / 255f, 0.08f), parseColor("rgba(255,255,255,0.08)"))
         assertEquals(Color(22f / 255f, 33f / 255f, 44f / 255f, 0.95f), parseColor("rgba(22,33,44,0.95)"))
         assertEquals(Color.Transparent, parseColor("not-a-color"))
