@@ -46,7 +46,8 @@ class LegacyImporterTest {
         File(context.filesDir, "SQLite").deleteRecursively()
     }
 
-    private fun migration(name: String): String = File(repoRoot(), "src/db/migrations/$name.sql").readText()
+    private fun migration(name: String): String =
+        File(repoRoot(), "kotlin-app/app/src/test/resources/legacy-migrations/$name.sql").readText()
 
     private fun runMigration(
         old: SQLiteDatabase,

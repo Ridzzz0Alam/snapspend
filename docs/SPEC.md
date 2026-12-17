@@ -205,7 +205,7 @@ Categories: {CATEGORY_LIST}
   "required": ["kind", "store", "date", "currency", "items", "adjustments", "printedTotal"]
 }
 ```
-Mirror this exactly in `src/lib/receiptSchema.ts` with zod. After parsing: apply store aliases, compute
+The Kotlin validation in `kotlin-app/core` (`core/receipt`) mirrors this exactly. After parsing: apply store aliases, compute
 `normalizedKey`, compute `computedTotal`. Note: "points" (Repont) is a payment method, not a discount; it does **not** reduce `computedTotal` vs `printedTotal` when printedTotal is the pre-points total — record it, show it, and let the sanity check compare against the receipt's total before point redemption.
 
 ## 6. Daily Log format (exact contract)
