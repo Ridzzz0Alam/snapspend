@@ -331,6 +331,7 @@ private fun DialogButton(
         when (tone) {
             DialogTone.PLAIN -> c.text
             DialogTone.CHOICE -> c.link
+            DialogTone.PRIMARY -> c.onPrimary
             else -> Color.White
         }
     Box(
@@ -485,7 +486,7 @@ private fun CalendarBody(
                             ) {
                                 SnapText(
                                     text = name.take(3),
-                                    color = if (selected) Color.White else c.text,
+                                    color = if (selected) c.onPrimary else c.text,
                                     fontSize = 15f,
                                     fontWeight = 500,
                                 )
@@ -555,7 +556,7 @@ private fun CalendarBody(
                                         text = d.day.toString(),
                                         color =
                                             when {
-                                                selected -> Color.White
+                                                selected -> c.onPrimary
                                                 !d.inMonth -> c.muted
                                                 isToday -> c.primary
                                                 else -> c.text
@@ -571,7 +572,7 @@ private fun CalendarBody(
                                                     .padding(bottom = 5.dp)
                                                     .size(4.dp)
                                                     .background(
-                                                        if (selected) Color.White else c.primary,
+                                                        if (selected) c.onPrimary else c.primary,
                                                         CircleShape,
                                                     ),
                                         )
@@ -758,7 +759,7 @@ private fun PickerChip(
     ) {
         SnapText(
             text = label,
-            color = if (selected) Color.White else c.text,
+            color = if (selected) c.onPrimary else c.text,
             fontSize = 13f,
             fontWeight = 600,
         )
