@@ -235,6 +235,7 @@ fun ExpenseNewScreen(
                         },
                     kind = ButtonKind.SECONDARY,
                     disabled = busy,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         photoLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
@@ -249,6 +250,7 @@ fun ExpenseNewScreen(
                 label = "Save",
                 onClick = ::onSave,
                 disabled = busy,
+                height = 46.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }

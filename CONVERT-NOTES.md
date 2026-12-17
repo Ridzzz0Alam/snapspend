@@ -318,6 +318,39 @@ Fixed by the reviewer (shared components, so earlier phases' screens change too)
   settings rows have the old 56 dp minimum; Categories rows 56 dp with hairlines above and below;
   Settings home: the 4 dp above SMART FEATURES and the 2 dp under each tile icon.
 
+## Phase 10 review: code PASSED with fixes, switch NOT done (2026-12-17)
+
+DeepSeek did step 3 and part of step 1, then its run ended before it wrote a hand-back, so this
+section covers both. Nothing was installed over the real app and no React Native code was deleted.
+
+Done by DeepSeek, checked by the reviewer:
+- `zod` 4.6.7 in `server/package.json` and its lock file (same version as the root). Server
+  typecheck passes and the Worker bundles (`wrangler deploy --dry-run`, nothing deployed).
+- Home stat cards: large amounts were cut off ("1,777,253.00 F"). They use `SnapText` auto-shrink now.
+- Full-width buttons that were as narrow as their label: Add expense photo button, "+ Add item",
+  "+ Add discount / charge", the three Wallet payment buttons, Cancel and Delete receipt.
+- "Saved ..." on the edit screen follows the old `toLocaleString()` ("12/16/2026, 11:30:45 PM").
+
+Fixed by the reviewer:
+- **Button heights.** The old screens override the 48 dp button height in places and Kotlin ignored
+  it. `SnapButton` has a `height` parameter now: 44 dp (Edit expense, Save changes, Add money, Set
+  balance), 46 dp (Add expense Save), 52 dp (Review Save, balance entry Save).
+
+Checks: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug assembleDebug assembleRelease
+ktlintCheck`, `npx tsc --noEmit`, `npx jest` (586/586), server typecheck: all pass. On the OnePlus
+(preview, dark): Home cards, Wallet payment detail and the edit screen. The edit screen's text
+positions equal the old app's within 1 px. The 46 and 52 dp buttons, Add money / Set balance and
+light mode were not looked at on the phone after this change.
+
+Still open before the switch:
+- The §8 checklist with the owner's real data. `adb backup` gives an empty file on Android 12 for
+  this app (tried 2026-12-17), so the real database can't be pulled. Use the old app's own
+  Backup & export for comparing totals and the Daily Log; the owner sends the file to the PC.
+- The legacy database import can only run on the real current data at the switch itself. The owner
+  makes a JSON backup first and keeps it off the phone.
+- Google sign-in, two-phone sync, photo transfer, real AI keys and real receipts (after the switch).
+- Steps 2, 4 and 5 (install over, delete the React Native app, S23): each needs the owner's yes.
+
 ## Phase 9 handed back (2026-12-16)
 
 - What was ported (TS -> Kotlin):

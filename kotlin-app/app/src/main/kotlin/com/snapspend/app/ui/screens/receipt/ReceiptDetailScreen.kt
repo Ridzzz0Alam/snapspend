@@ -1,5 +1,6 @@
 package com.snapspend.app.ui.screens.receipt
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,8 +89,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ReceiptDetailScreen(
@@ -526,15 +528,20 @@ private fun ReceiptView(
         }
 
         if (walletOnly) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 SnapButton(
                     label = "Receipt available",
                     kind = if (needsReceipt) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
                     onClick = ::receiptAvailable,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 SnapButton(
                     label = "Receipt not available",
                     kind = if (markedNoReceipt) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         val wasMarked = markedNoReceipt
                         scope.launch {
@@ -555,13 +562,19 @@ private fun ReceiptView(
                         }
                     },
                 )
-                SnapButton(label = "Edit expense", kind = ButtonKind.SECONDARY, onClick = onEdit)
+                SnapButton(
+                    label = "Edit expense",
+                    kind = ButtonKind.SECONDARY,
+                    onClick = onEdit,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         } else {
             SnapButton(
                 label = "Edit expense",
                 kind = ButtonKind.SECONDARY,
                 onClick = onEdit,
+                height = 44.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }
@@ -826,11 +839,7 @@ private fun DetailForm(
         }
         if (!dirty && message == null) {
             SnapText(
-                text =
-                    "Saved " +
-                        DateFormat
-                            .getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                            .format(Date(stored.updatedAt)),
+                text = "Saved ${savedAtText(stored.updatedAt)}",
                 color = c.muted,
                 fontSize = 12f,
             )
@@ -839,10 +848,27 @@ private fun DetailForm(
             label = "Save changes",
             onClick = ::save,
             disabled = !dirty,
+            height = 44.dp,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
-        SnapButton(label = "Cancel", kind = ButtonKind.SECONDARY, onClick = ::cancel)
-        SnapButton(label = "Delete receipt", kind = ButtonKind.DANGER, onClick = ::confirmDelete)
+        SnapButton(
+            label = "Cancel",
+            kind = ButtonKind.SECONDARY,
+            onClick = ::cancel,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SnapButton(
+            label = "Delete receipt",
+            kind = ButtonKind.DANGER,
+            onClick = ::confirmDelete,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
     ImageViewer(uris = images, index = viewer, onClose = { viewer = null })
+}
+
+private fun savedAtText(ms: Long): String {
+    val locale = Locale.getDefault()
+    val pattern = DateFormat.getBestDateTimePattern(locale, "yMdjms")
+    return SimpleDateFormat(pattern, locale).format(Date(ms))
 }

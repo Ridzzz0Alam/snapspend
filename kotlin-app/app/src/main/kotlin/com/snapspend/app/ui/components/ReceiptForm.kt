@@ -314,6 +314,7 @@ fun ReceiptForm(
             SnapButton(
                 label = "+ Add item",
                 kind = ButtonKind.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     onChange(
                         draft.copy(
@@ -390,6 +391,7 @@ fun ReceiptForm(
             SnapButton(
                 label = "+ Add discount / charge",
                 kind = ButtonKind.SECONDARY,
+                modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     onChange(
                         draft.copy(

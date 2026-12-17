@@ -126,6 +126,8 @@ fun SnapButton(
     disabled: Boolean = false,
     kind: ButtonKind = ButtonKind.PRIMARY,
     size: ButtonSize = ButtonSize.NORMAL,
+    /** The old screens' `minHeight` style where it differs from the button's own 48 dp. */
+    height: Dp = if (size == ButtonSize.SMALL) 36.dp else 48.dp,
 ) {
     val c = LocalSnapPalette.current
     val small = size == ButtonSize.SMALL
@@ -140,7 +142,7 @@ fun SnapButton(
     val pressed by interaction.collectIsPressedAsState()
     var base =
         Modifier
-            .height(if (small) 36.dp else 48.dp)
+            .height(height)
             .clip(shape)
     if (kind == ButtonKind.SECONDARY) {
         base = base.background(c.card, shape).border(1.dp, c.inputBorder, shape)

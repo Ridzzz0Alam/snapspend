@@ -228,12 +228,14 @@ fun BalanceScreen(
                         kind = if (summary != null) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
                         disabled = summary == null,
                         onClick = onAddMoney,
+                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                     SnapButton(
                         label = "Set balance",
                         kind = if (summary != null) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
                         onClick = onSetBalance,
+                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -422,6 +424,7 @@ fun BalanceEntryScreen(
             SnapButton(
                 label = "Save",
                 onClick = ::save,
+                height = 52.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

@@ -11,15 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,12 +29,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
-import androidx.compose.ui.unit.sp
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.balance.BalanceSummary
 import com.snapspend.core.money.formatFt
@@ -385,36 +379,15 @@ private fun AutoSizeStatValue(
     text: String,
     color: Color,
 ) {
-    val c = LocalSnapPalette.current
-    val scaled =
-        com.snapspend.core.misc
-            .settingsType(18.0, 600, null)
-    val family =
-        com.snapspend.app.ui.theme
-            .fontFamilyFor(scaled.fontFamily)
-    val startSize = scaled.fontSize?.toFloat() ?: 17f
-    var size by remember(text) { mutableStateOf(startSize) }
-    val onLayout: (TextLayoutResult) -> Unit = { result ->
-        if (result.hasVisualOverflow && size > 10f) {
-            size = maxOf(10f, size - 0.5f)
-        }
-    }
-    Text(
+    SnapText(
         text = text,
         modifier = Modifier.fillMaxWidth(),
         color = color,
+        fontSize = 18f,
+        fontWeight = 600,
+        lineHeight = 22f,
         maxLines = 1,
-        softWrap = false,
         overflow = TextOverflow.Clip,
-        style =
-            TextStyle(
-                color = color,
-                fontSize = size.sp,
-                fontFamily = family,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
-                letterSpacing = (size * 0.02f).sp,
-                lineHeight = 22f.sp,
-            ).merge(rnTextBox(hasLineHeight = true)),
-        onTextLayout = onLayout,
+        autoShrink = true,
     )
 }
