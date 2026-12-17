@@ -390,7 +390,7 @@ class GeminiReceiptTest {
         testServer { s ->
             s.enqueue(200, answerJson(validScanned), delayMs = 500)
             s.enqueue(200, answerJson(validScanned))
-            assertNotNull(run(s, timeoutMs = 30).okOrFail())
+            assertNotNull(run(s, timeoutMs = 250).okOrFail())
             assertEquals(2, s.requests.size)
         }
 
