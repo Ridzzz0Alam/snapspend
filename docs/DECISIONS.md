@@ -457,3 +457,6 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Waits:** 25 s for the chosen Gemini model, then 45 s for the fallback, so a failed read ends after about 70 s instead of 137 s. Measured the same afternoon with the app's own request and a test receipt: 3.8 took 4 to 11 s and 3.6 took 3 to 5 s, from the PC and from the OnePlus over IPv4 and IPv6. The cause of the slow reads was not found; those tests used the PC's key, not the one saved in the app.
   - **Log:** a failed read writes its kind, HTTP status, model and duration to logcat (tag `ScanQueue`), never the key.
   - **Retake photo** is only on the Review screen, at the bottom under Retry and Discard, no longer on the scan card on Home.
+- **D124. Warm black and white look, one Home card** (owner's redesign 2026-12-17, replaces the blue kit colours of D115).
+  - **Colours:** the main colour is near-black in light mode and near-white in dark mode (`core/misc/Themes.kt`). So text and icons on `primary`, `gradient` or `heroGradient` must use `onPrimary`, never `Color.White`. `ThemesTest` checks that these pairs stay readable.
+  - **Home:** one card with the main balance, spent this month and today (or active days for a past month) replaces the three side-scrolling cards. Swiping the card changes the month. The "N expenses on N days" line is gone.

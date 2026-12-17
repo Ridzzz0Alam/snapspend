@@ -115,7 +115,7 @@ fun ToastHost() {
                     modifier =
                         Modifier
                             .background(
-                                if (c.dark) Color(0xFF232734) else Color(0xFF111827),
+                                if (c.dark) Color(0xFF2B2926) else Color(0xFF1C1B1A),
                                 RoundedCornerShape(999.dp),
                             ).padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -127,11 +127,12 @@ fun ToastHost() {
                             ToastTone.WARN -> "error_outline"
                             ToastTone.DEFAULT -> "info"
                         }
+                    // The pill is dark in both modes, so the icon uses the dark-mode tones.
                     val iconColor =
                         when (item.tone) {
-                            ToastTone.OK -> c.ok
-                            ToastTone.WARN -> c.warn
-                            ToastTone.DEFAULT -> c.onPrimary
+                            ToastTone.OK -> Color(0xFF5FD3AC)
+                            ToastTone.WARN -> Color(0xFFFBBE4A)
+                            ToastTone.DEFAULT -> Color.White
                         }
                     MaterialSymbol(
                         name = icon,

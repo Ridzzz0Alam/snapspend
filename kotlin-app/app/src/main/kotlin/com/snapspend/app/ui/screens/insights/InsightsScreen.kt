@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -206,14 +207,14 @@ fun InsightsScreen(
                         Modifier
                             .fillMaxWidth()
                             .glowShadow(c, shape)
-                            .kitGradient(c.gradient, shape)
+                            .kitGradient(c.heroGradient, shape)
                             .padding(vertical = 18.dp, horizontal = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     SnapText(
                         text = "Total expenses",
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = c.onPrimary.copy(alpha = 0.72f),
                         fontSize = 13f,
                         fontWeight = 500,
                     )
@@ -221,7 +222,7 @@ fun InsightsScreen(
                         text = formatFt(monthTotal),
                         // Old `monthAmount` / `monthSub`: marginTop 2 on top of the 2 dp gap.
                         modifier = Modifier.padding(top = 2.dp),
-                        color = Color.White,
+                        color = c.onPrimary,
                         fontSize = 28f,
                         fontWeight = 700,
                         maxLines = 1,
@@ -231,7 +232,7 @@ fun InsightsScreen(
                         text =
                             "${inMonth.size} expense${if (inMonth.size == 1) "" else "s"} in ${monthLabel(selected)}",
                         modifier = Modifier.padding(top = 2.dp),
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = c.onPrimary.copy(alpha = 0.72f),
                         fontSize = 12f,
                     )
                 }
@@ -266,9 +267,9 @@ fun InsightsScreen(
                                             if (m.month == selected) {
                                                 c.primary
                                             } else if (c.dark) {
-                                                Color(0xFF334155)
+                                                Color(0xFF36332F)
                                             } else {
-                                                Color(0xFFCBD5E1)
+                                                Color(0xFFDDD8CF)
                                             },
                                     )
                                 },
@@ -488,7 +489,7 @@ private fun MonthChart(
                                 when {
                                     i == picked -> c.warn
                                     i == todayIndex -> c.primary
-                                    total > 0L -> if (c.dark) Color(0xFF5B7BC0) else Color(0xFF7F9FE6)
+                                    total > 0L -> if (c.dark) Color(0xFF7D776E) else Color(0xFFA8A29A)
                                     else -> Color.Transparent
                                 },
                         )
@@ -695,11 +696,14 @@ private fun CategoryDonut(
                     )
                     SnapText(
                         text = formatFt(active?.total ?: monthTotal),
+                        // Inside the ring, with some air left and right.
+                        modifier = Modifier.widthIn(max = 100.dp),
                         color = c.text,
                         fontSize = 14f,
                         fontWeight = 700,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        autoShrink = true,
                     )
                     if (active != null && sum > 0) {
                         SnapText(

@@ -175,11 +175,15 @@ private fun colorFromString(value: String): Color =
 
 @Composable
 fun HeroBackdrop(modifier: Modifier = Modifier) {
+    val c = LocalSnapPalette.current
+    val tint = c.onPrimary
+    val a1 = if (c.dark) 0.05f else 0.09f
+    val a2 = if (c.dark) 0.04f else 0.08f
     Canvas(modifier = modifier.fillMaxSize()) {
         val sx = size.width / 400f
         val sy = size.height / 260f
         drawOval(
-            color = Color.White.copy(alpha = 0.09f),
+            color = tint.copy(alpha = a1),
             topLeft = Offset((330f - 95f) * sx, (40f - 95f) * sy),
             size = Size(190f * sx, 190f * sy),
         )
@@ -192,7 +196,7 @@ fun HeroBackdrop(modifier: Modifier = Modifier) {
                 lineTo(-10f * sx, 270f * sy)
                 close()
             }
-        drawPath(wave1, Color.White.copy(alpha = 0.09f))
+        drawPath(wave1, tint.copy(alpha = a1))
         val wave2 =
             Path().apply {
                 moveTo(-10f * sx, 185f * sy)
@@ -202,7 +206,7 @@ fun HeroBackdrop(modifier: Modifier = Modifier) {
                 lineTo(-10f * sx, 270f * sy)
                 close()
             }
-        drawPath(wave2, Color(0xFFA5B4FC).copy(alpha = 0.14f))
+        drawPath(wave2, tint.copy(alpha = a2))
         val wave3 =
             Path().apply {
                 moveTo(-10f * sx, 225f * sy)
@@ -212,6 +216,6 @@ fun HeroBackdrop(modifier: Modifier = Modifier) {
                 lineTo(-10f * sx, 270f * sy)
                 close()
             }
-        drawPath(wave3, Color.White.copy(alpha = 0.08f))
+        drawPath(wave3, tint.copy(alpha = a2))
     }
 }

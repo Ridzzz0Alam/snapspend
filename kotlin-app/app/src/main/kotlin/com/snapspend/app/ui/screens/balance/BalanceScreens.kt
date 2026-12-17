@@ -168,7 +168,7 @@ fun BalanceScreen(
                         SnapText(
                             text = "Main balance",
                             modifier = Modifier.fillMaxWidth(),
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = c.onPrimary.copy(alpha = 0.72f),
                             fontSize = 13f,
                             fontWeight = 500,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -177,7 +177,12 @@ fun BalanceScreen(
                             SnapText(
                                 text = formatFt(summary.balance),
                                 modifier = Modifier.fillMaxWidth(),
-                                color = if (summary.balance < 0) Color(0xFFFFCDD2) else Color.White,
+                                color =
+                                    if (summary.balance < 0) {
+                                        if (c.dark) Color(0xFFB91C1C) else Color(0xFFFFCDD2)
+                                    } else {
+                                        c.onPrimary
+                                    },
                                 fontSize = 30f,
                                 fontWeight = 700,
                                 maxLines = 1,
@@ -190,7 +195,7 @@ fun BalanceScreen(
                                         .fillMaxWidth()
                                         .padding(top = 10.dp)
                                         .height(0.5.dp)
-                                        .background(Color.White.copy(alpha = 0.22f)),
+                                        .background(c.onPrimary.copy(alpha = 0.16f)),
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 BreakdownLine(
@@ -211,7 +216,7 @@ fun BalanceScreen(
                                 text =
                                     "Set your balance to the amount in your bank account now. Every expense after that lowers it, and so does every transfer; money you add raises it.",
                                 modifier = Modifier.fillMaxWidth(),
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = c.onPrimary.copy(alpha = 0.78f),
                                 fontSize = 13f,
                                 lineHeight = 19f,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -281,6 +286,7 @@ private fun BreakdownLine(
     label: String,
     value: String,
 ) {
+    val c = LocalSnapPalette.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -289,12 +295,12 @@ private fun BreakdownLine(
         SnapText(
             text = label,
             modifier = Modifier.weight(1f),
-            color = Color.White.copy(alpha = 0.8f),
+            color = c.onPrimary.copy(alpha = 0.72f),
             fontSize = 12f,
         )
         SnapText(
             text = value,
-            color = Color.White,
+            color = c.onPrimary,
             fontSize = 13f,
             fontWeight = 600,
         )

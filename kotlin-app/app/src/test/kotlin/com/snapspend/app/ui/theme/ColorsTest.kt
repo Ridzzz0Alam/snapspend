@@ -19,10 +19,12 @@ class ColorsTest {
     fun convertsTheKitPalette() {
         val light = snapPalette(paletteFor(false))
         val dark = snapPalette(paletteFor(true))
-        assertEquals(Color(0xFFF5F6F7), light.canvas)
-        assertEquals(Color(0xFF0B1219), dark.canvas)
-        assertEquals(Color(0xFF0E33F3), light.primary)
+        assertEquals(Color(0xFFF6F4F0), light.canvas)
+        assertEquals(Color(0xFF0F0E0D), dark.canvas)
+        assertEquals(Color(0xFF1C1B1A), light.primary)
+        assertEquals(Color(0xFFF5F3EF), dark.primary)
         assertEquals(2, light.gradient.size)
-        assertEquals(listOf("#2F51FF", "#0E33F3"), paletteFor(false).gradient)
+        assertEquals(listOf("#2B2926", "#171615"), paletteFor(false).gradient)
+        assertEquals(listOf("#F5F3EF", "#E4E0D8"), paletteFor(true).gradient)
     }
 }

@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -214,13 +213,13 @@ fun SyncSettingsScreen(
                     ) {
                         SnapText(
                             text = "Cloud sync",
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = c.onPrimary.copy(alpha = 0.70f),
                             fontSize = 12f,
                             fontWeight = 600,
                         )
                         SnapText(
                             text = sync.email ?: "Signed in",
-                            color = Color.White,
+                            color = c.onPrimary,
                             fontSize = 18f,
                             fontWeight = 700,
                             maxLines = 1,
@@ -232,7 +231,7 @@ fun SyncSettingsScreen(
                                     .padding(top = 8.dp)
                                     .fillMaxWidth()
                                     .height(0.5.dp)
-                                    .background(Color.White.copy(alpha = 0.22f)),
+                                    .background(c.onPrimary.copy(alpha = 0.16f)),
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -241,12 +240,12 @@ fun SyncSettingsScreen(
                         ) {
                             SnapText(
                                 text = sync.device ?: "This phone",
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = c.onPrimary.copy(alpha = 0.78f),
                                 fontSize = 12f,
                             )
                             SnapText(
                                 text = status,
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = c.onPrimary.copy(alpha = 0.78f),
                                 fontSize = 12f,
                             )
                         }

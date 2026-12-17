@@ -81,15 +81,16 @@ fun Modifier.cardSurface(
     shape: Shape = RoundedCornerShape(20.dp),
 ): Modifier =
     if (palette.dark) {
-        background(palette.card, shape)
+        background(palette.card, shape).border(0.5.dp, palette.border, shape)
     } else {
         this
             .shadow(
                 elevation = 6.dp,
                 shape = shape,
-                ambientColor = palette.shadow.copy(alpha = 0.18f),
-                spotColor = palette.shadow.copy(alpha = 0.18f),
+                ambientColor = palette.shadow.copy(alpha = 0.12f),
+                spotColor = palette.shadow.copy(alpha = 0.12f),
             ).background(palette.card, shape)
+            .border(0.5.dp, palette.border, shape)
     }
 
 fun Modifier.glowShadow(
@@ -97,10 +98,10 @@ fun Modifier.glowShadow(
     shape: Shape,
 ): Modifier =
     this.shadow(
-        elevation = 8.dp,
+        elevation = 6.dp,
         shape = shape,
-        ambientColor = palette.glow.copy(alpha = 0.45f),
-        spotColor = palette.glow.copy(alpha = 0.45f),
+        ambientColor = palette.glow.copy(alpha = if (palette.dark) 0.45f else 0.24f),
+        spotColor = palette.glow.copy(alpha = if (palette.dark) 0.45f else 0.24f),
     )
 
 /**

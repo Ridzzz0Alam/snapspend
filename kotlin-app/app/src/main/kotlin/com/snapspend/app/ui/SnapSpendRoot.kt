@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -471,7 +470,7 @@ private fun BottomBar(
                     ) {
                         MaterialSymbol(
                             name = "add",
-                            tint = Color.White,
+                            tint = c.onPrimary,
                             size = 32.dp,
                         )
                     }

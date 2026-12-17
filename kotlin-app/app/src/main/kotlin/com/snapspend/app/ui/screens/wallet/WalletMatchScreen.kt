@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -176,7 +175,7 @@ fun WalletMatchScreen(
                         ) {
                             SnapText(
                                 text = "Within $label",
-                                color = if (selected) Color.White else c.text,
+                                color = if (selected) c.onPrimary else c.text,
                                 fontSize = 14f,
                                 fontWeight = if (selected) 600 else null,
                             )

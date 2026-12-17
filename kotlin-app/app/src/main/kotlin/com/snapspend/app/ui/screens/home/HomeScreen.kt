@@ -225,7 +225,6 @@ fun HomeScreen(
                     monthTotal = current.monthTotal,
                     monthOthers = current.monthOthers,
                     todayTotal = current.todayTotal,
-                    count = current.count,
                     dayCount = current.days.size,
                     balance = current.balance,
                     hidden = current.hideBalance,

@@ -78,7 +78,7 @@ fun AddSheet(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0x73242D35))
+                    .background(Color(0x73000000))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

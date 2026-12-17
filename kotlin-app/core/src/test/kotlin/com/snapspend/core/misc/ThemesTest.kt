@@ -14,20 +14,55 @@ class ThemesTest {
         assertEquals(DEFAULT_COLOR_MODE, parseColorMode("other"))
     }
 
+    /** White text on the near-white dark-mode primary made pop-up buttons and the calendar unreadable. */
     @Test
-    fun theMonexPaletteHasDistinctLightAndDarkSurfacesAndTheKitBrandBlue() {
+    fun textOnThePrimaryColourAndOnTheGradientsIsReadable() {
+        for (dark in listOf(false, true)) {
+            val p = paletteFor(dark)
+            for (background in listOf(p.primary) + p.gradient + p.heroGradient) {
+                val ratio = contrast(p.onPrimary, background)
+                assertTrue(ratio >= 4.5, "${p.onPrimary} on $background (dark=$dark) is only $ratio")
+            }
+            assertTrue(contrast(p.text, p.card) >= 4.5)
+            assertTrue(contrast(p.muted, p.card) >= 4.5)
+        }
+    }
+
+    private fun contrast(
+        a: String,
+        b: String,
+    ): Double {
+        val (low, high) = listOf(luminance(a), luminance(b)).sorted()
+        return (high + 0.05) / (low + 0.05)
+    }
+
+    private fun luminance(hex: String): Double {
+        val (r, g, b) =
+            hex.removePrefix("#").chunked(2).map {
+                val v = it.toInt(16) / 255.0
+                if (v <= 0.04045) v / 12.92 else Math.pow((v + 0.055) / 1.055, 2.4)
+            }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    @Test
+    fun theWarmObsidianPaletteHasDistinctLightAndDarkSurfacesAndMonochromeChrome() {
         val light = paletteFor(false)
         val dark = paletteFor(true)
-        assertEquals("#F5F6F7", light.canvas)
+        assertEquals("#F6F4F0", light.canvas)
         assertEquals("#FFFFFF", light.card)
-        assertEquals("#242D35", light.text)
-        assertEquals("#0B1219", dark.canvas)
-        assertEquals("#16212C", dark.card)
-        assertEquals("#F5F6F7", dark.text)
+        assertEquals("#1C1B1A", light.text)
+        assertEquals("#0F0E0D", dark.canvas)
+        assertEquals("#191817", dark.card)
+        assertEquals("#F5F3EF", dark.text)
         assertEquals(BRAND, light.primary)
-        assertEquals(BRAND, dark.primary)
+        assertEquals("#F5F3EF", dark.primary)
+        assertEquals("#FAF9F6", light.onPrimary)
+        assertEquals("#141312", dark.onPrimary)
         assertEquals(2, light.gradient.size)
+        assertEquals(2, dark.gradient.size)
         assertTrue(light.chartColors.size >= 5)
+        assertTrue(dark.chartColors.size >= 5)
     }
 
     @Test

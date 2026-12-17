@@ -46,49 +46,63 @@ data class ThemePalette(
     val chartColors: List<String>,
 )
 
-const val BRAND = "#0E33F3"
+const val BRAND = "#1C1B1A"
 
-private val GRADIENT: List<String> = listOf("#2F51FF", "#0E33F3")
+private val LIGHT_GRADIENT: List<String> = listOf("#2B2926", "#171615")
+private val DARK_GRADIENT: List<String> = listOf("#F5F3EF", "#E4E0D8")
+private val DARK_HERO_GRADIENT: List<String> = listOf("#F5F3EF", "#E5E0D6")
 
 fun paletteFor(dark: Boolean): ThemePalette =
     ThemePalette(
         dark = dark,
-        canvas = if (dark) "#0B1219" else "#F5F6F7",
-        card = if (dark) "#16212C" else "#FFFFFF",
-        field = if (dark) "#22303D" else "#EBEEF0",
-        text = if (dark) "#F5F6F7" else "#242D35",
-        muted = if (dark) "#9EB0BF" else "#6B7580",
-        faint = if (dark) "#7E90A0" else "#9BA1A8",
-        border = if (dark) "rgba(255,255,255,0.08)" else "#EBEEF0",
-        inputBorder = if (dark) "rgba(255,255,255,0.16)" else "#DCDFE3",
-        ghostBorder = if (dark) "rgba(255,255,255,0.14)" else "#DCDFE3",
-        focus = "#37ABFF",
-        navBg = if (dark) "rgba(22,33,44,0.95)" else "rgba(255,255,255,0.94)",
-        primary = BRAND,
-        onPrimary = "#FFFFFF",
-        primarySoft = if (dark) "rgba(57,94,236,0.24)" else "#E7EBFE",
-        onPrimarySoft = if (dark) "#9DB0FF" else BRAND,
-        link = if (dark) "#7D96FF" else BRAND,
-        gradient = GRADIENT,
-        glow = "#1D41F9",
-        shadow = if (dark) "#000000" else "#1D3A58",
-        heroGradient = GRADIENT,
-        ok = if (dark) "#5FD3AC" else "#2A9D78",
-        okBg = if (dark) "rgba(62,189,147,0.18)" else "#DDF5EC",
+        canvas = if (dark) "#0F0E0D" else "#F6F4F0",
+        card = if (dark) "#191817" else "#FFFFFF",
+        field = if (dark) "#262422" else "#ECE9E2",
+        text = if (dark) "#F5F3EF" else "#1C1B1A",
+        muted = if (dark) "#9B968F" else "#757069",
+        faint = if (dark) "#746F68" else "#9E9990",
+        border = if (dark) "rgba(255,248,238,0.09)" else "#E8E4DC",
+        inputBorder = if (dark) "rgba(255,248,238,0.16)" else "#D8D3C9",
+        ghostBorder = if (dark) "rgba(255,248,238,0.14)" else "#DFDBD2",
+        focus = if (dark) "#F5F3EF" else "#1C1B1A",
+        navBg = if (dark) "rgba(25,24,23,0.96)" else "rgba(255,255,255,0.95)",
+        primary = if (dark) "#F5F3EF" else BRAND,
+        onPrimary = if (dark) "#141312" else "#FAF9F6",
+        primarySoft = if (dark) "rgba(245,243,239,0.12)" else "#ECE9E2",
+        onPrimarySoft = if (dark) "#F5F3EF" else BRAND,
+        link = if (dark) "#F5F3EF" else BRAND,
+        gradient = if (dark) DARK_GRADIENT else LIGHT_GRADIENT,
+        glow = if (dark) "#000000" else "#1C1B1A",
+        shadow = if (dark) "#000000" else "#292524",
+        heroGradient = if (dark) DARK_HERO_GRADIENT else LIGHT_GRADIENT,
+        ok = if (dark) "#5FD3AC" else "#15803D",
+        okBg = if (dark) "rgba(62,189,147,0.18)" else "#DCFCE7",
         warn = if (dark) "#FBBE4A" else "#B7791F",
         warnBg = if (dark) "rgba(251,190,74,0.18)" else "#FEF3D9",
-        error = if (dark) "#FF7A7A" else "#EF4E4E",
-        errorBg = if (dark) "rgba(239,78,78,0.2)" else "#FFD7D7",
+        error = if (dark) "#FF7A7A" else "#DC2626",
+        errorBg = if (dark) "rgba(239,78,78,0.2)" else "#FEE2E2",
         chartColors =
-            listOf(
-                BRAND,
-                "#57A4F2",
-                "#2DD4BF",
-                "#FF8092",
-                "#FBBE4A",
-                "#38BDF8",
-                "#A0CCF8",
-            ),
+            if (dark) {
+                listOf(
+                    "#E7E5E4",
+                    "#5FD3AC",
+                    "#EAB308",
+                    "#F97316",
+                    "#A78BFA",
+                    "#F472B6",
+                    "#94A3B8",
+                )
+            } else {
+                listOf(
+                    "#1C1B1A",
+                    "#0D9488",
+                    "#D97706",
+                    "#DC2626",
+                    "#7C3AED",
+                    "#DB2777",
+                    "#64748B",
+                )
+            },
     )
 
 data class BadgeVisual(
@@ -118,7 +132,7 @@ private val CATEGORY_MAP: Map<String, BadgeVisual> =
 
 private val FALLBACK_COLORS: List<String> =
     listOf(
-        "#0E33F3",
+        "#0D9488",
         "#16A34A",
         "#D97706",
         "#7C3AED",

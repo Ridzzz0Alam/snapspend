@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,8 @@ fun NativeSwitch(
     thumbColor: Color = Color.White,
 ) {
     val x by animateDpAsState(if (checked) 14.dp else 0.dp, tween(150), label = "thumb")
-    val track by animateColorAsState(if (checked) trackOn else trackOff, tween(150), label = "track")
+    val onTrackColor = if (trackOn.luminance() > 0.7f) trackOn.copy(alpha = 0.45f) else trackOn
+    val track by animateColorAsState(if (checked) onTrackColor else trackOff, tween(150), label = "track")
     val base =
         if (onCheckedChange == null) {
             modifier
