@@ -3,6 +3,20 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-17, after v2026.12.17.2)
+
+**Where we stopped:** the app is native Kotlin (D119, D120) and version **2.3.0** (versionCode 8) is on the OnePlus and published as GitHub Release **`v2026.12.17.2`**. Today: Retake photo at the bottom of Review receipt and shorter waits (2.1.1, D122, D123), one Home card (2.2.0, D124), then the honey and black look with Top Categories and the Dates / Latest switch on Home (2.3.0, D125). The sync Worker stays TypeScript; it needs no deploy. Everything is on `main`.
+
+**Not checked on the phone yet:** opening a day from a notification while Home shows Latest; the tapped bar in Insights' Month view in dark mode; the Balance and Sync cards in the new colours; a real Google Wallet payment.
+
+**Still open:**
+- Slow scans: the cause is not proven. The key saved in the phone app is the suspect, the same model answered in 4 to 11 s with another key. Failed reads are in logcat under the tag `ScanQueue`.
+- The Tesco 385 Ft expense is saved twice (dated 04/12/2024 and 04/12/2026). Don't only fix the date, it would count double; deleting one needs the owner's yes.
+- Untracked leftovers of the old app on the PC (`.expo/`, `android/`, `modules/`, `expo-env.d.ts`): ask before deleting, and stage files by name.
+- The preview app (fake data) is still on the OnePlus.
+
+**Care:** an app update drops scans waiting for review, so look at Home first. A redesign may start from an old copy of a file and undo fixes: compare it with `HEAD`.
+
 ## HANDOFF — read this first (2026-12-11, after v2026.12.11.3)
 
 **Where we stopped:** GitHub Release **`v2026.12.11.3`** is published and on the OnePlus: smaller buttons on notification cards (`size="small"` on `Button`) and the Settings text size and weight across the app (D118: 16-17 → 15 medium, 18-22 → 17 semibold, rule `settingsType` in the shared `Text`). No Worker deploy needed. The S23 still needs this release.
