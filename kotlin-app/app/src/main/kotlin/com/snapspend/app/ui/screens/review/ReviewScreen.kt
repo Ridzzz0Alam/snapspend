@@ -47,6 +47,7 @@ import com.snapspend.app.ui.components.SnapButton
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.rememberLiveLists
+import com.snapspend.app.ui.rememberReceiptMediaController
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.misc.JobStatus
 import com.snapspend.core.misc.ScanJob
@@ -156,6 +157,7 @@ private fun ReviewForm(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val db = container.database
+    val media = rememberReceiptMediaController(container)
     var draft by remember { mutableStateOf(initialDraft(job, lists)) }
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var saveError by remember { mutableStateOf<String?>(null) }
@@ -391,5 +393,17 @@ private fun ReviewForm(
                 modifier = Modifier.weight(1f),
             )
         }
+        SnapButton(
+            label = "Retake photo",
+            kind = ButtonKind.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                confirm(
+                    "Retake photo?",
+                    "Your edits on this screen will be replaced.",
+                    "Retake",
+                ) { media.retake(job.id) { saveError = it } }
+            },
+        )
     }
 }

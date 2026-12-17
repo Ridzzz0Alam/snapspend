@@ -141,4 +141,25 @@ class ScanQueueTest {
         val s = withJobs(idsFactory(), listOf("1.jpg"))
         assertSame(s, queueReducer(s, QueueAction.Reading("nope")))
     }
+
+    @Test
+    fun retakeStartsTheSameJobOverWithTheNewPhotos() {
+        val start = addJobs(initialQueue, listOf(listOf("blurry.jpg")), JobSource.GALLERY, idsFactory(), { 5L }, "wallet-1")
+        val read =
+            listOf(
+                QueueAction.Compressed("job-1", listOf(CompressedPage("small.jpg", "AAAA"))),
+                QueueAction.Read("job-1", extracted),
+            ).fold(start, ::queueReducer)
+        val job = queueReducer(read, QueueAction.Retake("job-1", listOf("sharp.jpg"), JobSource.SCANNER)).jobs.single()
+        assertEquals(
+            ScanJob(
+                id = "job-1",
+                source = JobSource.SCANNER,
+                originalUris = listOf("sharp.jpg"),
+                createdAt = 5,
+                attachTo = "wallet-1",
+            ),
+            job,
+        )
+    }
 }

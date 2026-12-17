@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.snapspend.app.AppContainer
@@ -24,14 +25,20 @@ import com.snapspend.core.misc.JobSource
 import kotlinx.coroutines.launch
 
 class ReceiptMediaController(
-    private val launchScan: (attachTo: String?, onError: (String) -> Unit) -> Unit,
+    private val launchScan: (attachTo: String?, retakeJobId: String?, onError: (String) -> Unit) -> Unit,
     private val launchGalleryBatch: () -> Unit,
     private val launchGalleryAttach: (attachTo: String) -> Unit,
 ) {
     fun scan(
         attachTo: String?,
         onError: (String) -> Unit,
-    ) = launchScan(attachTo, onError)
+    ) = launchScan(attachTo, null, onError)
+
+    /** Photographs a receipt in the scan queue again, replacing its photos. */
+    fun retake(
+        jobId: String,
+        onError: (String) -> Unit,
+    ) = launchScan(null, jobId, onError)
 
     fun galleryBatch() = launchGalleryBatch()
 
@@ -48,20 +55,27 @@ fun rememberReceiptMediaController(
     val scope = rememberCoroutineScope()
     val currentEnqueued by rememberUpdatedState(onEnqueued)
     var pendingScanAttach by remember { mutableStateOf<String?>(null) }
+    var pendingRetake by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingScanError by remember { mutableStateOf<((String) -> Unit)?>(null) }
     var pendingGalleryAttach by remember { mutableStateOf<String?>(null) }
 
     val scanLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             val attach = pendingScanAttach
+            val retake = pendingRetake
             val onError = pendingScanError
             pendingScanAttach = null
+            pendingRetake = null
             pendingScanError = null
             try {
                 if (result.resultCode == Activity.RESULT_OK) {
                     val uris = parseScannerResult(result.data)
                     if (uris.isNotEmpty()) {
-                        container.scanQueue.enqueue(listOf(uris), JobSource.SCANNER, attach)
+                        if (retake != null) {
+                            container.scanQueue.retake(retake, uris, JobSource.SCANNER)
+                        } else {
+                            container.scanQueue.enqueue(listOf(uris), JobSource.SCANNER, attach)
+                        }
                         currentEnqueued()
                     }
                 }
@@ -96,11 +110,12 @@ fun rememberReceiptMediaController(
 
     return remember(context, container, activity) {
         ReceiptMediaController(
-            launchScan = { attachTo, onError ->
+            launchScan = { attachTo, retakeJobId, onError ->
                 if (activity == null) {
                     onError("The document scanner couldn't start. Use \"Import from gallery\" instead.")
                 } else {
                     pendingScanAttach = attachTo
+                    pendingRetake = retakeJobId
                     pendingScanError = onError
                     scope.launch {
                         try {
@@ -108,6 +123,7 @@ fun rememberReceiptMediaController(
                             scanLauncher.launch(IntentSenderRequest.Builder(sender).build())
                         } catch (e: Exception) {
                             pendingScanAttach = null
+                            pendingRetake = null
                             pendingScanError = null
                             onError(scannerErrorMessage(e))
                         }

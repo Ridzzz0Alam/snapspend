@@ -1,6 +1,7 @@
 package com.snapspend.app.sync
 
 import android.content.Context
+import android.util.Log
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.listCategories
 import com.snapspend.app.data.newId
@@ -33,6 +34,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+private const val TAG = "ScanQueue"
 
 /**
  * The app-level scan queue: one job at a time, compress its pages, then read them with the LLM.
@@ -112,6 +115,7 @@ class ScanQueueManager(
         dispatch(QueueAction.Reading(job.id))
         val config = configProvider()
         val current = getJob(job.id) ?: return
+        val startedAt = System.currentTimeMillis()
         val result: GeminiResult<ExtractedReceipt> =
             try {
                 reader.read(config, current.pages.map { it.base64 }, categoriesProvider())
@@ -124,6 +128,12 @@ class ScanQueueManager(
                     ),
                 )
             }
+        if (result is GeminiResult.Err) {
+            // For adb logcat only. Kind and status, never the key or the receipt.
+            val seconds = (System.currentTimeMillis() - startedAt) / 1000
+            val error = result.error
+            Log.w(TAG, "Read failed: ${error.kind} status=${error.status} model=${config.model} after ${seconds}s")
+        }
         if (getJob(job.id) == null) return
         when (result) {
             is GeminiResult.Ok -> dispatch(QueueAction.Read(job.id, result.value))
@@ -153,6 +163,22 @@ class ScanQueueManager(
     /** Failed -> try again from the step that failed; Ready -> read with the LLM again. */
     fun retry(id: String) {
         dispatch(QueueAction.Retry(id))
+    }
+
+    /** Replaces a finished or failed job's photos and reads them again (blurry photo). */
+    fun retake(
+        id: String,
+        uris: List<String>,
+        source: JobSource,
+    ) {
+        val job = getJob(id)
+        if (job == null) {
+            enqueue(listOf(uris), source)
+            return
+        }
+        deleteTemp(job.pages.map { it.uri })
+        if (job.source == JobSource.SCANNER) deleteTemp(job.originalUris)
+        dispatch(QueueAction.Retake(id, uris, source))
     }
 
     /** Drops a job and deletes its temporary files (cancel / discard / after saving). */

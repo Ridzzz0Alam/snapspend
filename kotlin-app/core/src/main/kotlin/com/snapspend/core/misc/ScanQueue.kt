@@ -72,6 +72,13 @@ sealed interface QueueAction {
         val id: String,
     ) : QueueAction
 
+    /** New photos for the same receipt: start over with them, keeping the id and Wallet link. */
+    data class Retake(
+        val id: String,
+        val uris: List<String>,
+        val source: JobSource,
+    ) : QueueAction
+
     data class Remove(
         val id: String,
     ) : QueueAction
@@ -145,6 +152,17 @@ fun queueReducer(
                     status = if (it.pages.isNotEmpty()) JobStatus.COMPRESSED else JobStatus.QUEUED,
                     error = null,
                     extracted = null,
+                )
+            }
+        is QueueAction.Retake ->
+            update(state, action.id) {
+                it.copy(
+                    source = action.source,
+                    originalUris = action.uris,
+                    pages = emptyList(),
+                    status = JobStatus.QUEUED,
+                    extracted = null,
+                    error = null,
                 )
             }
         is QueueAction.Remove -> update(state, action.id) { null }
