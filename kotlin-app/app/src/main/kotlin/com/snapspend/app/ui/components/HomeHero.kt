@@ -1,6 +1,7 @@
 package com.snapspend.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -38,16 +39,6 @@ import com.snapspend.core.money.formatFt
 import com.snapspend.core.totals.OtherTotal
 import com.snapspend.core.totals.monthLabel
 import com.snapspend.core.totals.otherTotalsText
-
-private val HERO_FG_LIGHT_MODE = Color(0xFFFAF9F6)
-private val HERO_SUB_LIGHT_MODE = Color(0xFFBDB7AE)
-private val HERO_DIVIDER_LIGHT_MODE = Color(0x26FFF8EE)
-private val HERO_NEGATIVE_LIGHT_MODE = Color(0xFFFFA8A8)
-
-private val HERO_FG_DARK_MODE = Color(0xFF141312)
-private val HERO_SUB_DARK_MODE = Color(0xFF5C564E)
-private val HERO_DIVIDER_DARK_MODE = Color(0x20141312)
-private val HERO_NEGATIVE_DARK_MODE = Color(0xFFB91C1C)
 
 @Composable
 fun HomeHero(
@@ -189,16 +180,18 @@ fun HomeHero(
             }
         }
 
-        val heroFg = if (c.dark) HERO_FG_DARK_MODE else HERO_FG_LIGHT_MODE
-        val heroSub = if (c.dark) HERO_SUB_DARK_MODE else HERO_SUB_LIGHT_MODE
-        val heroDivider = if (c.dark) HERO_DIVIDER_DARK_MODE else HERO_DIVIDER_LIGHT_MODE
-        val heroNegative = if (c.dark) HERO_NEGATIVE_DARK_MODE else HERO_NEGATIVE_LIGHT_MODE
-
         val cardShape = RoundedCornerShape(24.dp)
+        val borderColor = c.heroBorder
         val cardSurface =
-            Modifier
-                .glowShadow(c, cardShape)
-                .kitGradient(c.heroGradient, cardShape)
+            if (borderColor != null) {
+                Modifier
+                    .kitGradient(c.heroGradient, cardShape)
+                    .border(1.25.dp, borderColor, cardShape)
+            } else {
+                Modifier
+                    .glowShadow(c, cardShape)
+                    .kitGradient(c.heroGradient, cardShape)
+            }
         val balanceValue =
             when {
                 balance == null -> "Set it"
@@ -213,175 +206,187 @@ fun HomeHero(
                 else -> "Main balance ${formatFt(balance.balance)}. Open"
             }
 
-        Column(
+        Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 14.dp, bottom = 18.dp)
+                    .padding(top = 14.dp, bottom = 14.dp)
                     .then(swipeMonth)
-                    .then(cardSurface)
-                    .padding(20.dp),
+                    .then(cardSurface),
         ) {
+            HoneycombBackdrop(modifier = Modifier.matchParentSize())
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clickableRole(Role.Button) { onOpenBalance() }
-                        .semantics { contentDescription = balanceA11y },
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        SnapText(
-                            text = "Main balance",
-                            color = heroSub,
-                            fontSize = 13f,
-                            fontWeight = 500,
-                            lineHeight = 18f,
-                            maxLines = 1,
-                        )
-                        if (balance != null) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .hitSlop(10.dp)
-                                        .clickableRole(Role.Button) { onToggleHidden() }
-                                        .semantics {
-                                            contentDescription = if (hidden) "Show balance" else "Hide balance"
-                                        }.padding(10.dp),
-                            ) {
-                                MaterialSymbol(
-                                    name = if (hidden) "visibility_off" else "visibility",
-                                    tint = heroSub,
-                                    size = 17.dp,
-                                )
-                            }
-                        }
-                    }
-                    if (!isThisMonth) {
-                        SnapText(
-                            text = "Back to this month",
-                            modifier =
-                                Modifier
-                                    .hitSlop(14.dp)
-                                    .clickableRole(Role.Button) { onBackToThisMonth() }
-                                    .padding(14.dp),
-                            color = heroFg,
-                            fontSize = 12f,
-                            fontWeight = 600,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                SnapText(
-                    text = balanceValue,
-                    modifier = Modifier.fillMaxWidth(),
-                    color = if (balanceNegative) heroNegative else heroFg,
-                    fontSize = 32f,
-                    fontWeight = 700,
-                    lineHeight = 38f,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                    autoShrink = true,
-                )
-            }
-
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp)
-                        .height(0.75.dp)
-                        .background(heroDivider),
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                        .padding(20.dp),
             ) {
                 Column(
                     modifier =
                         Modifier
-                            .weight(1f)
-                            .clickableRole(Role.Button) { onPickDate() }
-                            .semantics {
-                                contentDescription =
-                                    "Expenses in ${monthLabel(month)}, ${formatFt(monthTotal)}. Choose a date"
-                            },
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                            .fillMaxWidth()
+                            .clickableRole(Role.Button) { onOpenBalance() }
+                            .semantics { contentDescription = balanceA11y },
                 ) {
-                    SnapText(
-                        text = if (isThisMonth) "Spent this month" else "Spent in ${monthLabel(month, short = true)}",
-                        color = heroSub,
-                        fontSize = 12f,
-                        fontWeight = 500,
-                        lineHeight = 16f,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    AutoSizeStatValue(
-                        text = formatFt(monthTotal),
-                        color = heroFg,
-                    )
-                    if (others.isNotEmpty()) {
-                        SnapText(
-                            text = "Also $others",
-                            color = heroSub,
-                            fontSize = 11f,
-                            lineHeight = 14f,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SnapText(
+                                text = "Main balance",
+                                color = c.heroSub,
+                                fontSize = 13f,
+                                fontWeight = 500,
+                                lineHeight = 18f,
+                                maxLines = 1,
+                            )
+                            if (balance != null) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .hitSlop(10.dp)
+                                            .clickableRole(Role.Button) { onToggleHidden() }
+                                            .semantics {
+                                                contentDescription = if (hidden) "Show balance" else "Hide balance"
+                                            }.padding(10.dp),
+                                ) {
+                                    MaterialSymbol(
+                                        name = if (hidden) "visibility_off" else "visibility",
+                                        tint = c.heroSub,
+                                        size = 17.dp,
+                                    )
+                                }
+                            }
+                        }
+                        if (!isThisMonth) {
+                            SnapText(
+                                text = "Back to this month",
+                                modifier =
+                                    Modifier
+                                        .hitSlop(14.dp)
+                                        .clickableRole(Role.Button) { onBackToThisMonth() }
+                                        .padding(14.dp),
+                                color = c.heroAccent,
+                                fontSize = 12f,
+                                fontWeight = 600,
+                            )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SnapText(
+                        text = balanceValue,
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (balanceNegative) c.heroNegative else c.heroAccent,
+                        fontSize = 32f,
+                        fontWeight = 700,
+                        lineHeight = 38f,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                        autoShrink = true,
+                    )
                 }
 
                 Box(
                     modifier =
                         Modifier
-                            .padding(horizontal = 16.dp)
-                            .width(0.75.dp)
-                            .height(40.dp)
-                            .background(heroDivider),
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp)
+                            .height(0.75.dp)
+                            .background(c.heroDivider),
                 )
 
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription =
-                                    if (isThisMonth) {
-                                        "Today ${formatFt(todayTotal)}"
-                                    } else {
-                                        "$dayCount days with expenses"
-                                    }
-                            },
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    SnapText(
-                        text = if (isThisMonth) "Today" else "Active days",
-                        color = heroSub,
-                        fontSize = 12f,
-                        fontWeight = 500,
-                        lineHeight = 16f,
-                        maxLines = 1,
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clickableRole(Role.Button) { onPickDate() }
+                                .semantics {
+                                    contentDescription =
+                                        "Expenses in ${monthLabel(month)}, ${formatFt(monthTotal)}. Choose a date"
+                                },
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        SnapText(
+                            text =
+                                if (isThisMonth) {
+                                    "Spent this month"
+                                } else {
+                                    "Spent in ${monthLabel(month, short = true)}"
+                                },
+                            color = c.heroSub,
+                            fontSize = 12f,
+                            fontWeight = 500,
+                            lineHeight = 16f,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        AutoSizeStatValue(
+                            text = formatFt(monthTotal),
+                            color = c.heroFg,
+                        )
+                        if (others.isNotEmpty()) {
+                            SnapText(
+                                text = "Also $others",
+                                color = c.heroSub,
+                                fontSize = 11f,
+                                lineHeight = 14f,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 16.dp)
+                                .width(0.75.dp)
+                                .height(40.dp)
+                                .background(c.heroDivider),
                     )
-                    AutoSizeStatValue(
-                        text =
-                            if (isThisMonth) {
-                                formatFt(todayTotal)
-                            } else {
-                                "$dayCount ${if (dayCount == 1) "day" else "days"}"
-                            },
-                        color = heroFg,
-                    )
+
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription =
+                                        if (isThisMonth) {
+                                            "Today ${formatFt(todayTotal)}"
+                                        } else {
+                                            "$dayCount days with expenses"
+                                        }
+                                },
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        SnapText(
+                            text = if (isThisMonth) "Today" else "Active days",
+                            color = c.heroSub,
+                            fontSize = 12f,
+                            fontWeight = 500,
+                            lineHeight = 16f,
+                            maxLines = 1,
+                        )
+                        AutoSizeStatValue(
+                            text =
+                                if (isThisMonth) {
+                                    formatFt(todayTotal)
+                                } else {
+                                    "$dayCount ${if (dayCount == 1) "day" else "days"}"
+                                },
+                            color = c.heroFg,
+                        )
+                    }
                 }
             }
         }

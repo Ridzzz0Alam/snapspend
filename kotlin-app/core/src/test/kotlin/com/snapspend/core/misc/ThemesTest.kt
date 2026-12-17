@@ -19,9 +19,13 @@ class ThemesTest {
     fun textOnThePrimaryColourAndOnTheGradientsIsReadable() {
         for (dark in listOf(false, true)) {
             val p = paletteFor(dark)
-            for (background in listOf(p.primary) + p.gradient + p.heroGradient) {
+            for (background in listOf(p.primary) + p.gradient) {
                 val ratio = contrast(p.onPrimary, background)
                 assertTrue(ratio >= 4.5, "${p.onPrimary} on $background (dark=$dark) is only $ratio")
+            }
+            for (background in p.heroGradient) {
+                val ratio = contrast(p.onHero, background)
+                assertTrue(ratio >= 4.5, "${p.onHero} on $background (dark=$dark) is only $ratio")
             }
             assertTrue(contrast(p.text, p.card) >= 4.5)
             assertTrue(contrast(p.muted, p.card) >= 4.5)
@@ -46,19 +50,19 @@ class ThemesTest {
     }
 
     @Test
-    fun theWarmObsidianPaletteHasDistinctLightAndDarkSurfacesAndMonochromeChrome() {
+    fun theSmokedHoneycombPaletteHasDistinctLightAndDarkSurfacesAndHoneyAccents() {
         val light = paletteFor(false)
         val dark = paletteFor(true)
-        assertEquals("#F6F4F0", light.canvas)
+        assertEquals("#F7F5EE", light.canvas)
         assertEquals("#FFFFFF", light.card)
-        assertEquals("#1C1B1A", light.text)
-        assertEquals("#0F0E0D", dark.canvas)
-        assertEquals("#191817", dark.card)
-        assertEquals("#F5F3EF", dark.text)
-        assertEquals(BRAND, light.primary)
-        assertEquals("#F5F3EF", dark.primary)
-        assertEquals("#FAF9F6", light.onPrimary)
-        assertEquals("#141312", dark.onPrimary)
+        assertEquals("#15130F", light.text)
+        assertEquals("#090908", dark.canvas)
+        assertEquals("#141311", dark.card)
+        assertEquals("#F7F4EC", dark.text)
+        assertEquals("#15130F", light.primary)
+        assertEquals("#FACC15", dark.primary)
+        assertEquals("#FACC15", light.onPrimary)
+        assertEquals("#12100B", dark.onPrimary)
         assertEquals(2, light.gradient.size)
         assertEquals(2, dark.gradient.size)
         assertTrue(light.chartColors.size >= 5)

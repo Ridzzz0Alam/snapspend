@@ -37,6 +37,7 @@ data class ThemePalette(
     val glow: String,
     val shadow: String,
     val heroGradient: List<String>,
+    val onHero: String,
     val ok: String,
     val okBg: String,
     val warn: String,
@@ -46,57 +47,59 @@ data class ThemePalette(
     val chartColors: List<String>,
 )
 
-const val BRAND = "#1C1B1A"
+const val BRAND = "#F5B800"
 
-private val LIGHT_GRADIENT: List<String> = listOf("#2B2926", "#171615")
-private val DARK_GRADIENT: List<String> = listOf("#F5F3EF", "#E4E0D8")
-private val DARK_HERO_GRADIENT: List<String> = listOf("#F5F3EF", "#E5E0D6")
+private val LIGHT_GRADIENT: List<String> = listOf("#24201A", "#12100C")
+private val DARK_GRADIENT: List<String> = listOf("#FACC15", "#EAB308")
+private val LIGHT_HERO_GRADIENT: List<String> = listOf("#F5B800", "#DC9900")
+private val DARK_HERO_GRADIENT: List<String> = listOf("#231F16", "#14120D")
 
 fun paletteFor(dark: Boolean): ThemePalette =
     ThemePalette(
         dark = dark,
-        canvas = if (dark) "#0F0E0D" else "#F6F4F0",
-        card = if (dark) "#191817" else "#FFFFFF",
-        field = if (dark) "#262422" else "#ECE9E2",
-        text = if (dark) "#F5F3EF" else "#1C1B1A",
-        muted = if (dark) "#9B968F" else "#757069",
-        faint = if (dark) "#746F68" else "#9E9990",
-        border = if (dark) "rgba(255,248,238,0.09)" else "#E8E4DC",
-        inputBorder = if (dark) "rgba(255,248,238,0.16)" else "#D8D3C9",
-        ghostBorder = if (dark) "rgba(255,248,238,0.14)" else "#DFDBD2",
-        focus = if (dark) "#F5F3EF" else "#1C1B1A",
-        navBg = if (dark) "rgba(25,24,23,0.96)" else "rgba(255,255,255,0.95)",
-        primary = if (dark) "#F5F3EF" else BRAND,
-        onPrimary = if (dark) "#141312" else "#FAF9F6",
-        primarySoft = if (dark) "rgba(245,243,239,0.12)" else "#ECE9E2",
-        onPrimarySoft = if (dark) "#F5F3EF" else BRAND,
-        link = if (dark) "#F5F3EF" else BRAND,
+        canvas = if (dark) "#090908" else "#F7F5EE",
+        card = if (dark) "#141311" else "#FFFFFF",
+        field = if (dark) "#1F1D18" else "#EFECE3",
+        text = if (dark) "#F7F4EC" else "#15130F",
+        muted = if (dark) "#958F83" else "#726C60",
+        faint = if (dark) "#6F6A60" else "#9C968A",
+        border = if (dark) "rgba(255,232,170,0.09)" else "#E8E3D5",
+        inputBorder = if (dark) "rgba(255,232,170,0.18)" else "#D8D1C0",
+        ghostBorder = if (dark) "rgba(255,232,170,0.15)" else "#DFD9C9",
+        focus = if (dark) "#FACC15" else "#B77900",
+        navBg = if (dark) "rgba(20,19,17,0.96)" else "rgba(255,255,255,0.96)",
+        primary = if (dark) "#FACC15" else "#15130F",
+        onPrimary = if (dark) "#12100B" else "#FACC15",
+        primarySoft = if (dark) "rgba(250,204,21,0.15)" else "#FEF3C7",
+        onPrimarySoft = if (dark) "#FACC15" else "#925E00",
+        link = if (dark) "#FACC15" else "#15130F",
         gradient = if (dark) DARK_GRADIENT else LIGHT_GRADIENT,
-        glow = if (dark) "#000000" else "#1C1B1A",
-        shadow = if (dark) "#000000" else "#292524",
-        heroGradient = if (dark) DARK_HERO_GRADIENT else LIGHT_GRADIENT,
+        glow = if (dark) "#F5B800" else "#15130F",
+        shadow = if (dark) "#000000" else "#2B2518",
+        heroGradient = if (dark) DARK_HERO_GRADIENT else LIGHT_HERO_GRADIENT,
+        onHero = if (dark) "#FAF7F0" else "#14110B",
         ok = if (dark) "#5FD3AC" else "#15803D",
         okBg = if (dark) "rgba(62,189,147,0.18)" else "#DCFCE7",
-        warn = if (dark) "#FBBE4A" else "#B7791F",
-        warnBg = if (dark) "rgba(251,190,74,0.18)" else "#FEF3D9",
+        warn = if (dark) "#FACC15" else "#B7791F",
+        warnBg = if (dark) "rgba(250,204,21,0.18)" else "#FEF3C7",
         error = if (dark) "#FF7A7A" else "#DC2626",
         errorBg = if (dark) "rgba(239,78,78,0.2)" else "#FEE2E2",
         chartColors =
             if (dark) {
                 listOf(
-                    "#E7E5E4",
+                    "#FACC15",
                     "#5FD3AC",
-                    "#EAB308",
-                    "#F97316",
+                    "#FB923C",
                     "#A78BFA",
                     "#F472B6",
+                    "#38BDF8",
                     "#94A3B8",
                 )
             } else {
                 listOf(
-                    "#1C1B1A",
+                    "#15130F",
+                    "#D99400",
                     "#0D9488",
-                    "#D97706",
                     "#DC2626",
                     "#7C3AED",
                     "#DB2777",

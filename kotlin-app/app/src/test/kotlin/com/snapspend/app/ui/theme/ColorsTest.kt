@@ -1,9 +1,11 @@
 package com.snapspend.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.snapspend.core.misc.paletteFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ColorsTest {
     @Test
@@ -19,12 +21,31 @@ class ColorsTest {
     fun convertsTheKitPalette() {
         val light = snapPalette(paletteFor(false))
         val dark = snapPalette(paletteFor(true))
-        assertEquals(Color(0xFFF6F4F0), light.canvas)
-        assertEquals(Color(0xFF0F0E0D), dark.canvas)
-        assertEquals(Color(0xFF1C1B1A), light.primary)
-        assertEquals(Color(0xFFF5F3EF), dark.primary)
+        assertEquals(Color(0xFFF7F5EE), light.canvas)
+        assertEquals(Color(0xFF090908), dark.canvas)
+        assertEquals(Color(0xFF15130F), light.primary)
+        assertEquals(Color(0xFFFACC15), dark.primary)
         assertEquals(2, light.gradient.size)
-        assertEquals(listOf("#2B2926", "#171615"), paletteFor(false).gradient)
-        assertEquals(listOf("#F5F3EF", "#E4E0D8"), paletteFor(true).gradient)
+        assertEquals(listOf("#24201A", "#12100C"), paletteFor(false).gradient)
+        assertEquals(listOf("#FACC15", "#EAB308"), paletteFor(true).gradient)
+    }
+
+    @Test
+    fun textOnTheHeroCardsIsReadable() {
+        fun contrast(
+            a: Color,
+            b: Color,
+        ): Float {
+            val (low, high) = listOf(a.luminance(), b.luminance()).sorted()
+            return (high + 0.05f) / (low + 0.05f)
+        }
+        for (dark in listOf(false, true)) {
+            val p = snapPalette(paletteFor(dark))
+            for (background in p.heroGradient) {
+                for (text in listOf(p.heroFg, p.heroSub, p.heroAccent)) assertTrue(contrast(text, background) >= 4.5f)
+                // Only used for the large balance figure.
+                assertTrue(contrast(p.heroNegative, background) >= 3f)
+            }
+        }
     }
 }

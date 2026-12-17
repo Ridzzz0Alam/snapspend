@@ -56,6 +56,7 @@ data class SnapPalette(
     val glow: Color,
     val shadow: Color,
     val heroGradient: List<Color>,
+    val heroFg: Color,
     val ok: Color,
     val okBg: Color,
     val warn: Color,
@@ -63,7 +64,22 @@ data class SnapPalette(
     val error: Color,
     val errorBg: Color,
     val chartColors: List<Color>,
-)
+) {
+    /** Hero card headline/primary figure color (honey gold on smoked dark; jet black on honey light). */
+    val heroAccent: Color get() = if (dark) Color(0xFFFACC15) else Color(0xFF14110B)
+
+    /** Hero card secondary label text color. */
+    val heroSub: Color get() = if (dark) Color(0xFFB0A894) else Color(0xFF4A380C)
+
+    /** Hero card internal hairline divider color. */
+    val heroDivider: Color get() = if (dark) Color(0x30F5B800) else Color(0x2614110B)
+
+    /** Hero card negative balance color. */
+    val heroNegative: Color get() = if (dark) Color(0xFFFF8A8A) else Color(0xFF991B1B)
+
+    /** Hero card crisp rim border (gold rim on dark smoked card; null on light honey card). */
+    val heroBorder: Color? get() = if (dark) Color(0x96F5B800) else null
+}
 
 fun snapPalette(palette: ThemePalette): SnapPalette =
     SnapPalette(
@@ -88,6 +104,7 @@ fun snapPalette(palette: ThemePalette): SnapPalette =
         glow = parseColor(palette.glow),
         shadow = parseColor(palette.shadow),
         heroGradient = palette.heroGradient.map(::parseColor),
+        heroFg = parseColor(palette.onHero),
         ok = parseColor(palette.ok),
         okBg = parseColor(palette.okBg),
         warn = parseColor(palette.warn),

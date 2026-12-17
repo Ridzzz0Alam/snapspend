@@ -23,10 +23,12 @@ import com.snapspend.core.money.Currency
 import com.snapspend.core.money.HOME_CURRENCY
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.totals.HomeDay
+import com.snapspend.core.totals.LabelTotal
 import com.snapspend.core.totals.OtherTotal
 import com.snapspend.core.totals.groupDays
 import com.snapspend.core.totals.shiftMonth
 import com.snapspend.core.totals.sumTotals
+import com.snapspend.core.totals.totalsByCategory
 import com.snapspend.core.wallet.MatchableExpense
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,6 +61,7 @@ data class HomeUiState(
     val thisMonth: String,
     val month: String,
     val days: List<HomeDay<StoredReceipt>>,
+    val categories: List<LabelTotal>,
     val monthTotal: Long,
     val todayTotal: Long,
     val count: Int,
@@ -169,12 +172,15 @@ class HomeViewModel(
             } catch (_: Exception) {
                 0
             }
+        val hufData = huf.map { it.toReceiptData() }
+        val categories = totalsByCategory(hufData).filter { it.total > 0L }
         return HomeUiState(
             today = today,
             thisMonth = today.take(7),
             month = m,
             days = grouped,
-            monthTotal = sumTotals(huf.map { it.toReceiptData() }),
+            categories = categories,
+            monthTotal = sumTotals(hufData),
             todayTotal = sumTotals(huf.filter { it.date == today }.map { it.toReceiptData() }),
             count = all.size,
             monthOthers = monthOthers,

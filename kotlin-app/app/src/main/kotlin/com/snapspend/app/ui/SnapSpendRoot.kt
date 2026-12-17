@@ -197,6 +197,7 @@ fun SnapSpendRoot(
                                 onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
                                 onOpenTransfers = { month -> navController.navigate(TransfersRoute(month)) },
                                 onOpenItems = { navigateTab(navController, ItemsRoute) },
+                                onOpenInsights = { navigateTab(navController, InsightsRoute) },
                                 onOpenNotifications = { navController.navigate(NotificationsRoute) },
                                 onOpenSync = { navController.navigate(SyncSettingsRoute) },
                                 onOpenBalance = { navController.navigate(BalanceRoute) },

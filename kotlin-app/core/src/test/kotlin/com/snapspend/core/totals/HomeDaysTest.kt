@@ -104,4 +104,47 @@ class HomeDaysTest {
         assertEquals("<1% of month", shareOfMonth(10, 100000))
         assertEquals("", shareOfMonth(0, 0))
     }
+
+    @Test
+    fun latestEntriesAreNewestFirstAlsoInsideADay() {
+        fun row(
+            store: String,
+            date: String,
+            time: String?,
+            createdAt: Long,
+        ) = ReceiptData(
+            kind = ReceiptKind.MANUAL,
+            store = store,
+            date = date,
+            time = time,
+            printedTotal = 100,
+            items = emptyList(),
+            adjustments = emptyList(),
+            createdAt = createdAt,
+        )
+        val days =
+            groupDays(
+                listOf(
+                    row("old day", "2026-12-16", "20:00", 1),
+                    row("morning", "2026-12-17", "08:00", 2),
+                    row("evening", "2026-12-17", "19:00", 3),
+                    row("no time, first", "2026-12-17", null, 4),
+                    row("no time, second", "2026-12-17", null, 5),
+                ),
+            )
+        assertEquals(
+            listOf("evening", "morning", "no time, second", "no time, first", "old day"),
+            latestEntries(days) { it }.map { it.second.receipt.store },
+        )
+    }
+
+    @Test
+    fun topCategoriesNeverShowsOtherTwice() {
+        val rows = listOf("Bakery", "Other", "Pantry", "Frozen", "Drinks").mapIndexed { i, l -> LabelTotal(l, 500L - i * 100) }
+        assertEquals(
+            listOf(LabelTotal("Bakery", 500), LabelTotal("Other", 400), LabelTotal("Pantry", 300), LabelTotal("2 more", 300)),
+            topCategories(rows),
+        )
+        assertEquals(rows.take(4), topCategories(rows.take(4)))
+    }
 }

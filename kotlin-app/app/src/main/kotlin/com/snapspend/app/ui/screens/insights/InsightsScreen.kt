@@ -2,6 +2,7 @@ package com.snapspend.app.ui.screens.insights
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -53,6 +54,7 @@ import com.snapspend.app.ui.components.BarChartDatum
 import com.snapspend.app.ui.components.CategoryBadge
 import com.snapspend.app.ui.components.EmptyStateGraphic
 import com.snapspend.app.ui.components.GhostButton
+import com.snapspend.app.ui.components.HoneycombBackdrop
 import com.snapspend.app.ui.components.Segmented
 import com.snapspend.app.ui.components.SimpleBarChart
 import com.snapspend.app.ui.components.SnapText
@@ -202,39 +204,56 @@ fun InsightsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val shape = RoundedCornerShape(20.dp)
-                Column(
+                val borderColor = c.heroBorder
+                Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .glowShadow(c, shape)
-                            .kitGradient(c.heroGradient, shape)
-                            .padding(vertical = 18.dp, horizontal = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                            .then(
+                                if (borderColor != null) {
+                                    Modifier
+                                        .kitGradient(c.heroGradient, shape)
+                                        .border(1.25.dp, borderColor, shape)
+                                } else {
+                                    Modifier
+                                        .glowShadow(c, shape)
+                                        .kitGradient(c.heroGradient, shape)
+                                },
+                            ),
                 ) {
-                    SnapText(
-                        text = "Total expenses",
-                        color = c.onPrimary.copy(alpha = 0.72f),
-                        fontSize = 13f,
-                        fontWeight = 500,
-                    )
-                    SnapText(
-                        text = formatFt(monthTotal),
-                        // Old `monthAmount` / `monthSub`: marginTop 2 on top of the 2 dp gap.
-                        modifier = Modifier.padding(top = 2.dp),
-                        color = c.onPrimary,
-                        fontSize = 28f,
-                        fontWeight = 700,
-                        maxLines = 1,
-                        autoShrink = true,
-                    )
-                    SnapText(
-                        text =
-                            "${inMonth.size} expense${if (inMonth.size == 1) "" else "s"} in ${monthLabel(selected)}",
-                        modifier = Modifier.padding(top = 2.dp),
-                        color = c.onPrimary.copy(alpha = 0.72f),
-                        fontSize = 12f,
-                    )
+                    HoneycombBackdrop(modifier = Modifier.matchParentSize())
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 18.dp, horizontal = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        SnapText(
+                            text = "Total expenses",
+                            color = c.heroSub,
+                            fontSize = 13f,
+                            fontWeight = 500,
+                        )
+                        SnapText(
+                            text = formatFt(monthTotal),
+                            // Old `monthAmount` / `monthSub`: marginTop 2 on top of the 2 dp gap.
+                            modifier = Modifier.padding(top = 2.dp),
+                            color = c.heroAccent,
+                            fontSize = 28f,
+                            fontWeight = 700,
+                            maxLines = 1,
+                            autoShrink = true,
+                        )
+                        SnapText(
+                            text =
+                                "${inMonth.size} expense${if (inMonth.size == 1) "" else "s"} in ${monthLabel(selected)}",
+                            modifier = Modifier.padding(top = 2.dp),
+                            color = c.heroSub,
+                            fontSize = 12f,
+                        )
+                    }
                 }
                 Segmented(
                     options = listOf("year", "month"),
@@ -487,7 +506,8 @@ private fun MonthChart(
                             label = if (i == 0 || (i + 1) % 5 == 0) (i + 1).toString() else "",
                             color =
                                 when {
-                                    i == picked -> c.warn
+                                    // Not `warn`: in dark mode that is the same yellow as today's bar.
+                                    i == picked -> c.chartColors[2]
                                     i == todayIndex -> c.primary
                                     total > 0L -> if (c.dark) Color(0xFF7D776E) else Color(0xFFA8A29A)
                                     else -> Color.Transparent

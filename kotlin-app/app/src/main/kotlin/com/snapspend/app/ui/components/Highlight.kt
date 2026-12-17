@@ -11,8 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import java.util.concurrent.atomic.AtomicInteger
 
 private val popSeq = AtomicInteger(0)
@@ -22,7 +22,7 @@ fun Pop(
     trigger: Any?,
     modifier: Modifier = Modifier,
     enter: Boolean = false,
-    onLayout: ((Float) -> Unit)? = null,
+    onLayout: ((LayoutCoordinates) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val scale = remember { Animatable(1f) }
@@ -53,7 +53,7 @@ fun Pop(
                 }.then(
                     if (onLayout != null) {
                         Modifier.onGloballyPositioned { coordinates ->
-                            onLayout(coordinates.positionInParent().y)
+                            onLayout(coordinates)
                         }
                     } else {
                         Modifier

@@ -77,6 +77,29 @@ fun <R> groupDays(
         }
 }
 
+/** Every expense, newest first, with its day. In a day: latest time first, entries without a time last. */
+fun <R> latestEntries(
+    days: List<HomeDay<R>>,
+    data: (R) -> ReceiptData,
+): List<Pair<String, HomeReceiptLine<R>>> =
+    days.flatMap { day ->
+        day.receipts
+            .sortedWith(
+                compareByDescending<HomeReceiptLine<R>, String?>(nullsFirst()) { data(it.receipt).time }
+                    .thenByDescending { data(it.receipt).createdAt ?: 0L },
+            ).map { day.date to it }
+    }
+
+/** The biggest [limit] categories, and one row for the rest ("5 more", as "Other" is a real category). */
+fun topCategories(
+    rows: List<LabelTotal>,
+    limit: Int = 3,
+): List<LabelTotal> {
+    if (rows.size <= limit + 1) return rows
+    val rest = rows.drop(limit)
+    return rows.take(limit) + LabelTotal("${rest.size} more", rest.sumOf { it.total })
+}
+
 fun shiftMonth(
     month: String,
     delta: Int,

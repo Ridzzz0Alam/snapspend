@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -200,11 +201,20 @@ fun SyncSettingsScreen(
                 if (error != null) Banner(tone = BannerTone.ERROR, text = error)
             } else {
                 val status = if (sync.running) "Syncing…" else formatLastSynced(sync.lastSyncedAt, now)
+                val shape = RoundedCornerShape(20.dp)
+                val borderColor = c.heroBorder
                 Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .kitGradient(c.heroGradient, RoundedCornerShape(20.dp)),
+                            .kitGradient(c.heroGradient, shape)
+                            .then(
+                                if (borderColor != null) {
+                                    Modifier.border(1.25.dp, borderColor, shape)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 ) {
                     HeroBackdrop(modifier = Modifier.matchParentSize())
                     Column(
@@ -213,13 +223,13 @@ fun SyncSettingsScreen(
                     ) {
                         SnapText(
                             text = "Cloud sync",
-                            color = c.onPrimary.copy(alpha = 0.70f),
+                            color = c.heroSub,
                             fontSize = 12f,
                             fontWeight = 600,
                         )
                         SnapText(
                             text = sync.email ?: "Signed in",
-                            color = c.onPrimary,
+                            color = c.heroAccent,
                             fontSize = 18f,
                             fontWeight = 700,
                             maxLines = 1,
@@ -231,7 +241,7 @@ fun SyncSettingsScreen(
                                     .padding(top = 8.dp)
                                     .fillMaxWidth()
                                     .height(0.5.dp)
-                                    .background(c.onPrimary.copy(alpha = 0.16f)),
+                                    .background(c.heroDivider),
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -240,12 +250,12 @@ fun SyncSettingsScreen(
                         ) {
                             SnapText(
                                 text = sync.device ?: "This phone",
-                                color = c.onPrimary.copy(alpha = 0.78f),
+                                color = c.heroFg,
                                 fontSize = 12f,
                             )
                             SnapText(
                                 text = status,
-                                color = c.onPrimary.copy(alpha = 0.78f),
+                                color = c.heroSub,
                                 fontSize = 12f,
                             )
                         }

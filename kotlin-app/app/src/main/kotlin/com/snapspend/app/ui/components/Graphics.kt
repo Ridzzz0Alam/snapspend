@@ -174,11 +174,44 @@ private fun colorFromString(value: String): Color =
         .parseColor(value)
 
 @Composable
+fun HoneycombBackdrop(modifier: Modifier = Modifier) {
+    val c = LocalSnapPalette.current
+    val stroke = if (c.dark) Color(0x26F5B800) else Color(0x1814110B)
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val r = 20.dp.toPx()
+        val dx = r * 1.732f
+        val dy = r * 1.5f
+        val cx = size.width - r * 1.6f
+        val cy = r * 1.35f
+        val centers =
+            listOf(
+                Offset(cx, cy),
+                Offset(cx - dx, cy),
+                Offset(cx - dx / 2f, cy + dy),
+            )
+        val strokeStyle = Stroke(width = 1.5.dp.toPx())
+        for (center in centers) {
+            val hex =
+                Path().apply {
+                    for (k in 0 until 6) {
+                        val angle = Math.toRadians((60 * k + 30).toDouble())
+                        val px = center.x + (r * kotlin.math.cos(angle)).toFloat()
+                        val py = center.y + (r * kotlin.math.sin(angle)).toFloat()
+                        if (k == 0) moveTo(px, py) else lineTo(px, py)
+                    }
+                    close()
+                }
+            drawPath(hex, color = stroke, style = strokeStyle)
+        }
+    }
+}
+
+@Composable
 fun HeroBackdrop(modifier: Modifier = Modifier) {
     val c = LocalSnapPalette.current
-    val tint = c.onPrimary
-    val a1 = if (c.dark) 0.05f else 0.09f
-    val a2 = if (c.dark) 0.04f else 0.08f
+    val tint = if (c.dark) Color(0xFFF5B800) else Color(0xFF14110B)
+    val a1 = 0.06f
+    val a2 = 0.04f
     Canvas(modifier = modifier.fillMaxSize()) {
         val sx = size.width / 400f
         val sy = size.height / 260f

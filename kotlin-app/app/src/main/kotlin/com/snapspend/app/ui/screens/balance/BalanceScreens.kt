@@ -1,6 +1,7 @@
 package com.snapspend.app.ui.screens.balance
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -145,6 +145,7 @@ fun BalanceScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 val shape = RoundedCornerShape(18.dp)
+                val borderColor = c.heroBorder
                 Box(
                     modifier =
                         Modifier
@@ -158,7 +159,13 @@ fun BalanceScreen(
                                         end = Offset(size.width, size.height),
                                     ),
                                 )
-                            },
+                            }.then(
+                                if (borderColor != null) {
+                                    Modifier.border(1.25.dp, borderColor, shape)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 ) {
                     HeroBackdrop(modifier = Modifier.matchParentSize())
                     Column(
@@ -168,7 +175,7 @@ fun BalanceScreen(
                         SnapText(
                             text = "Main balance",
                             modifier = Modifier.fillMaxWidth(),
-                            color = c.onPrimary.copy(alpha = 0.72f),
+                            color = c.heroSub,
                             fontSize = 13f,
                             fontWeight = 500,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -179,9 +186,9 @@ fun BalanceScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 color =
                                     if (summary.balance < 0) {
-                                        if (c.dark) Color(0xFFB91C1C) else Color(0xFFFFCDD2)
+                                        c.heroNegative
                                     } else {
-                                        c.onPrimary
+                                        c.heroAccent
                                     },
                                 fontSize = 30f,
                                 fontWeight = 700,
@@ -195,7 +202,7 @@ fun BalanceScreen(
                                         .fillMaxWidth()
                                         .padding(top = 10.dp)
                                         .height(0.5.dp)
-                                        .background(c.onPrimary.copy(alpha = 0.16f)),
+                                        .background(c.heroDivider),
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 BreakdownLine(
@@ -216,7 +223,7 @@ fun BalanceScreen(
                                 text =
                                     "Set your balance to the amount in your bank account now. Every expense after that lowers it, and so does every transfer; money you add raises it.",
                                 modifier = Modifier.fillMaxWidth(),
-                                color = c.onPrimary.copy(alpha = 0.78f),
+                                color = c.heroFg,
                                 fontSize = 13f,
                                 lineHeight = 19f,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -295,12 +302,12 @@ private fun BreakdownLine(
         SnapText(
             text = label,
             modifier = Modifier.weight(1f),
-            color = c.onPrimary.copy(alpha = 0.72f),
+            color = c.heroSub,
             fontSize = 12f,
         )
         SnapText(
             text = value,
-            color = c.onPrimary,
+            color = c.heroFg,
             fontSize = 13f,
             fontWeight = 600,
         )
