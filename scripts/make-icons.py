@@ -4,7 +4,7 @@ The mark is a camera aperture whose six blades are rainbow colours, like
 spending categories, with a receipt tucked into its lower right, on dark navy.
 
 Run from the project root:  python3 scripts/make-icons.py
-Writes into assets/images/. Requires Pillow. Drawn at 4x and downsampled.
+Writes into the Kotlin app's drawable-nodpi folder. Requires Pillow. Drawn at 4x and downsampled.
 """
 import math
 from PIL import Image, ImageDraw, ImageFilter
@@ -21,7 +21,7 @@ BLADES = [
     (167, 120, 255, 255),  # violet
 ]
 SS = 4
-OUT = "assets/images"
+OUT = "kotlin-app/app/src/main/res/drawable-nodpi"
 
 
 def aperture_layers(S, cx, cy, r):
@@ -136,20 +136,11 @@ def mark(size, scale=1.0, mono=False):
     return img.resize((size, size), Image.LANCZOS)
 
 
-def on(color, size, layer):
-    base = Image.new("RGBA", (size, size), color)
-    base.alpha_composite(layer)
-    return base
-
-
 def main():
     # Adaptive icon: everything must sit inside the central 66% safe circle.
-    mark(1024, 0.74).save(f"{OUT}/android-icon-foreground.png")
-    Image.new("RGBA", (1024, 1024), NAVY).save(f"{OUT}/android-icon-background.png")
-    mark(1024, 0.74, mono=True).save(f"{OUT}/android-icon-monochrome.png")
-
-    on(NAVY, 1024, mark(1024, 1.0)).convert("RGB").save(f"{OUT}/icon.png")
-    on(NAVY, 48, mark(48, 1.1)).save(f"{OUT}/favicon.png")
+    mark(1024, 0.74).save(f"{OUT}/ic_launcher_foreground.png")
+    Image.new("RGBA", (1024, 1024), NAVY).save(f"{OUT}/ic_launcher_background_image.png")
+    mark(1024, 0.74, mono=True).save(f"{OUT}/ic_launcher_monochrome.png")
 
     # Splash: the mark on a navy circle, transparent around it.
     S = 1024 * SS
@@ -157,7 +148,7 @@ def main():
     ImageDraw.Draw(disc).ellipse((0, 0, S - 1, S - 1), fill=NAVY)
     disc = disc.resize((1024, 1024), Image.LANCZOS)
     disc.alpha_composite(mark(1024, 0.74))
-    disc.save(f"{OUT}/splash-icon.png")
+    disc.save(f"{OUT}/splash_icon.png")
 
 
 if __name__ == "__main__":

@@ -24,63 +24,43 @@ Each release APK is attached to a GitHub Release: **https://github.com/Ridzzz0Al
    - Settings → Google Wallet → turn on notification access (D94). On Samsung, if it says the setting is
      restricted: App info → ⋮ → Allow restricted settings, then try again.
 
-No API keys are inside the APK (the `.env` Gemini key is development builds only, D52); keys are entered in the app's Settings.
+No API keys are inside the APK; keys are entered in the app's Settings.
 
 ## Stack
 
-Expo SDK 58 + React Native + TypeScript (strict), Expo Router, `expo-sqlite` + `drizzle-orm`,
-ML Kit document scanner (`react-native-document-scanner-plugin`), Gemini through plain `fetch`, `zod`,
-`react-native-gifted-charts`, Jest. The app is a **development build**, not Expo Go, because the scanner is a native module.
+Native Kotlin: Jetpack Compose, Room, DataStore, WorkManager, ML Kit document scanner, OkHttp and
+kotlinx.serialization, with JUnit and Robolectric tests. Gemini is called through its plain REST API.
+The sync server (`server/`) is a TypeScript Cloudflare Worker with Neon Postgres and R2.
+
+The app was React Native until December 2026 (D119, D120). That code is in the git history.
 
 ## Setup
 
 You need:
 
-- **Node** 24 and npm
-- **JDK 17**. Newer JDKs break the Gradle build. On the Linux PC (DECISIONS D51):
+- **JDK 17**. On the Linux PC (DECISIONS D51):
   ```sh
   export JAVA_HOME=~/.sdkman/candidates/java/17.0.10-tem PATH=$JAVA_HOME/bin:$PATH
   ```
-- **Android SDK** with platform 37, build-tools 37.0.0, NDK 27.1.12297006 and **CMake 3.31.6** (D35):
+- **Android SDK** with platform 37:
   ```sh
   export ANDROID_HOME=~/Android/Sdk
   ```
   `adb` lives in `~/Android/Sdk/platform-tools/` (add it to `PATH` or use the full path).
 - A phone with **USB or Wireless debugging** on (Settings → Developer options).
-
-Then:
-
-```sh
-git clone git@github.com:Ridzzz0Alam/snapspend.git
-cd snapspend
-npm install
-cp .env.example .env   # optional, see "Gemini API key" below
-```
+- **Node** 24 and npm, only for the sync server.
 
 ## Run on the phone
 
-### First time, or after a native change
-
-Rebuild the app whenever a native module, `app.json`, a config plugin or the icon / splash changes (about 7–8 minutes):
-
 ```sh
-CI=1 npx expo prebuild --platform android --no-install
-cd android && ./gradlew :app:assembleDebug && cd ..
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+cd kotlin-app && ./gradlew :app:installPreview
 ```
 
-`npx expo run:android` does the same in one step, but it can get confused when the phone shows up twice in `adb devices` (by IP and by mDNS name).
-Native code is built for `arm64-v8a` only, which both phones use (D32). The `android/` folder is generated, so don't edit it by hand.
+This installs **Snap Spend Preview** (`com.snapspend.app.preview`) next to the real app, with its own data, so it's safe
+for testing. With two phones connected, set `ANDROID_SERIAL` to pick one. If you sign in to Sync in the preview, it
+uses your real expenses.
 
-### Everyday (JavaScript changes)
-
-```sh
-npx expo start --dev-client
-adb reverse tcp:8081 tcp:8081
-```
-
-Then open Snap Spend on the phone; it loads the code from Metro on the PC. Saving a file reloads the app.
-Metro reads `.env` only when it starts, so restart it after editing that file.
+Native code is built for `arm64-v8a` only, which both phones use (D32).
 
 ### Wireless debugging
 
@@ -92,33 +72,40 @@ Metro reads `.env` only when it starts, so restart it after editing that file.
 
 Snap Spend reads receipts with Google Gemini, so it needs your own API key (from Google AI Studio).
 
-- **In the app (normal way):** Settings → **Gemini** → paste the key → **Test key**. It is stored encrypted on the phone
-  with `expo-secure-store`, never in the code or in git. The model name is also set there (default `gemini-3.8-flash`, D48).
-- **For development only:** put it in `.env` as `EXPO_PUBLIC_GEMINI_API_KEY=...`. Debug builds use it only when no key is
-  saved in Settings, and release builds ignore it (D52). `.env` is gitignored; never commit it.
+In the app: Settings → **Gemini** → paste the key → **Test key**. It is stored encrypted on the phone, never in the code or
+in git. The model name is also set there (default `gemini-3.8-flash`, D48).
 
 Never paste the key into code, commits, screenshots or issue reports.
 
 ## Tests and checks
 
 ```sh
-npx tsc --noEmit      # typecheck
-npx eslint app src __tests__
-npx jest              # unit tests, incl. the byte-exact Daily Log golden tests (SPEC §6)
+cd kotlin-app
+./gradlew :core:test :app:testDebugUnitTest :app:lintDebug ktlintCheck
 ```
 
-All three must pass before a change is committed. Business logic lives in `src/lib/` as pure TypeScript with tests in `__tests__/`; screens in `app/` stay thin.
+These include the byte-exact Daily Log golden tests (SPEC §6). For the sync server:
 
-Database changes: edit `src/db/schema.ts`, then `npm run db:generate` to create a migration in `src/db/migrations/`. Migrations run when the app starts.
+```sh
+cd server
+npm install
+npm run typecheck
+npm test
+```
+
+All must pass before a change is committed. Business logic lives in `kotlin-app/core` as pure Kotlin; screens stay thin.
+
+Database changes: edit the Room entities, raise the version in `SnapSpendDatabase.kt` and add a migration.
 
 ## Build an APK to install
 
+Raise `versionCode` in `kotlin-app/app/build.gradle.kts`, then:
+
 ```sh
-CI=1 npx expo prebuild --platform android --no-install
-cd android && ./gradlew assembleRelease
+cd kotlin-app && ./gradlew :app:assembleRelease
 ```
 
-The APK is `android/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it to install
+The APK is `kotlin-app/app/build/outputs/apk/release/app-release.apk`. Copy it to the phone and open it to install
 (allow "Install unknown apps" for your file manager once), or run `adb install -r <apk>`.
 
 ### Publish a release
@@ -126,20 +113,20 @@ The APK is `android/app/build/outputs/apk/release/app-release.apk`. Copy it to t
 After building, attach the APK to a GitHub Release so the phones can download it (see "Install on a phone"):
 
 ```sh
-cp android/app/build/outputs/apk/release/app-release.apk snapspend-2026-12-01.apk
+cp kotlin-app/app/build/outputs/apk/release/app-release.apk snapspend-2026-12-01.apk
 gh release create v2026.12.01 snapspend-2026-12-01.apk --target main \
   --title "Snap Spend 2026-12-01" --notes "What changed"
 rm snapspend-2026-12-01.apk
 ```
 
-Use the build date in the tag and file name. If the sync document gained fields (`src/lib/syncProtocol.ts`),
+Use the build date in the tag and file name. If the sync document gained fields (`server/src/shared/syncProtocol.ts`),
 deploy the Worker first (`cd server && npx wrangler deploy`), then publish. To fetch an APK on a PC:
 `gh release download --repo Ridzzz0Alam/snapspend --pattern '*.apk'`.
 
 ### Signing (DECISIONS D79)
 
-Release APKs are signed with the owner's keystore, so later versions install as updates. The config plugin
-`plugins/withReleaseSigning.js` reads these Gradle properties from **`~/.gradle/gradle.properties`** on the build PC (never from the repo):
+Release APKs are signed with the owner's keystore, so later versions install as updates. The build
+(`kotlin-app/app/build.gradle.kts`) reads these Gradle properties from **`~/.gradle/gradle.properties`** on the build PC (never from the repo):
 
 ```properties
 SNAPSPEND_RELEASE_STORE_FILE=/home/<you>/keystores/snapspend-release.keystore
@@ -177,25 +164,18 @@ spreadsheets, not for restoring.
 
 ## Regenerating the icon and splash
 
-The icon and splash images are drawn by a script (D77). Edit it, then run it and do a native rebuild:
+The icon and splash images are drawn by a script (D77). Edit it, then run it and rebuild the app:
 
 ```sh
-python3 scripts/make-icons.py   # needs Pillow; writes assets/images/*.png
+python3 scripts/make-icons.py   # needs Pillow; writes the Kotlin app's icon images
 ```
 
 ## Folder layout
 
 ```
-app/              screens (Expo Router): (tabs)/ Home, Scan, Daily Log, Items, Insights, Settings;
-                  receipt/[id], review/[jobId], expense/new, item/[key], settings/*
-src/lib/          pure logic: money, Daily Log formatting, totals, Gemini client + zod schema, xlsx…
-src/db/           drizzle schema, client, repository, backup import/export, migrations
-src/media/        photos and export files on the phone
-src/components/   shared UI
-src/hooks/        React hooks
-src/constants/    colours, fonts
-plugins/          local Expo config plugins (arm64-only build, CMake path)
-scripts/          make-icons.py
-__tests__/        Jest unit tests
+kotlin-app/core/  pure Kotlin logic: money, Daily Log formatting, totals, AI clients, sync format, backup, xlsx
+kotlin-app/app/   the Android app: Room data, sync, Wallet import, daily total, photos, Compose screens
+server/           the sync server (Cloudflare Worker, TypeScript) and its tests
+scripts/          make-icons.py, make-tone.py
 docs/             SPEC, PROGRESS, DECISIONS
 ```

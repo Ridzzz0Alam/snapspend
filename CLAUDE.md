@@ -10,32 +10,27 @@ Read these before doing anything, every session:
 
 ## Target devices
 - Samsung Galaxy S23 Ultra (recent Android) and OnePlus 7 (Android 12).
-- `minSdkVersion` 24 (Android 7.0) or the Expo SDK default if higher. Must run on both phones.
-- Android only. Ignore iOS (don't break it on purpose, but never test or configure for it).
+- `minSdk` 24 (Android 7.0), `arm64-v8a` only. Must run on both phones. Android only.
 
-## Stack (fixed — do not swap without asking)
-- Expo (latest stable SDK) + React Native + **TypeScript strict mode**
-- Expo Router (file-based navigation, tabs)
-- **Development build**, not Expo Go (the document scanner is a native module). Build locally with `npx expo run:android`.
-- `expo-sqlite` + `drizzle-orm` (driver `expo-sqlite`, migrations via `drizzle-kit`, `useLiveQuery` for reactive lists)
-- `react-native-document-scanner-plugin` (ML Kit document scanner) for capture; `expo-image-picker` as gallery fallback
-- `expo-image-manipulator` to resize and compress before upload (long edge ≈ 1600px, JPEG ~0.7)
-- `expo-file-system` to keep receipt images in the app's document directory
-- `expo-secure-store` for the Gemini API key (entered in Settings, **never hardcoded, never committed**)
-- `expo-clipboard` + React Native `Share` for the daily log export
-- `react-native-gifted-charts` (+ `react-native-svg`) for charts
-- `@shopify/flash-list` for long lists
-- `zod` to validate every Gemini response
-- Jest (`jest-expo`) for unit tests
-- Gemini via **plain `fetch` to the REST API**. No SDK.
+## Stack (fixed, do not swap without asking; D119, D120)
+- Native **Kotlin** + Jetpack Compose + Navigation Compose, in `kotlin-app/` (Gradle, JDK 17). Versions are in `kotlin-app/gradle/libs.versions.toml`.
+- Two modules: `core` (pure Kotlin, no Android imports) and `app` (Android).
+- Room (`snapspend-room.db`) for data, DataStore for settings, encrypted storage for API keys and the sync token
+- ML Kit document scanner for capture; the photo picker for gallery
+- OkHttp + kotlinx.serialization for Gemini, the other AI providers and sync. No AI SDKs.
+- WorkManager for background sync; Credential Manager for Google sign-in
+- JUnit and Robolectric for tests, ktlint for style
+- `server/`: the sync Worker stays **TypeScript** (Cloudflare Workers, Neon Postgres, R2, `zod`), with Vitest tests in `server/test/`
 
 ## Hard rules
-- **Money is stored as integer forints.** Never floats for money. Quantities may be REAL (e.g. 0.792 kg).
-- All Gemini output passes through zod validation before touching the DB. Invalid → show the error and allow manual edit or retry. Never crash.
+- **Money is an integer `Long` in minor units**: whole forints for HUF, cents for EUR and USD (D117). Never floats for money. Quantities may be REAL (e.g. 0.792 kg).
+- All AI output is validated (`core/receipt`) before touching the DB. Invalid → show the error and allow manual edit or retry. Never crash.
 - Never log or print the API key. `.env*`, `*.keystore` and `credentials*` go in `.gitignore`.
 - Formatting of the Daily Log must match `docs/SPEC.md §6` **exactly**. The golden tests there are the contract.
-- Keep business logic (formatting, totals, validation, Gemini parsing) in `src/lib/` as pure, unit-tested TypeScript. Screens stay thin.
-- Run `npx tsc --noEmit` and `npx jest` before you mark anything done. Both must pass.
+- Keep business logic (formatting, totals, validation, Gemini parsing) in the `core` module as pure, unit-tested Kotlin. Screens stay thin.
+- In `kotlin-app/`, run `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug ktlintCheck` before you mark anything done. After a change in `server/`, run `npm run typecheck` and `npm test` there. All must pass.
+- Never change the package name `com.snapspend.app` or the signing key, or the app can no longer update in place. Test with the preview build first.
+- Any Room schema change needs a version bump and a migration.
 - Small commits, one per completed checklist item, conventional messages (`feat:`, `fix:`, `test:`, `chore:`).
 - **No AI attribution in git.** Never add `Co-Authored-By` trailers or "Generated with Claude Code" lines to commits or PRs. Commits are authored solely by the owner's configured git identity, so the agent never appears as a co-author or in the GitHub Contributors tab.
 - Git remote: `git@github.com:Ridzzz0Alam/snapspend.git` (branch `main`).
@@ -44,15 +39,15 @@ Read these before doing anything, every session:
 
 ## Folder layout
 ```
-app/                 Expo Router screens: (tabs)/index, log, items, insights, settings; receipt/[id]
-src/db/              schema.ts, client.ts, migrations/
-src/lib/             money.ts, format.ts (daily log), gemini.ts, receiptSchema.ts, totals.ts, categories.ts
-src/components/      shared UI
-src/hooks/
-__tests__/           unit tests (mirrors src/lib)
+kotlin-app/core/     pure Kotlin: money, format (Daily Log), receipt, llm, totals, items, sync, backup, export
+kotlin-app/app/      Android: data (Room, repositories), sync, wallet, dailytotal, media, notifications, ui
+server/              sync Worker (TypeScript): src/, src/shared/ (sync document format), test/
+scripts/             make-icons.py, make-tone.py
 docs/                SPEC.md, PROGRESS.md, DECISIONS.md
 ```
+Older entries in `docs/` and `CONVERT*.md` name files of the old React Native app (`src/`, `app/`, `modules/`).
+That code is no longer in the repo; it is in git history up to the commit that removed it (D120).
 
 ## Definition of done for a phase
-All items checked, typecheck and tests green, app launches on a connected device or emulator via `npx expo run:android`,
+All items checked, typecheck and tests green, app launches on a connected phone via `./gradlew :app:installPreview`,
 and a short "How to verify" note added under the phase in PROGRESS.md.
