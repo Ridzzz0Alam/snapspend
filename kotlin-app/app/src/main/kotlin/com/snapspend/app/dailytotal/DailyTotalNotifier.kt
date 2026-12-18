@@ -24,12 +24,13 @@ import java.util.Locale
  */
 object DailyTotalNotifier {
     /**
-     * The channel carries the ka-ching sound (`res/raw/snapspend_ka_ching.wav`, made by
-     * `modules/daily-total/tools/make_tone.py`). Android fixes a channel's sound once it exists, so a
-     * new sound needs a new id; old ids are deleted.
+     * The channel carries the cash register "bell and coins" (`res/raw/snapspend_cash_coins.wav`,
+     * made by `scripts/make-tone.py`, D127). Android fixes a channel's sound once it exists, so a
+     * new sound needs a new id; old ids are deleted. `daily_total_ka_ching` was made by the old app
+     * and points at a resource number the Kotlin build doesn't have, so it was silent (D126).
      */
-    private const val CHANNEL_ID = "daily_total_ka_ching"
-    private val OLD_CHANNEL_IDS = listOf("daily_total")
+    internal const val CHANNEL_ID = "daily_total_coins"
+    internal val OLD_CHANNEL_IDS = listOf("daily_total", "daily_total_ka_ching", "daily_total_sound")
     private const val NOTIFICATION_ID = 2330
 
     /**
@@ -210,7 +211,7 @@ object DailyTotalNotifier {
         }
     }
 
-    private fun ensureChannel(context: Context) {
+    internal fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         OLD_CHANNEL_IDS.forEach { nm.deleteNotificationChannel(it) }
@@ -233,10 +234,12 @@ object DailyTotalNotifier {
         nm.createNotificationChannel(channel)
     }
 
-    private fun soundUri(context: Context): Uri =
-        Uri.parse(
-            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.snapspend_ka_ching}",
-        )
+    /**
+     * By name, not by `R.raw` number: the number changes between builds, and a channel keeps the
+     * URI it was made with (D126).
+     */
+    internal fun soundUri(context: Context): Uri =
+        Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/snapspend_cash_coins")
 
     /** Posts the notification for `iso`; returns the total it showed. */
     fun post(

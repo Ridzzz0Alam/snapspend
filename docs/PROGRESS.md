@@ -3,6 +3,14 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-18, after v2026.12.18)
+
+**Where we stopped:** version **2.3.1** (versionCode 9) is published as GitHub Release **`v2026.12.18`** and is on both phones. The daily total notification was silent: the channel the old app made pointed at a resource number the Kotlin build doesn't have (D126). The sound is now named by file, on a new channel, and it is a cash register "bell and coins" the owner picked (D127, `scripts/make-tone.py`). The preview app is uninstalled from both phones, and the old app's leftovers are deleted from the PC. No Worker deploy needed.
+
+**S23:** has the real app for the first time since the switch, empty until the owner enters the AI key and signs in to Sync. Its work profile (user 150) blocks some adb commands; use `--user 0`.
+
+**Still open:** slow scans with the phone's key, the Tesco 385 Ft duplicate, a real Google Wallet payment, and the phone checks listed below.
+
 ## HANDOFF — read this first (2026-12-17, after v2026.12.17.2)
 
 **Where we stopped:** the app is native Kotlin (D119, D120) and version **2.3.0** (versionCode 8) is on the OnePlus and published as GitHub Release **`v2026.12.17.2`**. Today: Retake photo at the bottom of Review receipt and shorter waits (2.1.1, D122, D123), one Home card (2.2.0, D124), then the honey and black look with Top Categories and the Dates / Latest switch on Home (2.3.0, D125). The sync Worker stays TypeScript; it needs no deploy. Everything is on `main`.
