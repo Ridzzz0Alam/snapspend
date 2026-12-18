@@ -26,13 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,24 +65,17 @@ import com.snapspend.app.ui.components.glowShadow
 import com.snapspend.app.ui.components.kitGradient
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.parseColor
-import com.snapspend.core.format.formatLogDate
 import com.snapspend.core.misc.categoryVisual
 import com.snapspend.core.model.ItemUnit
-import com.snapspend.core.model.ReceiptData
 import com.snapspend.core.money.formatFt
 import com.snapspend.core.totals.ADJUSTMENTS_LABEL
 import com.snapspend.core.totals.LabelTotal
-import com.snapspend.core.totals.dailyTotals
 import com.snapspend.core.totals.monthLabel
-import com.snapspend.core.totals.monthStats
-import com.snapspend.core.totals.monthlyTotals
-import com.snapspend.core.totals.paceLabel
 import com.snapspend.core.totals.sumTotals
 import com.snapspend.core.totals.topItems
 import com.snapspend.core.totals.totalsByCard
 import com.snapspend.core.totals.totalsByCategory
 import com.snapspend.core.totals.totalsByStore
-import com.snapspend.core.totals.weekdayShort
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.atan2
@@ -121,13 +114,11 @@ fun InsightsScreen(
     val months = current.months
     var selected by remember { mutableStateOf(months.last()) }
     if (selected !in months) selected = months.last()
-    var view by remember { mutableStateOf("year") }
     var focusedCat by remember { mutableStateOf<String?>(null) }
     val all =
         remember(current.all) {
             current.all.map { it.toReceiptData() }
         }
-    val monthly = remember(all, months) { monthlyTotals(all, months) }
     val inMonth = remember(all, selected) { all.filter { it.date.startsWith(selected) } }
     val stores = remember(inMonth) { totalsByStore(inMonth) }
     val categories = remember(inMonth) { totalsByCategory(inMonth) }
@@ -135,7 +126,6 @@ fun InsightsScreen(
     val top = remember(all) { topItems(all, 10) }
     val monthTotal = remember(inMonth) { sumTotals(inMonth) }
     val index = months.indexOf(selected)
-    val maxMonth = maxOf(monthly.maxOfOrNull { it.total } ?: 0L, 1L)
     val density = androidx.compose.ui.platform.LocalDensity.current
     var drag by remember { mutableFloatStateOf(0f) }
 
@@ -254,68 +244,6 @@ fun InsightsScreen(
                             fontSize = 12f,
                         )
                     }
-                }
-                Segmented(
-                    options = listOf("year", "month"),
-                    value = view,
-                    onChange = { view = it },
-                    label = { if (it == "year") "12 months" else "Month" },
-                )
-                if (view == "year") {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .cardSurface(c, RoundedCornerShape(20.dp))
-                                .padding(vertical = 14.dp, horizontal = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        SnapText(
-                            text = "Last 12 months",
-                            color = c.text,
-                            fontSize = 15f,
-                            fontWeight = 700,
-                        )
-                        SimpleBarChart(
-                            data =
-                                monthly.map { m ->
-                                    BarChartDatum(
-                                        value = m.total,
-                                        label = monthLabel(m.month, short = true).take(1),
-                                        color =
-                                            if (m.month == selected) {
-                                                c.primary
-                                            } else if (c.dark) {
-                                                Color(0xFF36332F)
-                                            } else {
-                                                Color(0xFFDDD8CF)
-                                            },
-                                    )
-                                },
-                            maxValue =
-                                if (maxMonth > 0) {
-                                    ((Math.ceil(maxMonth * 1.1 / 1000.0)).toLong() * 1000L).coerceAtLeast(1000L)
-                                } else {
-                                    1000L
-                                },
-                            formatY = ::compact,
-                            textColor = c.muted,
-                            gridColor = c.border,
-                            height = 160.dp,
-                            yAxisWidth = 44.dp,
-                            barRadius = 5.dp,
-                            onBarClick = { i ->
-                                monthly.getOrNull(i)?.let { selected = it.month }
-                            },
-                        )
-                    }
-                } else {
-                    MonthChart(
-                        receipts = all,
-                        month = selected,
-                        today = current.today,
-                        c = c,
-                    )
                 }
                 if (inMonth.isEmpty()) {
                     Box(
@@ -456,181 +384,6 @@ fun InsightsScreen(
 }
 
 @Composable
-private fun MonthChart(
-    receipts: List<ReceiptData>,
-    month: String,
-    today: String,
-    c: com.snapspend.app.ui.theme.SnapPalette,
-) {
-    val days = remember(receipts, month) { dailyTotals(receipts, month) }
-    val stats = remember(receipts, month, today) { monthStats(receipts, month, today) }
-    var picked by remember(month) { mutableStateOf<Int?>(null) }
-    val max = maxOf(days.maxOrNull() ?: 0L, 1L)
-    val todayIndex =
-        if (today.startsWith(month)) {
-            today
-                .drop(8)
-                .take(2)
-                .toIntOrNull()
-                ?.minus(1) ?: -1
-        } else {
-            -1
-        }
-    val pickedDate = picked?.let { "$month-${(it + 1).toString().padStart(2, '0')}" }
-    val pace = paceLabel(stats.total, stats.previousSamePoint)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .cardSurface(c, RoundedCornerShape(20.dp))
-                    .padding(vertical = 14.dp, horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            SnapText(
-                text =
-                    if (pickedDate != null) {
-                        "${weekdayShort(pickedDate)} ${formatLogDate(pickedDate)}, ${formatFt(days.getOrNull(picked ?: 0) ?: 0L)}"
-                    } else {
-                        "Tap a day to see its total"
-                    },
-                color = if (pickedDate != null) c.text else c.muted,
-                fontSize = 12f,
-                fontWeight = 500,
-            )
-            SimpleBarChart(
-                data =
-                    days.mapIndexed { i, total ->
-                        BarChartDatum(
-                            value = total,
-                            label = if (i == 0 || (i + 1) % 5 == 0) (i + 1).toString() else "",
-                            color =
-                                when {
-                                    // Not `warn`: in dark mode that is the same yellow as today's bar.
-                                    i == picked -> c.chartColors[2]
-                                    i == todayIndex -> c.primary
-                                    total > 0L -> if (c.dark) Color(0xFF7D776E) else Color(0xFFA8A29A)
-                                    else -> Color.Transparent
-                                },
-                        )
-                    },
-                maxValue =
-                    if (max > 0) {
-                        (Math.ceil(max * 1.15 / 1000.0).toLong() * 1000L).coerceAtLeast(1000L)
-                    } else {
-                        1000L
-                    },
-                formatY = ::compact,
-                textColor = c.muted,
-                gridColor = c.border,
-                height = 160.dp,
-                yAxisWidth = 44.dp,
-                extraSlots = 1.5f,
-                barWidthFraction = 0.62f,
-                startFraction = 0.2f,
-                barRadius = 4.dp,
-                referenceLine = if (stats.dailyAverage > 0) stats.dailyAverage else null,
-                referenceLabel = if (stats.dailyAverage > 0) "avg ${compact(stats.dailyAverage)}" else null,
-                referenceColor = c.ok,
-                onBarClick = { i -> picked = if (picked == i) null else i },
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tile(
-                    label = "Daily average",
-                    value = formatFt(stats.dailyAverage),
-                    modifier = Modifier.weight(1f),
-                    c = c,
-                )
-                Tile(
-                    label = "Biggest day",
-                    value = stats.biggest?.let { formatFt(it.total) } ?: "None",
-                    note =
-                        stats.biggest?.let {
-                            "${weekdayShort(it.date)} ${formatLogDate(it.date).take(5)}"
-                        },
-                    modifier = Modifier.weight(1f),
-                    c = c,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val noSpend = stats.elapsedDays - stats.activeDays
-                Tile(
-                    label = "Spending days",
-                    value = "${stats.activeDays} of ${if (stats.elapsedDays > 0) stats.elapsedDays else days.size}",
-                    note =
-                        if (stats.elapsedDays > 0) {
-                            "$noSpend no-spend day${if (noSpend == 1) "" else "s"}"
-                        } else {
-                            null
-                        },
-                    modifier = Modifier.weight(1f),
-                    c = c,
-                )
-                val tone =
-                    when {
-                        pace == null || pace == "same" -> "none"
-                        pace.startsWith("+") -> "up"
-                        else -> "down"
-                    }
-                Tile(
-                    label = "Pace vs last month",
-                    value = pace ?: "No data",
-                    note = if (pace != null) "${formatFt(stats.previousSamePoint)} by day ${stats.elapsedDays}" else null,
-                    tone = tone,
-                    modifier = Modifier.weight(1f),
-                    c = c,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Tile(
-    label: String,
-    value: String,
-    c: com.snapspend.app.ui.theme.SnapPalette,
-    modifier: Modifier = Modifier,
-    note: String? = null,
-    tone: String = "none",
-) {
-    val color =
-        when (tone) {
-            "up" -> c.error
-            "down" -> c.ok
-            else -> c.text
-        }
-    Column(
-        modifier =
-            modifier
-                .cardSurface(c, RoundedCornerShape(14.dp))
-                .padding(11.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        SnapText(text = label, color = c.muted, fontSize = 12f, fontWeight = 500)
-        SnapText(
-            text = value,
-            color = color,
-            fontSize = 16f,
-            fontWeight = 700,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (note != null) {
-            SnapText(
-                text = note,
-                color = c.muted,
-                fontSize = 11f,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun CategoryDonut(
     categories: List<LabelTotal>,
     monthTotal: Long,
@@ -643,6 +396,8 @@ private fun CategoryDonut(
     val sum = positive.sumOf { it.total }
     val active = positive.firstOrNull { it.label == focused }
     val slices = positive.map { it to parseColor(categoryVisual(it.label).color) }
+    // Pie chart or bar graph of the same categories (D129); kept while the app is open.
+    var chart by rememberSaveable { mutableStateOf("pie") }
     Box(
         modifier =
             Modifier
@@ -652,6 +407,24 @@ private fun CategoryDonut(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SnapText(text = "Spending mix", color = c.text, fontSize = 15f, fontWeight = 700)
+            Segmented(
+                options = listOf("pie", "bars"),
+                value = chart,
+                onChange = { chart = it },
+                label = { if (it == "pie") "Pie chart" else "Bar graph" },
+            )
+            if (chart == "bars") {
+                CategoryBars(
+                    positive = positive,
+                    sum = sum,
+                    monthTotal = monthTotal,
+                    active = active,
+                    focused = focused,
+                    onFocus = onFocus,
+                    c = c,
+                )
+                return@Column
+            }
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -744,6 +517,85 @@ private fun CategoryDonut(
             )
         }
     }
+}
+
+/** The categories as bars, biggest first (D129). Tapping a bar highlights it, as a slice does. */
+@Composable
+private fun CategoryBars(
+    positive: List<LabelTotal>,
+    sum: Long,
+    monthTotal: Long,
+    active: LabelTotal?,
+    focused: String?,
+    onFocus: (String?) -> Unit,
+    c: com.snapspend.app.ui.theme.SnapPalette,
+) {
+    val sorted = positive.sortedByDescending { it.total }
+    val top = sorted.first().total
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        SnapText(
+            text = active?.label ?: "Total",
+            color = c.muted,
+            fontSize = 11f,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        SnapText(
+            text = formatFt(active?.total ?: monthTotal),
+            color = c.text,
+            fontSize = 14f,
+            fontWeight = 700,
+            maxLines = 1,
+        )
+        if (active != null && sum > 0) {
+            SnapText(
+                text = "${Math.round(active.total.toDouble() / sum * 100)}%",
+                color = c.link,
+                fontSize = 11f,
+                fontWeight = 600,
+            )
+        }
+    }
+    SimpleBarChart(
+        data =
+            sorted.map { item ->
+                val color = parseColor(categoryVisual(item.label).color)
+                BarChartDatum(
+                    value = item.total,
+                    label = "",
+                    color = if (active != null && item.label != active.label) color.copy(alpha = 0.55f) else color,
+                )
+            },
+        maxValue = niceAxisMax(top),
+        formatY = ::compact,
+        textColor = c.muted,
+        gridColor = c.border,
+        height = 160.dp,
+        yAxisWidth = 44.dp,
+        barRadius = 5.dp,
+        onBarClick = { i ->
+            sorted.getOrNull(i)?.let { onFocus(if (it.label == focused) null else it.label) }
+        },
+    )
+    SnapText(
+        text = "Tap a bar to see its category",
+        modifier = Modifier.fillMaxWidth(),
+        color = c.muted,
+        fontSize = 11f,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** A top for 4 grid lines on round steps (1, 2, 2.5 or 5 times a power of ten), with some room. */
+internal fun niceAxisMax(top: Long): Long {
+    val rawStep = maxOf(top * 1.1 / 4.0, 250.0)
+    val power = Math.pow(10.0, Math.floor(Math.log10(rawStep)))
+    val step = listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * power >= rawStep } * power
+    return Math.round(step * 4)
 }
 
 private data class InsightBarRow(

@@ -3,6 +3,14 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-18, after v2026.12.18.2)
+
+**Where we stopped:** version **2.3.2** (versionCode 10) is published as GitHub Release **`v2026.12.18.2`** and is on both phones. It adds the iPhone-style slide between screens (D128: full-width slide in, the screen behind moves a third left, back gesture drags it, tabs switch instantly) and Insights with one chart (D129: the 12 months / Month bar charts are gone; Spending mix has a Pie chart / Bar graph switch). No Worker deploy needed.
+
+**Not checked by the owner yet:** how the slide and the bar graph feel on the S23; light mode of the bar graph.
+
+**Still open:** the S23 needs the AI key and Sync sign-in; slow scans with the phone's key; the Tesco 385 Ft duplicate; a real Google Wallet payment.
+
 ## HANDOFF — read this first (2026-12-18, after v2026.12.18)
 
 **Where we stopped:** version **2.3.1** (versionCode 9) is published as GitHub Release **`v2026.12.18`** and is on both phones. The daily total notification was silent: the channel the old app made pointed at a resource number the Kotlin build doesn't have (D126). The sound is now named by file, on a new channel, and it is a cash register "bell and coins" the owner picked (D127, `scripts/make-tone.py`). The preview app is uninstalled from both phones, and the old app's leftovers are deleted from the PC. No Worker deploy needed.
