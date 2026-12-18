@@ -17,8 +17,8 @@ android {
         applicationId = "com.snapspend.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 9
-        versionName = "2.3.1"
+        versionCode = 10
+        versionName = "2.3.2"
 
         ndk {
             abiFilters += "arm64-v8a"

@@ -39,7 +39,6 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -190,8 +189,12 @@ fun SnapSpendRoot(
                     NavHost(
                         navController = navController,
                         startDestination = HomeRoute,
+                        enterTransition = { snapEnter() },
+                        exitTransition = { snapExit() },
+                        popEnterTransition = { snapPopEnter() },
+                        popExitTransition = { snapPopExit() },
                     ) {
-                        composable<HomeRoute> {
+                        screen<HomeRoute> {
                             HomeScreen(
                                 container = container,
                                 onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
@@ -204,14 +207,14 @@ fun SnapSpendRoot(
                                 onOpenReview = { jobId -> navController.navigate(ReviewRoute(jobId)) },
                             )
                         }
-                        composable<LogRoute> { DailyLogScreen(container) }
-                        composable<InsightsRoute> {
+                        screen<LogRoute> { DailyLogScreen(container) }
+                        screen<InsightsRoute> {
                             InsightsScreen(
                                 container = container,
                                 onOpenHistory = { key -> navController.navigate(ItemHistoryRoute(key)) },
                             )
                         }
-                        composable<SettingsRoute> {
+                        screen<SettingsRoute> {
                             SettingsHomeScreen(
                                 container = container,
                                 onOpenLlm = { navController.navigate(SettingsLlmRoute) },
@@ -225,13 +228,13 @@ fun SnapSpendRoot(
                                 onOpenDeveloper = { navController.navigate(DeveloperRoute) },
                             )
                         }
-                        composable<ItemsRoute> {
+                        screen<ItemsRoute> {
                             ItemsScreen(
                                 container = container,
                                 onOpenHistory = { key -> navController.navigate(ItemHistoryRoute(key)) },
                             )
                         }
-                        composable<ItemHistoryRoute> { entry ->
+                        screen<ItemHistoryRoute> { entry ->
                             val route = entry.toRoute<ItemHistoryRoute>()
                             ItemHistoryScreen(
                                 container = container,
@@ -239,7 +242,7 @@ fun SnapSpendRoot(
                                 onBack = { backOrHome() },
                             )
                         }
-                        composable<NotificationsRoute> {
+                        screen<NotificationsRoute> {
                             NotificationsScreen(
                                 container = container,
                                 onBack = { backOrHome() },
@@ -247,7 +250,7 @@ fun SnapSpendRoot(
                                 onHome = { goHome() },
                             )
                         }
-                        composable<BalanceRoute> {
+                        screen<BalanceRoute> {
                             BalanceScreen(
                                 container = container,
                                 onBack = { backOrHome() },
@@ -255,7 +258,7 @@ fun SnapSpendRoot(
                                 onSetBalance = { navController.navigate(BalanceEntryRoute("set")) },
                             )
                         }
-                        composable<BalanceEntryRoute> { entry ->
+                        screen<BalanceEntryRoute> { entry ->
                             val route = entry.toRoute<BalanceEntryRoute>()
                             BalanceEntryScreen(
                                 container = container,
@@ -263,7 +266,7 @@ fun SnapSpendRoot(
                                 onBack = { backOrHome() },
                             )
                         }
-                        composable<TransfersRoute> { entry ->
+                        screen<TransfersRoute> { entry ->
                             val route = entry.toRoute<TransfersRoute>()
                             TransfersScreen(
                                 container = container,
@@ -273,7 +276,7 @@ fun SnapSpendRoot(
                                 onAddTransfer = { navController.navigate(ExpenseNewRoute("transfer")) },
                             )
                         }
-                        composable<ExpenseNewRoute> { entry ->
+                        screen<ExpenseNewRoute> { entry ->
                             val route = entry.toRoute<ExpenseNewRoute>()
                             ExpenseNewScreen(
                                 container = container,
@@ -293,7 +296,7 @@ fun SnapSpendRoot(
                                 },
                             )
                         }
-                        composable<ReceiptRoute> { entry ->
+                        screen<ReceiptRoute> { entry ->
                             val route = entry.toRoute<ReceiptRoute>()
                             ReceiptDetailScreen(
                                 container = container,
@@ -304,7 +307,7 @@ fun SnapSpendRoot(
                                 onOpenWalletMatch = { id -> navController.navigate(WalletMatchRoute(id)) },
                             )
                         }
-                        composable<ReviewRoute> { entry ->
+                        screen<ReviewRoute> { entry ->
                             val route = entry.toRoute<ReviewRoute>()
                             ReviewScreen(
                                 container = container,
@@ -313,35 +316,35 @@ fun SnapSpendRoot(
                                 onSaved = { id, date -> goHomeSaved(id, date) },
                             )
                         }
-                        composable<SettingsLlmRoute> {
+                        screen<SettingsLlmRoute> {
                             LlmSettingsScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsCategoriesRoute> {
+                        screen<SettingsCategoriesRoute> {
                             CategoriesScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsStoresRoute> {
+                        screen<SettingsStoresRoute> {
                             StoresScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsPhotosRoute> {
+                        screen<SettingsPhotosRoute> {
                             PhotosSettingsScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsBackupRoute> {
+                        screen<SettingsBackupRoute> {
                             BackupSettingsScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsDailyTotalRoute> {
+                        screen<SettingsDailyTotalRoute> {
                             DailyTotalSettingsScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SyncSettingsRoute> {
+                        screen<SyncSettingsRoute> {
                             SyncSettingsScreen(container = container, onBack = { backOrHome() })
                         }
-                        composable<SettingsWalletRoute> {
+                        screen<SettingsWalletRoute> {
                             WalletSettingsScreen(
                                 container = container,
                                 onBack = { backOrHome() },
                                 onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
                             )
                         }
-                        composable<WalletCloudRoute> { entry ->
+                        screen<WalletCloudRoute> { entry ->
                             val route = entry.toRoute<WalletCloudRoute>()
                             WalletCloudScreen(
                                 container = container,
@@ -350,7 +353,7 @@ fun SnapSpendRoot(
                                 onMatched = { _, receiptId -> showMergedReceipt(receiptId) },
                             )
                         }
-                        composable<WalletMatchRoute> { entry ->
+                        screen<WalletMatchRoute> { entry ->
                             val route = entry.toRoute<WalletMatchRoute>()
                             WalletMatchScreen(
                                 container = container,
@@ -359,7 +362,7 @@ fun SnapSpendRoot(
                                 onMatched = { _, receiptId -> showMergedReceipt(receiptId) },
                             )
                         }
-                        composable<DeveloperRoute> {
+                        screen<DeveloperRoute> {
                             DevDataScreen(container = container, onBack = { backOrHome() })
                         }
                     }
