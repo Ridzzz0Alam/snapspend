@@ -17,6 +17,8 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Cards are used in the real app now** (the owner's choice, 2026-12-22), while the S23 stays on 2.3.2. That version shows the newest "set" entry of any card as the main balance, so its balance can be wrong until its rework.
 
+**Paused by the owner, 2026-12-22. Don't publish a release yet:** Adjust main balance (D142) needs more work first. The owner hasn't said what should change; ask that first. Now it sets the total, puts the difference on the default card and refuses a total below what the other cards hold (`adjustMainBalance` in `BalanceCards.kt`, `MainBalanceScreen.kt`). Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't pick them yet.
+
 **Next, in this order:**
 1. **2.4.0 on the S23: on hold.** The owner plans a rework of that version (2026-12-22); leave it until they bring it up. Then: Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
 2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
