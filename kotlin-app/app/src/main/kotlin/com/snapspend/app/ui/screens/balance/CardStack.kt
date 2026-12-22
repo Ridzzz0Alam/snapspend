@@ -78,6 +78,7 @@ fun BalanceScreen(
     onBack: () -> Unit,
     onOpenCard: (String) -> Unit,
     onAddCard: () -> Unit,
+    onAdjustMain: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
     val vm: BalanceViewModel = appViewModel { BalanceViewModel(container) }
@@ -111,6 +112,7 @@ fun BalanceScreen(
                 onAddCard = onAddCard,
                 onBringBack = { vm.setRemoved(it, false) },
                 onHoldFirst = { holdFirst = it },
+                onAdjustMain = onAdjustMain,
                 modifier = Modifier.weight(1f),
             )
             if (arranging) ArrangeFooter(holdFirst = holdFirst, onDone = { arranging = false })
@@ -154,6 +156,7 @@ internal fun CardStack(
     modifier: Modifier = Modifier,
     /** While arranging: whether a card has to be held before it can be dragged. */
     onHoldFirst: (Boolean) -> Unit = {},
+    onAdjustMain: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val opened by animateFloatAsState(
@@ -347,6 +350,13 @@ internal fun CardStack(
                 SnapButton(
                     label = "Add card",
                     onClick = onAddCard,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SnapButton(
+                    label = "Adjust main balance",
+                    kind = ButtonKind.SECONDARY,
+                    onClick = onAdjustMain,
                     height = 44.dp,
                     modifier = Modifier.fillMaxWidth(),
                 )

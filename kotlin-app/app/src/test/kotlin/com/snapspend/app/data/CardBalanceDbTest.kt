@@ -7,8 +7,10 @@ import com.snapspend.app.testDeps
 import com.snapspend.core.balance.BUILT_IN_CARDS
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.INK_DARK
+import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.money.Currency
+import com.snapspend.core.totals.OtherTotal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -101,7 +103,7 @@ class CardBalanceDbTest {
                 )
             }
             // The notification may fire after an update, before the app has opened the database.
-            assertEquals(78_000L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
+            assertEquals(78_000L, DailyTotalNotifier.mainBalance(context)?.total)
             val opened = SnapSpendDatabase.build(context).also { db = it }
             val entry = opened.balanceEntryDao().all().single()
             assertEquals(listOf("erste", "HUF", "Bank", at(1)), listOf(entry.card, entry.currency, entry.note, entry.at))
@@ -157,14 +159,14 @@ class CardBalanceDbTest {
             assertEquals(listOf("OTP", 41_000L), listOf(otp()?.card?.title, otp()?.summary?.balance))
             // The notification knows the card too.
             addBalanceEntry(opened, BalanceKind.DEFAULT, 0, at = at(6), deps = deps, card = id)
-            assertEquals(41_000L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
+            assertEquals(41_000L, DailyTotalNotifier.mainBalance(context)?.total)
 
             saveCard(opened, id, "OTP Junior", "#1D4ED8", "5678", testDeps(at(7)), color2 = "#6D28D9", ink = INK_DARK)
             assertEquals(listOf("#6D28D9", INK_DARK), listOf(otp()?.card?.color2, otp()?.card?.ink))
             assertEquals("OTP Junior", otp()?.card?.title)
             setCardRemoved(opened, id, true) { at(8) }
             assertNull(otp())
-            assertEquals("erste", getMainBalance(opened).card.id)
+            assertEquals("erste", getDefaultCard(opened).card.id)
             assertNull(DailyTotalNotifier.mainBalance(context), "Erste has no balance yet")
 
             // Another phone gets the same cards from sync or from a backup.
@@ -175,10 +177,10 @@ class CardBalanceDbTest {
                 fill(other)
                 assertEquals(listCards(opened), listCards(other))
                 setCardRemoved(other, id, false) { at(9) }
-                assertEquals(41_000L, getMainBalance(other).summary?.balance)
+                assertEquals(41_000L, getMainBalance(other)?.total)
                 // An older copy doesn't undo it.
                 applyIncoming(other, docs)
-                assertEquals(id, getMainBalance(other).card.id)
+                assertEquals(id, getDefaultCard(other).card.id)
                 other.close()
             }
         }
@@ -197,7 +199,7 @@ class CardBalanceDbTest {
         }
 
     @Test
-    fun homeAndTheNotificationShowOnlyErste() =
+    fun homeAndTheNotificationShowAllCardsTogether() =
         offMainThread {
             val opened = SnapSpendDatabase.build(context).also { db = it }
             val deps = testDeps(at(1))
@@ -217,7 +219,9 @@ class CardBalanceDbTest {
             createReceiptWithItems(opened, paid(9_000, "4321"), deps)
             createReceiptWithItems(opened, paid(1_250, "4321").copy(currency = "EUR"), deps)
             assertEquals(99_000L, getBalance(opened)!!.balance)
-            assertEquals(99_000L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
+            val main = MainBalance(99_000, Currency.HUF, listOf(OtherTotal(Currency.EUR, 18_750)))
+            assertEquals(main, getMainBalance(opened))
+            assertEquals(main, DailyTotalNotifier.mainBalance(context))
             val wise = getCardBalances(opened).first { it.card.id == "wise" }
             assertEquals(18_750L, wise.summary!!.balance)
             assertEquals(mapOf(Currency.HUF to 9_000L), wise.notCounted)
@@ -230,10 +234,13 @@ class CardBalanceDbTest {
                     .toDoc()
             assertEquals("wise", doc.toEntity().card)
             assertEquals("EUR", doc.toEntity().currency)
-            // Another default card: Home and the notification follow it.
+            // Another default card holds the same money. One that got its balance earlier than Erste counts in full.
             addBalanceEntry(opened, BalanceKind.DEFAULT, 0, at = at(6), deps = deps, card = "wise")
-            assertEquals("wise", getMainBalance(opened).card.id)
-            assertEquals(18_750L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
+            assertEquals("wise", getDefaultCard(opened).card.id)
+            assertEquals(main, DailyTotalNotifier.mainBalance(context))
+            addBalanceEntry(opened, BalanceKind.SET, 10_000, at = at(1) - 86_400_000L, deps = deps, card = "revolut")
+            assertEquals(109_000L, getMainBalance(opened)?.total)
+            assertEquals(getMainBalance(opened), DailyTotalNotifier.mainBalance(context))
             assertEquals(
                 "default",
                 opened

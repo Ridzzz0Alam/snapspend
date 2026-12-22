@@ -352,7 +352,7 @@ private fun CardOptions(
             title = "Default card",
             subtitle =
                 if (balance.isDefault) {
-                    "Yes. It is the main balance on Home"
+                    "Yes. Cash and unknown card numbers lower it"
                 } else {
                     "No. Tap to use $name by default"
                 },
@@ -403,7 +403,9 @@ private fun askRemove(
     }
     Dialogs.showAlert(
         title = "Remove $name?",
-        message = "It leaves your cards. Its balance, history and expenses are kept, and you can bring it back from the Cards screen.",
+        message =
+            "It leaves your cards, and its balance no longer counts in the main balance. Everything is kept, and you can " +
+                "bring it back from the Cards screen.",
         buttons =
             listOf(
                 AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -427,8 +429,8 @@ private fun askDefault(
     Dialogs.showAlert(
         title = "Use $name by default?",
         message =
-            "From now on, cash, transfers and expenses with no known card number lower $name, and Home shows its " +
-                "balance. What you already paid stays where it is.$foreign",
+            "From now on, cash, transfers and expenses with no known card number lower $name. " +
+                "What you already paid stays where it is.$foreign",
         buttons =
             listOf(
                 AlertButton("Cancel", AlertButtonStyle.CANCEL),

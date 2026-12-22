@@ -6,12 +6,14 @@ import com.snapspend.core.sync.CardDoc
 import com.snapspend.core.sync.SyncJson
 import com.snapspend.core.sync.balanceDocProblem
 import com.snapspend.core.sync.cardDocProblem
+import com.snapspend.core.totals.OtherTotal
 import kotlinx.serialization.encodeToString
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -74,8 +76,8 @@ class BalanceCardsTest {
                 listOf(paid(1_000, "1234"), paid(2_000, "5678"), paid(4_000, "8061"), paid(500, "1234", transfer = true)),
                 cards(REVOLUT to "1234,5678"),
             )
-        assertEquals(57_000L, all.of(REVOLUT).summary!!.balance)
-        assertEquals(95_500L, all.of(ERSTE_ID).summary!!.balance)
+        assertEquals(56_500L, all.of(REVOLUT).summary!!.balance)
+        assertEquals(96_000L, all.of(ERSTE_ID).summary!!.balance)
     }
 
     @Test
@@ -225,6 +227,59 @@ class BalanceCardsTest {
         assertNull(cardDocProblem(look))
         assertNotNull(cardDocProblem(look.copy(color2 = "red")))
         assertNotNull(cardDocProblem(look.copy(ink = "red")))
+    }
+
+    @Test
+    fun theMainBalanceIsAllCardsTogether() {
+        fun main(vararg entries: BalanceEntry) = mainBalance(computeCardBalances(entries.toList(), listOf(paid(1_000)), cards()))
+        assertNull(main())
+        val erste = entry(ERSTE_ID, 13_072)
+        val revolut = entry(REVOLUT, 3_867)
+        assertEquals(MainBalance(15_939, Currency.HUF, emptyList()), main(erste, revolut))
+        // Money on a card in another currency isn't converted, and a balance below zero counts too.
+        val wise = entry(WISE, 1_250, currency = Currency.EUR)
+        val owed = entry("skrill", -939)
+        assertEquals(
+            MainBalance(15_000, Currency.HUF, listOf(OtherTotal(Currency.EUR, 1_250))),
+            main(erste, revolut, wise, owed),
+        )
+        assertEquals(MainBalance(1_250, Currency.EUR, emptyList()), main(wise))
+    }
+
+    @Test
+    fun adjustingTheMainBalanceOnlyChangesTheDefaultCard() {
+        val entries = listOf(entry(ERSTE_ID, 12_072), entry(REVOLUT, 3_867), entry(WISE, 1_250, currency = Currency.EUR))
+        val all = computeCardBalances(entries, emptyList(), cards())
+        assertEquals(MainBalanceChange.Set(ERSTE_ID, 16_133, Currency.HUF), adjustMainBalance(all, 20_000))
+        assertIs<MainBalanceChange.Problem>(adjustMainBalance(all, 3_000), "Revolut alone holds more")
+        val none = computeCardBalances(emptyList(), emptyList(), cards())
+        assertEquals(MainBalanceChange.Set(ERSTE_ID, 500, Currency.HUF), adjustMainBalance(none, 500))
+        val euroDefault = entries + entry(WISE, 0, day = 2, kind = BalanceKind.DEFAULT)
+        assertIs<MainBalanceChange.Problem>(adjustMainBalance(computeCardBalances(euroDefault, emptyList(), cards()), 20_000))
+    }
+
+    @Test
+    fun anExpenseLowersOnlyTheCardItWasPaidWith() {
+        val own = cards(REVOLUT to "4321")
+        val choices = paidWithChoices(own, ERSTE_ID)
+        assertEquals(PaidWith("Erste (default)", "8061"), choices.first())
+        assertEquals(PaidWith("Revolut", "4321"), choices.last())
+        assertNull(choices.first { it.label == "Wise" }.last4, "Wise has no number yet")
+        val labels = listOf("", "3588", "4321", "9999").map { paidWithLabel(it, own, ERSTE_ID) }
+        assertEquals(listOf("Erste (default)", "Erste (default)", "Revolut", "Other card •••• 9999"), labels)
+
+        val entries = listOf(entry(ERSTE_ID, 12_072), entry(REVOLUT, 3_867))
+        val all = computeCardBalances(entries, listOf(paid(1_000, "4321"), paid(500, "4321", transfer = true)), own)
+        assertEquals(12_072L, all.of(ERSTE_ID).summary!!.balance)
+        assertEquals(2_367L, all.of(REVOLUT).summary!!.balance)
+        assertEquals(14_439L, mainBalance(all)?.total)
+    }
+
+    @Test
+    fun aRemovedCardLeavesTheMainBalance() {
+        val removed = balanceCards(listOf(SavedCard(REVOLUT, null, null, null, 5, 1)))
+        val entries = listOf(entry(ERSTE_ID, 12_072), entry(REVOLUT, 3_867))
+        assertEquals(12_072L, mainBalance(computeCardBalances(entries, emptyList(), removed))?.total)
     }
 
     @Test

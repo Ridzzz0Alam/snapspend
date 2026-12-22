@@ -60,6 +60,7 @@ import com.snapspend.app.ui.screens.balance.BalanceCardScreen
 import com.snapspend.app.ui.screens.balance.BalanceEntryScreen
 import com.snapspend.app.ui.screens.balance.BalanceScreen
 import com.snapspend.app.ui.screens.balance.CardEditScreen
+import com.snapspend.app.ui.screens.balance.MainBalanceScreen
 import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
 import com.snapspend.app.ui.screens.home.HomeScreen
 import com.snapspend.app.ui.screens.insights.InsightsScreen
@@ -258,6 +259,7 @@ fun SnapSpendRoot(
                                 onBack = { backOrHome() },
                                 onOpenCard = { card -> navController.navigate(BalanceCardRoute(card)) },
                                 onAddCard = { navController.navigate(CardEditRoute()) },
+                                onAdjustMain = { navController.navigate(MainBalanceRoute) },
                             )
                         }
                         screen<BalanceCardRoute> { entry ->
@@ -278,6 +280,9 @@ fun SnapSpendRoot(
                                 cardParam = entry.toRoute<CardEditRoute>().card,
                                 onBack = { backOrHome() },
                             )
+                        }
+                        screen<MainBalanceRoute> {
+                            MainBalanceScreen(container = container, onBack = { backOrHome() })
                         }
                         screen<BalanceEntryRoute> { entry ->
                             val route = entry.toRoute<BalanceEntryRoute>()

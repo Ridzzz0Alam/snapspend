@@ -16,17 +16,18 @@ import androidx.core.app.NotificationManagerCompat
 import com.snapspend.app.R
 import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceExpense
-import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
+import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.balance.SavedCard
 import com.snapspend.core.balance.balanceCards
 import com.snapspend.core.balance.balanceKindOf
 import com.snapspend.core.balance.computeCardBalances
-import com.snapspend.core.balance.defaultCard
 import com.snapspend.core.balance.latestSet
+import com.snapspend.core.balance.mainBalance
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.money.formatMoney
+import com.snapspend.core.totals.otherTotalsText
 import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
@@ -136,11 +137,11 @@ object DailyTotalNotifier {
     }
 
     /**
-     * The main balance (D105), the default card's (D132), with the app's own rules
+     * The main balance (D105), all cards together (D142), with the app's own rules
      * (`computeCardBalances`). Null when it was never set. A database the updated app hasn't opened
      * yet has no card columns; then everything is Erste's, as it was.
      */
-    fun mainBalance(context: Context): CardBalance? {
+    fun mainBalance(context: Context): MainBalance? {
         val db = openDb(context) ?: return null
         db.use {
             val entries =
@@ -163,9 +164,9 @@ object DailyTotalNotifier {
                     }
                 }
             val cards = balanceCards(savedCards(it))
-            val card = defaultCard(entries, cards)
-            val since = latestSet(entries.filter { e -> e.card == card.id }) ?: return null
-            val day = isoDate(Calendar.getInstance().apply { timeInMillis = since.at })
+            // From the day the first of the cards got its balance; each one counts from its own moment.
+            val since = entries.groupBy { e -> e.card }.mapNotNull { (_, own) -> latestSet(own)?.at }.minOrNull() ?: return null
+            val day = isoDate(Calendar.getInstance().apply { timeInMillis = since })
             val expenses =
                 it
                     .rawQuery(
@@ -189,7 +190,7 @@ object DailyTotalNotifier {
                             }
                         }
                     }
-            return computeCardBalances(entries, expenses, cards).first { b -> b.isDefault }
+            return mainBalance(computeCardBalances(entries, expenses, cards))
         }
     }
 
@@ -282,10 +283,10 @@ object DailyTotalNotifier {
     internal fun soundUri(context: Context): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/snapspend_cash_coins")
 
-    private fun balanceLine(b: CardBalance): String? {
-        val amount = b.summary?.balance ?: return null
-        val text = if (b.currency == Currency.HUF) formatFt(amount) else formatMoney(amount, b.currency)
-        return "Your current balance is $text"
+    private fun balanceLine(b: MainBalance): String {
+        val text = if (b.currency == Currency.HUF) formatFt(b.total) else formatMoney(b.total, b.currency)
+        val others = if (b.others.isEmpty()) "" else " + ${otherTotalsText(b.others)}"
+        return "Your current balance is $text$others"
     }
 
     /** Posts the notification for `iso`; returns the total it showed. */

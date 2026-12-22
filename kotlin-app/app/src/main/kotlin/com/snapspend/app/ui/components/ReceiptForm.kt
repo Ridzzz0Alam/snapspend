@@ -283,13 +283,18 @@ fun ReceiptForm(
             )
         }
 
-        FormField(
-            label = "Card last 4 (optional)",
-            value = draft.cardLast4,
-            onChangeText = { onChange(draft.copy(cardLast4 = it)) },
-            error = errors["cardLast4"],
-            keyboardType = "number-pad",
-        )
+        if (draft.kind == ReceiptKind.MANUAL || transfer) {
+            PaidWithField(db = db, last4 = draft.cardLast4, onChange = { onChange(draft.copy(cardLast4 = it)) })
+        } else {
+            // A receipt has the number printed; the card it belongs to pays.
+            FormField(
+                label = "Card last 4 (optional)",
+                value = draft.cardLast4,
+                onChangeText = { onChange(draft.copy(cardLast4 = it)) },
+                error = errors["cardLast4"],
+                keyboardType = "number-pad",
+            )
+        }
 
         if (showItems) {
             SnapText(

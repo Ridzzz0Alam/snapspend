@@ -8,9 +8,11 @@ import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.BalanceSummary
 import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
+import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.balance.balanceKindOf
 import com.snapspend.core.balance.computeCardBalances
 import com.snapspend.core.balance.latestSet
+import com.snapspend.core.balance.mainBalance
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.text.jsTrim
@@ -116,10 +118,13 @@ fun getCardBalances(db: SnapSpendDatabase): List<CardBalance> {
     return computeCardBalances(entries, expenses, cards)
 }
 
-/** The main balance: the default card's (D132). */
-fun getMainBalance(db: SnapSpendDatabase): CardBalance = getCardBalances(db).first { it.isDefault }
+/** The main balance: all cards together (D142). */
+fun getMainBalance(db: SnapSpendDatabase): MainBalance? = mainBalance(getCardBalances(db))
 
-fun getBalance(db: SnapSpendDatabase): BalanceSummary? = getMainBalance(db).summary
+fun getDefaultCard(db: SnapSpendDatabase): CardBalance = getCardBalances(db).first { it.isDefault }
+
+/** The default card's own balance. */
+fun getBalance(db: SnapSpendDatabase): BalanceSummary? = getDefaultCard(db).summary
 
 fun balanceEntriesChangedSince(
     db: SnapSpendDatabase,

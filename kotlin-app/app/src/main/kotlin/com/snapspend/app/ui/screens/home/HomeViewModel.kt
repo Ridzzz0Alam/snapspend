@@ -12,7 +12,7 @@ import com.snapspend.app.data.listByDateRange
 import com.snapspend.app.data.listNeedsReceipt
 import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.data.toReceiptData
-import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.balance.TransferLike
 import com.snapspend.core.balance.TransferSummary
 import com.snapspend.core.balance.summarizeTransfers
@@ -69,7 +69,7 @@ data class HomeUiState(
     val count: Int,
     val monthOthers: List<OtherTotal>,
     val transfers: TransferSummary,
-    val balance: CardBalance?,
+    val balance: MainBalance?,
     val hideBalance: Boolean,
     val notifications: Int,
 )

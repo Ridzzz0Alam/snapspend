@@ -1,7 +1,11 @@
 package com.snapspend.core.balance
 
+import com.snapspend.core.money.CURRENCIES
 import com.snapspend.core.money.Currency
+import com.snapspend.core.money.HOME_CURRENCY
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.money.realCard
+import com.snapspend.core.totals.OtherTotal
 
 /**
  * One of the owner's cards, with its own balance (D130, D134). [id] is what the database, sync and
@@ -87,7 +91,7 @@ private fun defaultChanges(entries: List<BalanceEntry>): List<BalanceEntry> =
         .sortedByDescending { it.at }
 
 /**
- * The card behind "Main balance" now; it pays whatever no card's number claims. If the one picked
+ * The default card now; it pays whatever no card's number claims. If the one picked
  * last is removed or not known yet, the front one of the others takes over.
  */
 fun defaultCard(
@@ -212,11 +216,10 @@ fun computeCardBalances(
     val changes = defaultChanges(entries)
     val default = defaultCard(entries, cards)
 
-    // Cash, transfers and unknown numbers belong to the card that was the default at that time, so
+    // Cash and unknown numbers belong to the card that was the default at that time, so
     // picking another default doesn't move what was already paid.
     fun payingCard(e: BalanceExpense): String {
-        val last4 = e.cardLast4
-        if (last4 != null && !e.transfer) cardWithNumber(last4, cards)?.let { return it.id }
+        e.cardLast4?.let { cardWithNumber(it, cards) }?.let { return it.id }
         val change = changes.firstOrNull { expenseAfter(e, it.at) }
         val picked = change?.card ?: FIRST_DEFAULT_CARD
         // A later default took over from this one.
@@ -247,5 +250,94 @@ fun computeCardBalances(
                         .mapValues { (_, list) -> list.sumOf { it.total } }
                 },
         )
+    }
+}
+
+/** The money on all cards together (D142), which Home calls the main balance. */
+data class MainBalance(
+    val total: Long,
+    val currency: Currency,
+    /** What the cards in other currencies hold; never converted (D117). */
+    val others: List<OtherTotal>,
+)
+
+/** Forints first; without a card in forints, the default card's currency. Null until a balance is set. */
+fun mainBalance(cards: List<CardBalance>): MainBalance? {
+    val set = cards.filter { it.summary != null }
+    val totals = set.groupBy { it.currency }.mapValues { (_, list) -> list.sumOf { it.summary?.balance ?: 0L } }
+    val currency =
+        HOME_CURRENCY.takeIf { it in totals }
+            ?: set.firstOrNull { it.isDefault }?.currency
+            ?: set.firstOrNull()?.currency
+            ?: return null
+    return MainBalance(
+        total = totals.getValue(currency),
+        currency = currency,
+        others = CURRENCIES.filter { it != currency }.mapNotNull { other -> totals[other]?.let { OtherTotal(other, it) } },
+    )
+}
+
+/** What the default card must hold for all cards together to be [total]; the others stay as they are (D142). */
+sealed interface MainBalanceChange {
+    data class Set(
+        val card: String,
+        val amount: Long,
+        val currency: Currency,
+    ) : MainBalanceChange
+
+    /** Why it can't be done, for the owner. */
+    data class Problem(
+        val text: String,
+    ) : MainBalanceChange
+}
+
+fun adjustMainBalance(
+    cards: List<CardBalance>,
+    total: Long,
+): MainBalanceChange {
+    val default = cards.first { it.isDefault }
+    val currency = mainBalance(cards)?.currency ?: default.currency
+    if (default.summary != null && default.currency != currency) {
+        return MainBalanceChange.Problem(
+            "Your default card, ${default.card.title}, is in another currency. Set the balance of the other cards one by one.",
+        )
+    }
+    val others = cards.filter { !it.isDefault && it.currency == currency }.sumOf { it.summary?.balance ?: 0L }
+    if (total < others) {
+        return MainBalanceChange.Problem(
+            "Your other cards already hold ${formatMoney(others, currency)}. Enter at least that, or lower one of them first.",
+        )
+    }
+    return MainBalanceChange.Set(default.card.id, total - others, currency)
+}
+
+/** A choice for "Paid with" on an expense added by hand (D143). */
+data class PaidWith(
+    val label: String,
+    /** What the expense stores: empty for the default card without a number, null when the card needs a number first. */
+    val last4: String?,
+)
+
+fun paidWithChoices(
+    cards: List<BalanceCard>,
+    default: String,
+): List<PaidWith> {
+    val (first, rest) = cards.filter { !it.removed }.partition { it.id == default }
+    return first.map { PaidWith("${it.title} (default)", it.numbers.firstOrNull() ?: "") } +
+        rest.map { PaidWith(it.title, it.numbers.firstOrNull()) }
+}
+
+/** The choice that [last4] of an expense stands for; nothing filled in is the default card. */
+fun paidWithLabel(
+    last4: String,
+    cards: List<BalanceCard>,
+    default: String,
+): String {
+    val number = last4.trim()
+    val card = if (number.isEmpty()) cards.firstOrNull { it.id == default } else cardWithNumber(number, cards)
+    return when {
+        card == null -> "Other card •••• $number"
+        card.id == default -> "${card.title} (default)"
+        else -> card.title
     }
 }

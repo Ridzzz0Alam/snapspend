@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.snapspend.app.ui.theme.LocalSnapPalette
-import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatFt
 import com.snapspend.core.money.formatMoney
@@ -51,7 +51,7 @@ fun HomeHero(
     monthOthers: List<OtherTotal>,
     todayTotal: Long,
     dayCount: Int,
-    balance: CardBalance?,
+    balance: MainBalance?,
     hidden: Boolean,
     notifications: Int,
     syncSignedIn: Boolean,
@@ -194,7 +194,10 @@ fun HomeHero(
                     .glowShadow(c, cardShape)
                     .kitGradient(c.heroGradient, cardShape)
             }
-        val amount = balance?.summary?.balance
+        val amount = balance?.total
+        // Cards in EUR or USD aren't converted (D117), so they stand below the total.
+        val othersText = otherTotalsText(balance?.others.orEmpty())
+        val otherCards = if (hidden || othersText.isEmpty()) null else "+ $othersText"
         val balanceValue =
             when {
                 balance == null || amount == null -> "Set it"
@@ -206,7 +209,7 @@ fun HomeHero(
             when {
                 balance == null || amount == null -> "Set your main balance"
                 hidden -> "Main balance hidden. Open"
-                else -> "Main balance ${formatMoney(amount, balance.currency)}. Open"
+                else -> "Main balance ${formatMoney(amount, balance.currency)}${otherCards?.let { " $it" } ?: ""}. Open"
             }
 
         Box(
@@ -293,6 +296,17 @@ fun HomeHero(
                         overflow = TextOverflow.Clip,
                         autoShrink = true,
                     )
+                    if (otherCards != null) {
+                        SnapText(
+                            text = otherCards,
+                            color = c.heroSub,
+                            fontSize = 14f,
+                            fontWeight = 600,
+                            lineHeight = 20f,
+                            maxLines = 1,
+                            autoShrink = true,
+                        )
+                    }
                 }
 
                 Box(
