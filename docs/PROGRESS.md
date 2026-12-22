@@ -3,49 +3,49 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-22, 2.4.0 not released)
+## HANDOFF — read this first (2026-12-22, 15:45, 2.4.0 on the OnePlus, not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11) is **pushed to GitHub `main` but not released**, and more changes are coming before it is. The real app on both phones is still 2.3.2. The preview on the OnePlus (`com.snapspend.app.preview`, fake data) has everything up to "add, edit and remove cards" (`5905426`), **not** the fixes below. It adds:
-- a balance per card in a Google Wallet style stack: Skrill, Wise, Revolut, Erste (D130)
-- the stack starts closed; a tap or **Show all** opens it (D131). The owner liked the open view and asked for this; they haven't commented on the closed one yet.
-- a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
-- the owner's own card order: **Rotate** on the closed stack, hold and drag in the open one (D133). Tried on the OnePlus through adb (rotate, drag, still there after a restart); the owner hasn't seen it, and how the animations look wasn't checked.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D136) is committed on local `main` but **not pushed**, and there is no GitHub Release.
 
-**Update (2026-12-22, 15:31):** at the owner's request 2.4.0 is on the OnePlus as the real app (Room 1 to 4 worked, same balance and totals) and as the preview. The Neon SQL is run and the Worker is deployed (version 69104dc7), 15:39, and the OnePlus synced with it. **The S23 is signed in to Sync after all (last sync 22/12 15:32) and still has 2.3.2:** it reads another card's balance as Erste's and doesn't know the kind `card`. Install 2.4.0 there before any card is changed in the real app. Not pushed, no GitHub Release.
+| Where | State |
+|---|---|
+| OnePlus, real app | 2.4.0 since 15:31, installed in place; balance and totals the same as before, sync works |
+| OnePlus, preview (`com.snapspend.app.preview`, fake data) | the same code; use it to try things |
+| S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
+| Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
+| Worker | deployed, version `69104dc7-8f80-4868-9510-3c22e99ebbf6` |
 
-**On hold before that (owner, 2026-12-22):** don't install anything on the OnePlus for now, and not over the real app until all fixes and changes are done. The Worker deploy waits too; ask before doing it.
+**Don't change cards in the real app until the S23 has 2.4.0** (the owner knows): no adding or editing cards, no balance on Skrill, Wise or Revolut, no other default card. 2.3.2 reads every card's balance as the main balance, and probably stops syncing on the kind `card`. Expenses, scans and Erste's balance in Ft are fine.
 
-**Fixed after a review (2026-12-22), covered by tests only where noted, none tried on a phone yet.** Check these at the next preview install:
-- Card stack: a card held while the stack closes no longer stays stuck; a dropped card no longer jumps back. Try Back while holding a card, and two quick drags.
-- Card screens stay clear of the system navigation bar (also try 3-button navigation), and Set balance clear of the keyboard.
-- Balance text on a card fits at the largest font size.
-- Too large EUR or USD amounts show the form error instead of a crash (unit test).
-- Save on Set balance / Add money can't be tapped twice.
-- Add money from + without a balance asks for the balance first.
-- Changing the default card to EUR or USD warns that Ft expenses aren't taken off.
-- A default card removed on another phone keeps what it paid until then (unit test).
-- The 23:30 notification reads balance entries in the same order as the app.
+**Next, in this order:**
+1. **2.4.0 on the S23.** Asked, not answered yet; the phone must be connected first. Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
+2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
+3. Once the owner confirms: push, then the GitHub Release.
+4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
-**Next:** the owner has more changes in mind; ask what comes first. The colours and card photo below are committed, not pushed. The **Cash wallet** is planned for later, see the owner's ideas list.
+**The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Ask before installing on a phone or deploying.
 
-**Cards (D134, D135); the owner tries each step in the preview:**
-- [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back. Done on the OnePlus through adb, with fake data.
-- [x] Own colours: any colour, two colours, text colour (D136). How to verify: Cards, open a card, **Edit card**, tap the pipette, move the sliders, **Two colours**, Save; the stack shows it.
-- [ ] Card photo (D135, D136): built, with unit tests; **not tried with a real card or on a phone**. How to verify: **Edit card**, **Take photo**, scan the front; the number, name and date are covered, the last 4 digits are filled in; Save; the photo is on the card in the stack, also after a restart. Try a shiny or embossed card; if the scanner crops badly, build an own camera screen with a card frame. Also check that no scan is left in the app's `cache/`.
+**What 2.4.0 adds:** a balance and currency per card in a stack that starts closed (D130, D131), default card (D132), own order by Rotate or dragging (D133), add, edit and remove cards (D134), any colour, two colours and text colour, and a card photo (D136).
 
-**After that, in this order:**
-1. The owner tries the preview on the OnePlus.
-2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. **Neon SQL is needed first** (D134, at the end of the comments on `sync_docs` in `server/schema.sql`).
-3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 4, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
-4. After the owner confirms: push, GitHub Release. The S23 needs 2.4.0 **before** it signs in to Sync.
+**Cards (D134 to D136):**
+- [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back.
+- [x] Own colours. How to verify: **Edit card**, tap the pipette, move the sliders, **Two colours**, Save; the stack shows it. Checked in rendered images, not by the owner.
+- [ ] Card photo: built, with unit tests; **not tried with a real card**. How to verify: step 2 above; after Save the photo is on the card in the stack, also after a restart.
 
-**Not checked:** light mode, the S23, how the opening animation feels, sync of card entries against the live Worker.
+**Tested only by unit tests or not at all; check on a phone:**
+- Card stack: Back while holding a card, and two quick drags; how the animations feel.
+- Card screens and Set balance stay clear of the navigation bar (also 3-button) and the keyboard; balance text at the largest font size.
+- Add money from + without a balance asks for the balance first; the default card in EUR or USD warns that Ft expenses aren't taken off.
+- Card entries through the live Worker between two phones; light mode; the S23.
 
-**How to verify:** Home, tap Main balance: closed stack; Show all: four cards. Open Wise, Set balance, EUR, 250.75; Edit card, last 4 digits 4321. Add an expense of 12.50 EUR with card 4321: Wise shows 238.25 EUR, Erste doesn't change. On Wise tap Default card: Wise lies in front and Home shows its balance; deleting "Made the default card" from its history undoes it.
+**For the next agent:**
+- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 393 core, 155 app and 28 server tests, all passing.
+- `DATABASE_URL` is only a Worker secret and can't be read. SQL goes through the Neon console (project `snapspend`, branch `production`, SQL Editor) in the owner's Chrome.
+- The Sync screen lists the S23 three times. The entries last synced 17/12 and 18/12 look like old sign-ins; the owner can sign them out there.
 
 **Leave out of git:** `01.jpg` (the owner's Wallet screenshot) and `.idea/`. Stage files by name.
 
-**Still open from before:** see the handoffs below (S23 AI key and Sync sign-in, slow scans, the Tesco 385 Ft duplicate, a real Google Wallet payment, the read-later Inbox).
+**Still open from before:** the S23 AI key, slow scans, the Tesco 385 Ft duplicate, a real Google Wallet payment, the read-later Inbox (see the handoffs below).
 
 ## HANDOFF — read this first (2026-12-18, after v2026.12.18.2)
 
