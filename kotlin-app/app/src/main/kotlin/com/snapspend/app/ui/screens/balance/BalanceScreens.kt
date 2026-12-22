@@ -1,21 +1,14 @@
 package com.snapspend.app.ui.screens.balance
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -29,19 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -51,6 +36,7 @@ import com.snapspend.app.data.db.BalanceEntryEntity
 import com.snapspend.app.data.deleteBalanceEntry
 import com.snapspend.app.data.getCardBalances
 import com.snapspend.app.data.listBalanceEntries
+import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.data.toCore
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.AlertButton
@@ -76,8 +62,11 @@ import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.balanceCardOf
 import com.snapspend.core.balance.cardNumbersProblem
+import com.snapspend.core.balance.cardOrder
+import com.snapspend.core.balance.cardOrderText
 import com.snapspend.core.balance.computeCardBalances
 import com.snapspend.core.balance.localMoment
+import com.snapspend.core.balance.moveCard
 import com.snapspend.core.balance.parseCardNumbers
 import com.snapspend.core.balance.parseForints
 import com.snapspend.core.format.formatLogDate
@@ -104,6 +93,8 @@ import java.time.ZoneId
 data class BalanceUiState(
     val cards: List<CardBalance>,
     val entries: List<BalanceEntryEntity>,
+    /** The stack, back to front (D133). */
+    val order: List<BalanceCard>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -118,18 +109,24 @@ class BalanceViewModel(
         ) { _, _ -> 1 }
 
     val state: StateFlow<BalanceUiState?> =
-        trigger
-            .mapLatest {
-                withContext(Dispatchers.IO) {
-                    BalanceUiState(
-                        cards = getCardBalances(db),
-                        entries = listBalanceEntries(db),
-                    )
-                }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        combine(
+            trigger.mapLatest { withContext(Dispatchers.IO) { getCardBalances(db) to listBalanceEntries(db) } },
+            container.preferences.stringFlow(PrefKeys.CARD_ORDER),
+        ) { (cards, entries), saved ->
+            BalanceUiState(cards, entries, cardOrder(saved, cards.first { it.isDefault }.card))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    fun saveOrder(order: List<BalanceCard>) {
+        viewModelScope.launch { container.preferences.setString(PrefKeys.CARD_ORDER, cardOrderText(order)) }
+    }
+
+    /** A new default card comes to the front, also in the owner's own order. */
     fun makeDefault(card: BalanceCard) {
         viewModelScope.launch {
+            container.preferences.getString(PrefKeys.CARD_ORDER)?.let { saved ->
+                val order = cardOrder(saved, card)
+                container.preferences.setString(PrefKeys.CARD_ORDER, cardOrderText(moveCard(order, card, order.size)))
+            }
             withContext(Dispatchers.IO) { addBalanceEntry(db, BalanceKind.DEFAULT, 0, card = card) }
         }
     }
@@ -148,103 +145,8 @@ private fun whenText(at: Long): String {
     return "${formatLogDate(dateTime.toLocalDate().toString())} at ${pad(dateTime.hour)}:${pad(dateTime.minute)}"
 }
 
-/**
- * The cards as in Google Wallet (D130, D131): closed at first, with the default card in front and only the
- * edges of the others behind it. A tap or "Show all" opens the stack; then a tap opens a card.
- */
 @Composable
-fun BalanceScreen(
-    container: AppContainer,
-    onBack: () -> Unit,
-    onOpenCard: (BalanceCard) -> Unit,
-) {
-    val c = LocalSnapPalette.current
-    val vm: BalanceViewModel = appViewModel { BalanceViewModel(container) }
-    val state by vm.state.collectAsStateWithLifecycle()
-    val current = state
-    // Saved, so the stack is still open after coming back from a card.
-    var open by rememberSaveable { mutableStateOf(false) }
-    val opened by animateFloatAsState(
-        targetValue = if (open) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
-        label = "stack",
-    )
-    BackHandler(enabled = open) { open = false }
-    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
-        TopBar(title = "Cards", onBack = { if (open) open = false else onBack() })
-        if (current == null) {
-            Loading()
-            return@Column
-        }
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val u = (maxWidth - STACK_PADDING * 2) / CARD_WIDTH
-            // The default card lies in front, the others keep their order.
-            val stack = current.cards.sortedBy { it.isDefault }
-            val covered = stack.size - 1
-            // As in the picture, or a little tighter when that lets the whole stack fit the screen.
-            val room = (maxHeight - STACK_PADDING * 2 - u * CARD_HEIGHT) / covered
-            val openStrip = room.coerceIn(u * MIN_STRIP, u * CARD_STRIP)
-            val strip = lerp(u * CLOSED_STRIP, openStrip, opened)
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(STACK_PADDING),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Box(modifier = Modifier.fillMaxWidth().height(strip * covered + u * CARD_HEIGHT)) {
-                    stack.forEachIndexed { index, balance ->
-                        val tap = { if (open) onOpenCard(balance.card) else open = true }
-                        val label =
-                            "${balance.card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
-                        CardFace(
-                            balance = balance,
-                            visible = if (index < covered) openStrip else null,
-                            modifier =
-                                Modifier
-                                    .offset(y = strip * index)
-                                    .graphicsLayer {
-                                        // Closed, the cards further back are a little narrower.
-                                        scaleX = 1f - (covered - index) * CLOSED_NARROWER * (1f - opened)
-                                    }.clip(RoundedCornerShape(u * 26f))
-                                    .clickable(role = Role.Button, onClick = tap)
-                                    .clearAndSetSemantics {
-                                        role = Role.Button
-                                        contentDescription = label
-                                        onClick {
-                                            tap()
-                                            true
-                                        }
-                                    },
-                        )
-                    }
-                }
-                if (!open) {
-                    SnapButton(
-                        label = "Show all",
-                        kind = ButtonKind.SECONDARY,
-                        onClick = { open = true },
-                        height = 44.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** How much of each card shows behind the front one while the stack is closed: no logos yet. */
-private const val CLOSED_STRIP = 18f
-private const val CLOSED_NARROWER = 0.035f
-
-private val STACK_PADDING = 16.dp
-
-/** The least of a covered card that still has room for its logo and balance. */
-private const val MIN_STRIP = 180f
-
-@Composable
-private fun Loading() {
+internal fun Loading() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = LocalSnapPalette.current.primary)
     }

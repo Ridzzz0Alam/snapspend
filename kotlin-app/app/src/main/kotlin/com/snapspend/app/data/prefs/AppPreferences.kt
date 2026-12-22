@@ -15,6 +15,7 @@ import java.io.File
 object PrefKeys {
     const val APP_COLOR_MODE = "app_color_mode"
     const val HOME_HIDE_BALANCE = "home_hide_balance"
+    const val CARD_ORDER = "card_order"
     const val NOTIFICATIONS_SHOWN = "notifications_shown"
     const val DAILY_TOTAL_PERMISSION_ASKED = "daily_total_permission_asked"
     const val AI_PROVIDER = "ai_provider"

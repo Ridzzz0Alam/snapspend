@@ -490,3 +490,7 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **From then on only:** a change counts from the moment it is made, so expenses already paid stay on the old default card. It is a balance entry of kind `default` (amount 0), so it syncs, is in backups, and deleting it from the card's history undoes it.
   - **Currency:** each card's screen has a **Currency** row (Ft, EUR, USD), Erste included. Nothing is converted, so picking another currency opens Set balance to enter the amount in it. A default card in EUR or USD doesn't lose Ft expenses; the app says so before switching.
   - **Sync:** the Worker must accept the kind `default` before a phone pushes one (same deploy as D130).
+- **D133. The owner's own card order** (owner's request 2026-12-22, changes D131 and D132).
+  - **Rotate** on the closed stack sends the front card to the back. In the open stack, holding a card and dragging it puts it anywhere.
+  - **Order only:** it doesn't change which card pays. The default card can now lie further back, so its face says "Main balance", as on Home. Until the owner changes the order, the default card lies in front as before; picking another default card still brings that card to the front.
+  - **Per phone:** the order is a setting (`card_order` in DataStore), not synced and not in backups. Swiping sideways on a card's screen keeps the fixed order.

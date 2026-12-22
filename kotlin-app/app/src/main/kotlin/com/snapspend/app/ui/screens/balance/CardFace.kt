@@ -125,7 +125,8 @@ internal fun CardFace(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     SnapText(
-                        text = "Available balance",
+                        // Any card can lie in front (D133), so the one Home shows is named as on Home.
+                        text = if (balance.isDefault) "Main balance" else "Available balance",
                         color = ink(card),
                         fontSize = 12f,
                         fontWeight = 500,

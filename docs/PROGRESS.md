@@ -9,10 +9,13 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - a balance per card in a Google Wallet style stack: Skrill, Wise, Revolut, Erste (D130)
 - the stack starts closed; a tap or **Show all** opens it (D131). The owner liked the open view and asked for this; they haven't commented on the closed one yet.
 - a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
+- the owner's own card order: **Rotate** on the closed stack, hold and drag in the open one (D133). Tried on the OnePlus through adb (rotate, drag, still there after a restart); the owner hasn't seen it, and how the animations look wasn't checked.
 
-**Not approved yet:** the owner was asked twice about updating the live Worker and installing over the real app, and hasn't answered. Ask before doing either.
+**On hold (owner, 2026-12-22):** don't install over the real app yet. That comes after all the fixes and changes are done. The Worker deploy waits too; ask before doing it.
 
-**Next, in this order:**
+**Next feature, discuss first:** an option to **add a card**. The owner wants to talk through how it should work before anything is built.
+
+**After that, in this order:**
 1. The owner tries the preview on the OnePlus.
 2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. No Neon SQL is needed.
 3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 2, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.

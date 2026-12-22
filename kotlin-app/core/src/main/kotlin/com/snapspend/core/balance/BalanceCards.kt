@@ -36,6 +36,36 @@ fun balanceCardOf(id: String?): BalanceCard = BalanceCard.entries.firstOrNull { 
 
 fun isBalanceCard(id: String): Boolean = BalanceCard.entries.any { it.id == id }
 
+/**
+ * The stack from back to front (D133). [saved] is the owner's own order, as [cardOrderText] writes
+ * it; without one the default card lies in front and the others keep their places.
+ */
+fun cardOrder(
+    saved: String?,
+    default: BalanceCard,
+): List<BalanceCard> {
+    val known =
+        saved
+            .orEmpty()
+            .split(",")
+            .mapNotNull { id -> BalanceCard.entries.firstOrNull { it.id == id } }
+            .distinct()
+    if (known.isEmpty()) return BalanceCard.entries.sortedBy { it == default }
+    // A card the saved order doesn't know yet goes to the back.
+    return BalanceCard.entries.filter { it !in known } + known
+}
+
+fun cardOrderText(order: List<BalanceCard>): String = order.joinToString(",") { it.id }
+
+/** The front card goes to the back. */
+fun rotateCards(order: List<BalanceCard>): List<BalanceCard> = order.takeLast(1) + order.dropLast(1)
+
+fun moveCard(
+    order: List<BalanceCard>,
+    card: BalanceCard,
+    to: Int,
+): List<BalanceCard> = (order - card).toMutableList().apply { add(to.coerceIn(0, size), card) }
+
 private val NUMBER_SEPARATORS = Regex("[\\s,;]+")
 private val LAST4 = Regex("^\\d{4}$")
 
