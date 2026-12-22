@@ -25,10 +25,23 @@ fun scannerOptions(): GmsDocumentScannerOptions =
         .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
         .build()
 
-suspend fun startDocumentScanIntent(activity: Activity): IntentSender =
+/** One side of one card, without the filters that would change its colours (D135). */
+fun cardScannerOptions(): GmsDocumentScannerOptions =
+    GmsDocumentScannerOptions
+        .Builder()
+        .setGalleryImportAllowed(true)
+        .setPageLimit(1)
+        .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+        .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE)
+        .build()
+
+suspend fun startDocumentScanIntent(
+    activity: Activity,
+    options: GmsDocumentScannerOptions = scannerOptions(),
+): IntentSender =
     suspendCancellableCoroutine { continuation ->
         GmsDocumentScanning
-            .getClient(scannerOptions())
+            .getClient(options)
             .getStartScanIntent(activity)
             .addOnSuccessListener { sender ->
                 if (continuation.isActive) continuation.resume(sender)

@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -25,11 +26,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.R
+import com.snapspend.app.media.CardPhoto
 import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.core.balance.BalanceCard
 import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.ERSTE_ID
+import com.snapspend.core.balance.INK_DARK
+import com.snapspend.core.balance.INK_LIGHT
 import com.snapspend.core.balance.isBuiltInCard
 import com.snapspend.core.money.formatMoney
 
@@ -50,6 +54,7 @@ private val BALANCE_LINES = 54.dp
 private const val SKRILL = "skrill"
 private const val WISE = "wise"
 private const val REVOLUT = "revolut"
+private const val PHOTO = "photo"
 
 /** Colours for a card without its bank's design (D134). */
 internal val CARD_COLORS =
@@ -66,9 +71,11 @@ internal val CARD_COLORS =
         "#E5E7EB",
     )
 
+private val DARK_INK = Color(0xFF1C1917)
+
 internal fun cardColor(hex: String): Color = Color(("FF" + hex.drop(1)).toLong(16))
 
-internal fun inkOn(color: Color): Color = if (color.luminance() > 0.4f) Color(0xFF1C1917) else Color.White
+internal fun inkOn(color: Color): Color = if (color.luminance() > 0.4f) DARK_INK else Color.White
 
 /** The built-in design to draw, or null for a plain colour with the card's name. */
 private fun design(card: BalanceCard): String? = card.id.takeIf { card.color == null && isBuiltInCard(it) }
@@ -84,16 +91,31 @@ private fun background(card: BalanceCard): Brush =
                 1f to Color(0xFF00C8C8),
             )
         ERSTE_ID -> SolidColor(Color(0xFF017DC7))
-        else -> SolidColor(cardColor(card.color ?: CARD_COLORS.first()))
+        else -> {
+            val color = cardColor(card.color ?: CARD_COLORS.first())
+            card.color2?.let { Brush.linearGradient(listOf(color, cardColor(it))) } ?: SolidColor(color)
+        }
     }
 
 /** White can't be read on the yellow and teal cards, so their balance is dark. */
-private fun ink(card: BalanceCard): Color =
-    when (design(card)) {
-        WISE -> Color(0xFF2B1D00)
-        REVOLUT -> Color(0xFF00302F)
-        null -> inkOn(cardColor(card.color ?: CARD_COLORS.first()))
-        else -> Color.White
+private fun ink(
+    card: BalanceCard,
+    photo: CardPhoto?,
+): Color =
+    when {
+        card.ink == INK_LIGHT -> Color.White
+        card.ink == INK_DARK -> DARK_INK
+        photo != null -> if (photo.bright) DARK_INK else Color.White
+        else ->
+            when (design(card)) {
+                WISE -> Color(0xFF2B1D00)
+                REVOLUT -> Color(0xFF00302F)
+                null -> {
+                    val color = cardColor(card.color ?: CARD_COLORS.first())
+                    inkOn(card.color2?.let { lerp(color, cardColor(it), 0.5f) } ?: color)
+                }
+                else -> Color.White
+            }
     }
 
 internal fun balanceText(b: CardBalance): String = b.summary?.let { formatMoney(it.balance, b.currency) } ?: "Not set"
@@ -104,8 +126,11 @@ internal fun CardFace(
     balance: CardBalance,
     modifier: Modifier = Modifier,
     visible: Dp? = null,
+    /** The card's own picture, instead of its colours and logo (D135). */
+    photo: CardPhoto? = null,
 ) {
     val card = balance.card
+    val ink = ink(card, photo)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val u = maxWidth / CARD_WIDTH
         Box(
@@ -116,7 +141,16 @@ internal fun CardFace(
                     .clip(RoundedCornerShape(u * 26f))
                     .background(background(card)),
         ) {
-            when (design(card)) {
+            if (photo != null) {
+                Image(
+                    bitmap = photo.image,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+            when (if (photo != null) PHOTO else design(card)) {
+                PHOTO -> Unit
                 SKRILL -> {
                     Logo(R.drawable.card_logo_skrill, u, x = 28f, y = 25f, height = 33f, ratio = 4.49f)
                     MaterialSymbol(
@@ -151,7 +185,7 @@ internal fun CardFace(
                     SnapText(
                         text = card.title,
                         modifier = Modifier.fillMaxWidth().padding(start = u * 28f, top = u * 22f, end = u * 28f),
-                        color = ink(card),
+                        color = ink,
                         fontSize = 22f,
                         fontWeight = 700,
                         maxLines = 1,
@@ -171,18 +205,31 @@ internal fun CardFace(
                         .padding(horizontal = u * 98f),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier =
+                        if (photo == null) {
+                            Modifier
+                        } else {
+                            // A picture can have any pattern behind the text.
+                            Modifier
+                                .background(
+                                    (if (ink.luminance() > 0.5f) Color.Black else Color.White).copy(alpha = 0.45f),
+                                    RoundedCornerShape(u * 20f),
+                                ).padding(horizontal = u * 22f, vertical = u * 6f)
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     SnapText(
                         // Any card can lie in front (D133), so the one Home shows is named as on Home.
                         text = if (balance.isDefault) "Main balance" else "Available balance",
-                        color = ink(card),
+                        color = ink,
                         fontSize = 12f * fit,
                         fontWeight = 500,
                         maxLines = 1,
                     )
                     SnapText(
                         text = balanceText(balance),
-                        color = ink(card),
+                        color = ink,
                         fontSize = 26f * fit,
                         fontWeight = 700,
                         maxLines = 1,

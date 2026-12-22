@@ -24,16 +24,17 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - A default card removed on another phone keeps what it paid until then (unit test).
 - The 23:30 notification reads balance entries in the same order as the app.
 
-**Next:** the owner has more changes in mind; ask what comes first. Agreed so far: the card photo below. The **Cash wallet** is planned for later, see the owner's ideas list.
+**Next:** the owner has more changes in mind; ask what comes first. The colours and card photo below are committed, not pushed. The **Cash wallet** is planned for later, see the owner's ideas list.
 
 **Cards (D134, D135); the owner tries each step in the preview:**
 - [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back. Done on the OnePlus through adb, with fake data.
-- [ ] Card photo. Try the scanner on a real card first.
+- [x] Own colours: any colour, two colours, text colour (D136). How to verify: Cards, open a card, **Edit card**, tap the pipette, move the sliders, **Two colours**, Save; the stack shows it.
+- [ ] Card photo (D135, D136): built, with unit tests; **not tried with a real card or on a phone**. How to verify: **Edit card**, **Take photo**, scan the front; the number, name and date are covered, the last 4 digits are filled in; Save; the photo is on the card in the stack, also after a restart. Try a shiny or embossed card; if the scanner crops badly, build an own camera screen with a card frame. Also check that no scan is left in the app's `cache/`.
 
 **After that, in this order:**
 1. The owner tries the preview on the OnePlus.
 2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. **Neon SQL is needed first** (D134, at the end of the comments on `sync_docs` in `server/schema.sql`).
-3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 3, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
+3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 4, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
 4. After the owner confirms: push, GitHub Release. The S23 needs 2.4.0 **before** it signs in to Sync.
 
 **Not checked:** light mode, the S23, how the opening animation feels, sync of card entries against the live Worker.

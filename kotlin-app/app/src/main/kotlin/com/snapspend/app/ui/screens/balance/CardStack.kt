@@ -181,6 +181,7 @@ private fun CardStack(
                         val label = "${balance.card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
                         CardFace(
                             balance = balance,
+                            photo = state.photos[card],
                             visible = if (index < covered) openStrip else null,
                             modifier =
                                 Modifier

@@ -8,7 +8,7 @@ import com.snapspend.core.balance.SavedCard
 import com.snapspend.core.balance.balanceCards
 import com.snapspend.core.balance.parseCardNumbers
 
-fun CardEntity.toSaved(): SavedCard = SavedCard(id, name, color, numbers, removedAt, createdAt)
+fun CardEntity.toSaved(): SavedCard = SavedCard(id, name, color, numbers, removedAt, createdAt, color2, ink)
 
 /** Every card, removed ones too (D134). */
 fun listCards(db: SnapSpendDatabase): List<BalanceCard> = balanceCards(db.cardDao().all().map { it.toSaved() })
@@ -21,6 +21,8 @@ fun saveCard(
     color: String?,
     numbers: String,
     deps: RepoDeps = RepoDeps(),
+    color2: String? = null,
+    ink: String? = null,
 ): String {
     val ts = deps.now()
     val cardId = id ?: deps.newId()
@@ -35,6 +37,9 @@ fun saveCard(
             createdAt = existing?.createdAt ?: ts,
             updatedAt = ts,
             removedAt = existing?.removedAt,
+            // The bank's design has no second colour.
+            color2 = color2.takeIf { color != null },
+            ink = ink,
         ),
     )
     return cardId

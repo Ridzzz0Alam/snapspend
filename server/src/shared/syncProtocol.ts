@@ -106,6 +106,9 @@ export const cardDocSchema = z.object({
   updatedAt: int,
   /** When the owner removed the card; it can come back. */
   removedAt: int.nullable(),
+  /** The colour `color` runs into, and the text colour (D136). Missing = one colour, automatic. */
+  color2: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  ink: z.enum(['light', 'dark']).optional(),
 });
 
 export type BalanceDoc = z.infer<typeof balanceDocSchema>;

@@ -51,9 +51,9 @@ fun BalanceDoc.toEntity(): BalanceEntryEntity =
         currency = currency,
     )
 
-fun CardEntity.toDoc(): CardDoc = CardDoc(id, name, color, numbers, createdAt, updatedAt, removedAt)
+fun CardEntity.toDoc(): CardDoc = CardDoc(id, name, color, numbers, createdAt, updatedAt, removedAt, color2, ink)
 
-fun CardDoc.toEntity(): CardEntity = CardEntity(id, name, color, numbers, createdAt, updatedAt, removedAt)
+fun CardDoc.toEntity(): CardEntity = CardEntity(id, name, color, numbers, createdAt, updatedAt, removedAt, color2, ink)
 
 fun receiptDocs(
     db: SnapSpendDatabase,

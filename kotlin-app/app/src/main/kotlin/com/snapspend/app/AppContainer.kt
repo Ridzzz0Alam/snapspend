@@ -9,6 +9,7 @@ import com.snapspend.app.data.prefs.AppPreferences
 import com.snapspend.app.data.prefs.KvImportResult
 import com.snapspend.app.data.prefs.SecretStore
 import com.snapspend.app.data.prefs.importLegacyKvIfNeeded
+import com.snapspend.app.media.CardPhotos
 import com.snapspend.app.media.PhotoCache
 import com.snapspend.app.sync.ScanQueueManager
 import com.snapspend.app.sync.SyncService
@@ -17,11 +18,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 class AppContainer(
     context: Context,
 ) {
-    private val appContext = context.applicationContext
+    val appContext: Context = context.applicationContext
 
     val database: SnapSpendDatabase by lazy { SnapSpendDatabase.build(appContext) }
     val preferences: AppPreferences by lazy { AppPreferences.create(appContext) }
@@ -35,6 +37,8 @@ class AppContainer(
     val photoCache: PhotoCache by lazy {
         PhotoCache(appContext) { key -> syncService.fetchServerPhoto(key) }
     }
+
+    val cardPhotos: CardPhotos by lazy { CardPhotos(File(appContext.filesDir, "cards")) }
 
     private val initMutex = Mutex()
     private var initResult: LegacyImportResult? = null

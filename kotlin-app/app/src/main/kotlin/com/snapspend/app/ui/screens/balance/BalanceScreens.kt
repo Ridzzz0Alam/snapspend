@@ -41,6 +41,7 @@ import com.snapspend.app.data.listBalanceEntries
 import com.snapspend.app.data.listCards
 import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.data.setCardRemoved
+import com.snapspend.app.media.CardPhoto
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.AlertButton
 import com.snapspend.app.ui.components.AlertButtonStyle
@@ -95,6 +96,8 @@ data class BalanceUiState(
     /** The stack, back to front (D133). */
     val order: List<String>,
     val removed: List<BalanceCard>,
+    /** The cards' own pictures on this phone (D135). */
+    val photos: Map<String, CardPhoto>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -113,12 +116,14 @@ class BalanceViewModel(
         combine(
             trigger.mapLatest { withContext(Dispatchers.IO) { Triple(getCardBalances(db), listBalanceEntries(db), listCards(db)) } },
             container.preferences.stringFlow(PrefKeys.CARD_ORDER),
-        ) { (balances, entries, cards), saved ->
+            container.cardPhotos.photos,
+        ) { (balances, entries, cards), saved, photos ->
             BalanceUiState(
                 cards = balances,
                 entries = entries,
                 order = cardOrder(saved, balances.map { it.card.id }, balances.first { it.isDefault }.card.id),
                 removed = cards.filter { it.removed },
+                photos = photos,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -225,7 +230,7 @@ fun BalanceCardScreen(
                 state = pager,
                 contentPadding = PaddingValues(horizontal = 24.dp),
                 pageSpacing = 10.dp,
-            ) { page -> CardFace(balance = current.cards[page]) }
+            ) { page -> CardFace(balance = current.cards[page], photo = current.photos[current.cards[page].card.id]) }
             Column(
                 modifier = Modifier.padding(horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -370,7 +375,7 @@ private fun CardOptions(
         SettingsRow(
             icon = "edit",
             title = "Edit card",
-            subtitle = "Name, look and last 4 digits",
+            subtitle = "Name, look, photo and last 4 digits",
             onPress = onEdit,
         )
         SettingsDivider()

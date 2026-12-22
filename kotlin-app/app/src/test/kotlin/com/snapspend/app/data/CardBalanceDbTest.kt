@@ -6,6 +6,7 @@ import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.testDeps
 import com.snapspend.core.balance.BUILT_IN_CARDS
 import com.snapspend.core.balance.BalanceKind
+import com.snapspend.core.balance.INK_DARK
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.money.Currency
 import kotlinx.coroutines.Dispatchers
@@ -130,6 +131,20 @@ class CardBalanceDbTest {
         }
 
     @Test
+    fun aCardFromBeforeTheTextColourKeepsItsLook() =
+        offMainThread {
+            createVersion(3) { old ->
+                old.execSQL(
+                    "INSERT INTO cards (id, name, color, numbers, created_at, updated_at) " +
+                        "VALUES ('a', 'OTP', '#15803D', '1234', 1, 2)",
+                )
+            }
+            val opened = SnapSpendDatabase.build(context).also { db = it }
+            val card = listCards(opened).first { it.id == "a" }
+            assertEquals(listOf("OTP", "#15803D", null, null), listOf(card.title, card.color, card.color2, card.ink))
+        }
+
+    @Test
     fun anAddedCardIsPaidWithEditedRemovedAndSynced() =
         offMainThread {
             val opened = SnapSpendDatabase.build(context).also { db = it }
@@ -144,7 +159,8 @@ class CardBalanceDbTest {
             addBalanceEntry(opened, BalanceKind.DEFAULT, 0, at = at(6), deps = deps, card = id)
             assertEquals(41_000L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
 
-            saveCard(opened, id, "OTP Junior", "#1D4ED8", "5678", testDeps(at(7)))
+            saveCard(opened, id, "OTP Junior", "#1D4ED8", "5678", testDeps(at(7)), color2 = "#6D28D9", ink = INK_DARK)
+            assertEquals(listOf("#6D28D9", INK_DARK), listOf(otp()?.card?.color2, otp()?.card?.ink))
             assertEquals("OTP Junior", otp()?.card?.title)
             setCardRemoved(opened, id, true) { at(8) }
             assertNull(otp())

@@ -139,4 +139,6 @@ data class CardEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "removed_at") val removedAt: Long?,
+    val color2: String? = null,
+    val ink: String? = null,
 )

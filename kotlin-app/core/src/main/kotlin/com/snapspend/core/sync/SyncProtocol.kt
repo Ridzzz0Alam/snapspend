@@ -3,6 +3,7 @@ package com.snapspend.core.sync
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
 import com.snapspend.core.balance.isCardColor
+import com.snapspend.core.balance.isCardInk
 import com.snapspend.core.balance.parseCardNumbers
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -151,6 +152,8 @@ data class CardDoc(
     val createdAt: Long,
     val updatedAt: Long,
     val removedAt: Long?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val color2: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ink: String? = null,
 )
 
 @Serializable
@@ -263,6 +266,8 @@ fun cardDocProblem(doc: CardDoc): String? {
     if (doc.id.isEmpty()) return "id: Too small"
     if (doc.name?.isBlank() == true) return "name: Too small"
     if (doc.color?.let(::isCardColor) == false) return "color: Invalid string"
+    if (doc.color2?.let(::isCardColor) == false) return "color2: Invalid string"
+    if (doc.ink?.let(::isCardInk) == false) return "ink: Invalid option"
     if (parseCardNumbers(doc.numbers) == null) return "numbers: Invalid string"
     return null
 }
@@ -302,6 +307,8 @@ private val TEXT_KEYS =
         "card",
         "name",
         "color",
+        "color2",
+        "ink",
         "numbers",
         "paymentMethod",
         "imagePaths",

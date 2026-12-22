@@ -48,4 +48,8 @@ it('keeps a card and rejects a broken one (D134)', () => {
   expect(parse({ color: 'green' }).success).toBe(false);
   expect(parse({ numbers: '12' }).success).toBe(false);
   expect(parse({ name: '' }).success).toBe(false);
+  const look = { color2: '#6D28D9', ink: 'dark' };
+  expect(parse(look).data?.body).toEqual({ ...card, ...look });
+  expect(parse({ color2: 'red' }).success).toBe(false);
+  expect(parse({ ink: 'red' }).success).toBe(false);
 });

@@ -16,6 +16,10 @@ data class BalanceCard(
     val numbers: List<String> = emptyList(),
     /** When the owner hid the card; its balance and past expenses are kept. */
     val removedAt: Long? = null,
+    /** The colour [color] runs into, `#RRGGBB`; null is one colour (D136). */
+    val color2: String? = null,
+    /** The text on the card, [INK_LIGHT] or [INK_DARK]; null picks the one that reads best. */
+    val ink: String? = null,
 ) {
     val removed: Boolean get() = removedAt != null
 }
@@ -48,6 +52,8 @@ data class SavedCard(
     val numbers: String?,
     val removedAt: Long?,
     val createdAt: Long,
+    val color2: String? = null,
+    val ink: String? = null,
 )
 
 /** Every card, removed ones too: the built-in ones first, then the owner's, oldest first. */
@@ -61,6 +67,8 @@ fun balanceCards(saved: List<SavedCard>): List<BalanceCard> {
             color = color,
             numbers = if (numbers == null) base.numbers else parseCardNumbers(numbers) ?: emptyList(),
             removedAt = removedAt,
+            color2 = color2,
+            ink = ink,
         )
     val all =
         BUILT_IN_CARDS.map { byId[it.id]?.over(it) ?: it } +
@@ -139,6 +147,14 @@ const val MAX_CARD_NAME = 24
 private val CARD_COLOR = Regex("^#[0-9A-Fa-f]{6}$")
 
 fun isCardColor(text: String): Boolean = CARD_COLOR.matches(text)
+
+/** What the owner types as a colour, with or without `#`, as `#RRGGBB`; null when it isn't one. */
+fun parseCardColor(text: String): String? = "#${text.trim().removePrefix("#")}".uppercase().takeIf(::isCardColor)
+
+const val INK_LIGHT = "light"
+const val INK_DARK = "dark"
+
+fun isCardInk(text: String): Boolean = text == INK_LIGHT || text == INK_DARK
 
 /** The card that pays with [last4]. A card in use goes before a removed one. */
 private fun cardWithNumber(

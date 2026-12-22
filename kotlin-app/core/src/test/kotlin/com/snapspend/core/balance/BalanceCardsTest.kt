@@ -219,6 +219,20 @@ class BalanceCardsTest {
         assertNotNull(cardDocProblem(doc.copy(color = "green")))
         assertNotNull(cardDocProblem(doc.copy(numbers = "12")))
         assertNotNull(cardDocProblem(doc.copy(name = " ")))
+        assertFalse("color2" in SyncJson.encodeToString(doc) || "ink" in SyncJson.encodeToString(doc))
+        val look = doc.copy(color2 = "#6D28D9", ink = INK_DARK)
+        assertEquals(look, SyncJson.decodeFromString(CardDoc.serializer(), SyncJson.encodeToString(look)))
+        assertNull(cardDocProblem(look))
+        assertNotNull(cardDocProblem(look.copy(color2 = "red")))
+        assertNotNull(cardDocProblem(look.copy(ink = "red")))
+    }
+
+    @Test
+    fun aTypedColourMayLeaveOutTheHash() {
+        assertEquals("#AB12CD", parseCardColor(" ab12cd "))
+        assertEquals("#AB12CD", parseCardColor("#AB12CD"))
+        assertNull(parseCardColor("ab12c"))
+        assertNull(parseCardColor("##ab12c"))
     }
 
     @Test

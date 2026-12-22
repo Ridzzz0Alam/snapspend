@@ -21,7 +21,7 @@ import com.snapspend.core.items.NON_SHOP_CATEGORIES
         BalanceEntryEntity::class,
         CardEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class SnapSpendDatabase : RoomDatabase() {
@@ -49,7 +49,7 @@ abstract class SnapSpendDatabase : RoomDatabase() {
         fun build(context: Context): SnapSpendDatabase =
             Room
                 .databaseBuilder(context.applicationContext, SnapSpendDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(SeedCallback)
                 .build()
 
@@ -97,6 +97,15 @@ val MIGRATION_2_3 =
             db.execSQL("INSERT INTO balance_entries_new ($columns) SELECT $columns FROM balance_entries")
             db.execSQL("DROP TABLE balance_entries")
             db.execSQL("ALTER TABLE balance_entries_new RENAME TO balance_entries")
+        }
+    }
+
+/** A second colour and the text colour of a card (D136). */
+val MIGRATION_3_4 =
+    object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE cards ADD COLUMN color2 TEXT")
+            db.execSQL("ALTER TABLE cards ADD COLUMN ink TEXT")
         }
     }
 
