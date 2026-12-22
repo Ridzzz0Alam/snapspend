@@ -68,6 +68,12 @@ class HomeDaysTest {
     }
 
     @Test
+    fun aDayWithoutExpensesHasNoCalendarAmount() {
+        val empty = HomeDay<Nothing>("2026-10-02", 0, false, emptyList(), emptyList(), emptyList(), "")
+        assertEquals(emptyMap(), calendarAmounts(listOf(empty)))
+    }
+
+    @Test
     fun groupsNewestDayFirstWithTotals() {
         val days = groupDays(listOf(tesco, yettel, bazaar))
         assertEquals(

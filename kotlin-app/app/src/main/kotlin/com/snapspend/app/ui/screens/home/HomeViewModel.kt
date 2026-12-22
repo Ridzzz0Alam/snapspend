@@ -28,6 +28,7 @@ import com.snapspend.core.totals.LabelTotal
 import com.snapspend.core.totals.OtherTotal
 import com.snapspend.core.totals.calendarAmounts
 import com.snapspend.core.totals.groupDays
+import com.snapspend.core.totals.monthGrid
 import com.snapspend.core.totals.shiftMonth
 import com.snapspend.core.totals.sumTotals
 import com.snapspend.core.totals.totalsByCategory
@@ -42,7 +43,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -248,10 +248,12 @@ class HomeViewModel(
         fresh.value = FreshDay(id, date, ++freshSeq)
     }
 
-    fun dayAmounts(monthKey: String): Map<String, CalendarAmount> =
-        runBlocking(Dispatchers.IO) {
-            val month = listByDateRange(db, "$monthKey-01", "$monthKey-31", currencies = CurrencyFilter.ALL)
-            calendarAmounts(groupDays(month) { it.toReceiptData() })
+    /** Also for the days of the months before and after that share the calendar page. */
+    suspend fun dayAmounts(monthKey: String): Map<String, CalendarAmount> =
+        withContext(Dispatchers.IO) {
+            val cells = monthGrid(monthKey).flatten()
+            val shown = listByDateRange(db, cells.first().iso, cells.last().iso, currencies = CurrencyFilter.ALL)
+            calendarAmounts(groupDays(shown) { it.toReceiptData() })
         }
 
     fun setHideBalance(hidden: Boolean) {

@@ -169,18 +169,20 @@ data class CalendarAmount(
  * forints first, with a `+` when the day also has expenses in another currency.
  */
 fun calendarAmounts(days: List<HomeDay<*>>): Map<String, CalendarAmount> =
-    days.associate { day ->
-        val totals =
-            buildList {
-                if (day.hasHuf) add(lineTotalText(day.total, HOME_CURRENCY))
-                for (other in day.others) add(lineTotalText(other.total, other.currency))
-            }
-        day.date to
-            CalendarAmount(
-                text = totals.first() + if (totals.size > 1) " +" else "",
-                spoken = totals.joinToString(" and "),
-            )
-    }
+    days
+        .mapNotNull { day ->
+            val totals =
+                buildList {
+                    if (day.hasHuf) add(lineTotalText(day.total, HOME_CURRENCY))
+                    for (other in day.others) add(lineTotalText(other.total, other.currency))
+                }
+            val first = totals.firstOrNull() ?: return@mapNotNull null
+            day.date to
+                CalendarAmount(
+                    text = first + if (totals.size > 1) " +" else "",
+                    spoken = totals.joinToString(" and "),
+                )
+        }.toMap()
 
 fun dayTotalLines(day: HomeDay<*>): List<String> =
     buildList {

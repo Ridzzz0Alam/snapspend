@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,8 +86,8 @@ data class DatePickerOptions(
     val max: String? = null,
     val min: String? = null,
     val title: String? = null,
-    /** Month (`2026-12`) to what was spent on each of its days, shown below the dates (D138). */
-    val dayAmounts: ((String) -> Map<String, CalendarAmount>)? = null,
+    /** Month (`2026-12`) to what was spent on each day its calendar page shows, below the dates (D138). */
+    val dayAmounts: (suspend (String) -> Map<String, CalendarAmount>)? = null,
     val onPick: (String) -> Unit,
 )
 
@@ -375,7 +378,9 @@ private fun CalendarBody(
     var year by remember(key) { mutableIntStateOf(options.value.take(4).toIntOrNull() ?: 2026) }
     val grid = remember(month) { monthGrid(month) }
     val withAmounts = options.dayAmounts != null
-    val amounts = remember(month) { options.dayAmounts?.invoke(month).orEmpty() }
+    // Read in the background; until then the last page's amounts stay, which are by date and so still right.
+    var amounts by remember(key) { mutableStateOf(emptyMap<String, CalendarAmount>()) }
+    LaunchedEffect(key, month) { amounts = options.dayAmounts?.invoke(month).orEmpty() }
     val prevDisabled = monthBefore(addMonths(month, -1), options.min)
     val nextDisabled = monthAfter(addMonths(month, 1), options.max)
     val todayAllowed = isSelectable(today, options.min, options.max)
@@ -461,7 +466,10 @@ private fun CalendarBody(
             )
         }
         if (choosingMonth) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            ) {
                 for (row in MONTH_NAMES.withIndex().chunked(3)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -505,7 +513,8 @@ private fun CalendarBody(
                 }
             }
         } else {
-            BoxWithConstraints {
+            // On a low screen (landscape) the dates scroll, so the buttons stay in view.
+            BoxWithConstraints(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 val available = maxWidth
                 // With amounts every date is a square, as wide as the dialog has room for.
                 val cell = if (withAmounts) (available - 24.dp) / 7 else minOf(44.dp, (available - 32.dp) / 7)
@@ -534,7 +543,8 @@ private fun CalendarBody(
                             for (d in week) {
                                 DayCell(
                                     day = d,
-                                    size = cell,
+                                    width = cell,
+                                    height = if (withAmounts) maxOf(cell, MIN_SQUARE_HEIGHT) else cell,
                                     enabled = isSelectable(d.iso, options.min, options.max),
                                     selected = d.iso == options.value,
                                     isToday = d.iso == today,
@@ -575,7 +585,8 @@ private fun CalendarBody(
 @Composable
 private fun DayCell(
     day: CalendarCell,
-    size: Dp,
+    width: Dp,
+    height: Dp,
     enabled: Boolean,
     selected: Boolean,
     isToday: Boolean,
@@ -599,7 +610,7 @@ private fun DayCell(
         Column(
             modifier =
                 Modifier
-                    .size(size)
+                    .size(width, height)
                     .alpha(if (!enabled) 0.3f else 1f)
                     .clip(shape)
                     .background(if (selected) c.primary else Color.Transparent)
@@ -630,7 +641,7 @@ private fun DayCell(
             if (square) {
                 // Also without an amount, so all dates are at the same height.
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(15.dp).padding(horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth().height(15.dp).padding(horizontal = if (width < MIN_SQUARE_HEIGHT) 1.dp else 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (amount != null) {
@@ -653,6 +664,9 @@ private fun DayCell(
 }
 
 private const val MAX_SQUARE_FONT_SCALE = 1.15f
+
+/** The date and its amount at [MAX_SQUARE_FONT_SCALE]; a narrow screen's squares are higher than wide. */
+private val MIN_SQUARE_HEIGHT = 38.dp
 
 @Composable
 private fun ArrowButton(
