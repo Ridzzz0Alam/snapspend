@@ -11,7 +11,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
 - the owner's own card order: **Rotate** on the closed stack, hold and drag in the open one (D133). Tried on the OnePlus through adb (rotate, drag, still there after a restart); the owner hasn't seen it, and how the animations look wasn't checked.
 
-**Update (2026-12-22, 15:31):** at the owner's request 2.4.0 is on the OnePlus as the real app (Room 1 to 4 worked, same balance and totals) and as the preview. The Neon SQL is run and the Worker is deployed (version 69104dc7), 15:39, so cards can be used and synced. Not pushed, no GitHub Release.
+**Update (2026-12-22, 15:31):** at the owner's request 2.4.0 is on the OnePlus as the real app (Room 1 to 4 worked, same balance and totals) and as the preview. The Neon SQL is run and the Worker is deployed (version 69104dc7), 15:39, and the OnePlus synced with it. **The S23 is signed in to Sync after all (last sync 22/12 15:32) and still has 2.3.2:** it reads another card's balance as Erste's and doesn't know the kind `card`. Install 2.4.0 there before any card is changed in the real app. Not pushed, no GitHub Release.
 
 **On hold before that (owner, 2026-12-22):** don't install anything on the OnePlus for now, and not over the real app until all fixes and changes are done. The Worker deploy waits too; ask before doing it.
 
