@@ -7,6 +7,7 @@ import com.snapspend.core.items.FALLBACK_CATEGORY
 import com.snapspend.core.sync.AliasDoc
 import com.snapspend.core.sync.AliasesSyncDoc
 import com.snapspend.core.sync.BalanceSyncDoc
+import com.snapspend.core.sync.CardSyncDoc
 import com.snapspend.core.sync.CategoriesSyncDoc
 import com.snapspend.core.sync.LIST_DOC_ID
 import com.snapspend.core.sync.MAX_PUSH
@@ -61,6 +62,9 @@ fun collectOutgoing(db: SnapSpendDatabase): List<SyncDoc> {
                 ),
             )
         }
+        cardsChangedSince(db, mark).forEach { card ->
+            add(CardSyncDoc(id = card.id, updatedAt = card.updatedAt, body = card.toDoc()))
+        }
     }
 }
 
@@ -110,6 +114,9 @@ fun applyIncoming(
                 }
                 is BalanceSyncDoc -> {
                     if (applyBalanceEntry(db, doc.body.toEntity())) applied += 1
+                }
+                is CardSyncDoc -> {
+                    if (applyCard(db, doc.body.toEntity())) applied += 1
                 }
                 is AliasesSyncDoc -> {
                     if (doc.updatedAt > getSyncNumber(db, SyncStateKey.ALIASES_UPDATED_AT)) {

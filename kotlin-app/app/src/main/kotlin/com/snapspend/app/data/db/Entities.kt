@@ -127,5 +127,16 @@ data class BalanceEntryEntity(
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
     @ColumnInfo(defaultValue = "'erste'") val card: String = "erste",
     @ColumnInfo(defaultValue = "'HUF'") val currency: String = "HUF",
-    @ColumnInfo(name = "card_numbers") val cardNumbers: String? = null,
+)
+
+/** A card the owner added, or their changes to a built-in one (D134); see `SavedCard` in core. */
+@Entity(tableName = "cards")
+data class CardEntity(
+    @PrimaryKey val id: String,
+    val name: String?,
+    val color: String?,
+    val numbers: String?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "removed_at") val removedAt: Long?,
 )

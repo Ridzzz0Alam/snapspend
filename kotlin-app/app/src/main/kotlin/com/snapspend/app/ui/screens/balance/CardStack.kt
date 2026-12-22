@@ -49,6 +49,9 @@ import com.snapspend.app.AppContainer
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.Haptics
+import com.snapspend.app.ui.components.SettingsDivider
+import com.snapspend.app.ui.components.SettingsGroup
+import com.snapspend.app.ui.components.SettingsRow
 import com.snapspend.app.ui.components.SnapButton
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.TopBar
@@ -68,7 +71,8 @@ import kotlinx.coroutines.launch
 fun BalanceScreen(
     container: AppContainer,
     onBack: () -> Unit,
-    onOpenCard: (BalanceCard) -> Unit,
+    onOpenCard: (String) -> Unit,
+    onAddCard: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
     val vm: BalanceViewModel = appViewModel { BalanceViewModel(container) }
@@ -88,6 +92,8 @@ fun BalanceScreen(
                 onOpen = { open = true },
                 onOpenCard = onOpenCard,
                 onOrder = vm::saveOrder,
+                onAddCard = onAddCard,
+                onBringBack = { vm.setRemoved(it, false) },
             )
         }
     }
@@ -98,8 +104,10 @@ private fun CardStack(
     state: BalanceUiState,
     open: Boolean,
     onOpen: () -> Unit,
-    onOpenCard: (BalanceCard) -> Unit,
-    onOrder: (List<BalanceCard>) -> Unit,
+    onOpenCard: (String) -> Unit,
+    onOrder: (List<String>) -> Unit,
+    onAddCard: () -> Unit,
+    onBringBack: (BalanceCard) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val opened by animateFloatAsState(
@@ -109,10 +117,10 @@ private fun CardStack(
     )
     // Changed here first, so the cards move at once; the saved order then says the same.
     var order by remember(state.order) { mutableStateOf(state.order) }
-    var held by remember { mutableStateOf<BalanceCard?>(null) }
+    var held by remember { mutableStateOf<String?>(null) }
     var heldBy by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
-    var leaving by remember { mutableStateOf<BalanceCard?>(null) }
+    var leaving by remember { mutableStateOf<String?>(null) }
     val aside = remember { Animatable(0f) }
 
     fun rotate() {
@@ -136,7 +144,7 @@ private fun CardStack(
         val u = (maxWidth - STACK_PADDING * 2) / CARD_WIDTH
         val covered = order.size - 1
         // As in the picture, or a little tighter when that lets the whole stack fit the screen.
-        val room = (maxHeight - STACK_PADDING * 2 - u * CARD_HEIGHT) / covered
+        val room = (maxHeight - STACK_PADDING * 2 - u * CARD_HEIGHT) / covered.coerceAtLeast(1)
         val openStrip = room.coerceIn(u * MIN_STRIP, u * CARD_STRIP)
         val strip = lerp(u * CLOSED_STRIP, openStrip, opened)
         val stripPx = with(LocalDensity.current) { strip.toPx() }
@@ -152,7 +160,7 @@ private fun CardStack(
             Box(modifier = Modifier.fillMaxWidth().height(strip * covered + u * CARD_HEIGHT)) {
                 order.forEachIndexed { index, card ->
                     key(card) {
-                        val balance = state.cards.first { it.card == card }
+                        val balance = state.cards.first { it.card.id == card }
                         val place by animateFloatAsState(
                             targetValue = index.toFloat(),
                             animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
@@ -160,7 +168,7 @@ private fun CardStack(
                         )
                         val isHeld = held == card
                         val tap = { if (open) onOpenCard(card) else onOpen() }
-                        val label = "${card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
+                        val label = "${balance.card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
                         CardFace(
                             balance = balance,
                             visible = if (index < covered) openStrip else null,
@@ -225,6 +233,7 @@ private fun CardStack(
                     SnapButton(
                         label = "Rotate",
                         kind = ButtonKind.SECONDARY,
+                        disabled = covered == 0,
                         onClick = { rotate() },
                         height = 44.dp,
                         modifier = Modifier.weight(1f),
@@ -243,6 +252,25 @@ private fun CardStack(
                     fontSize = 13f,
                     lineHeight = 19f,
                 )
+                SnapButton(
+                    label = "Add card",
+                    onClick = onAddCard,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (state.removed.isNotEmpty()) {
+                    SettingsGroup(title = "Removed cards", footer = "Tap a card to bring it back.") {
+                        state.removed.forEachIndexed { index, card ->
+                            if (index > 0) SettingsDivider()
+                            SettingsRow(
+                                icon = "credit_card",
+                                title = card.title,
+                                chevron = false,
+                                onPress = { onBringBack(card) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }

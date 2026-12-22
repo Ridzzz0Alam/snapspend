@@ -27,10 +27,9 @@ data class BalanceEntry(
     val note: String?,
     val at: Long,
     val deletedAt: Long?,
-    val card: BalanceCard = FIRST_DEFAULT_CARD,
+    /** The id of its [BalanceCard]. */
+    val card: String = FIRST_DEFAULT_CARD,
     val currency: Currency = Currency.HUF,
-    /** Last 4 digits this card pays with, on a "set" entry: `1234,5678`. */
-    val cardNumbers: String? = null,
 )
 
 data class BalanceExpense(

@@ -2,6 +2,7 @@ package com.snapspend.app.data
 
 import com.snapspend.app.data.db.AdjustmentEntity
 import com.snapspend.app.data.db.BalanceEntryEntity
+import com.snapspend.app.data.db.CardEntity
 import com.snapspend.app.data.db.ItemEntity
 import com.snapspend.app.data.db.ReceiptEntity
 import com.snapspend.app.data.db.SnapSpendDatabase
@@ -12,6 +13,7 @@ import com.snapspend.core.backup.Backup
 import com.snapspend.core.backup.MergeOutcome
 import com.snapspend.core.sync.AliasDoc
 import com.snapspend.core.sync.BalanceDoc
+import com.snapspend.core.sync.CardDoc
 import com.snapspend.core.sync.ReceiptDoc
 import com.snapspend.core.sync.mergePhotosColumns
 
@@ -33,7 +35,6 @@ fun BalanceEntryEntity.toDoc(): BalanceDoc =
         deletedAt = deletedAt,
         card = card,
         currency = currency,
-        cardNumbers = cardNumbers,
     )
 
 fun BalanceDoc.toEntity(): BalanceEntryEntity =
@@ -48,8 +49,11 @@ fun BalanceDoc.toEntity(): BalanceEntryEntity =
         deletedAt = deletedAt,
         card = card,
         currency = currency,
-        cardNumbers = cardNumbers,
     )
+
+fun CardEntity.toDoc(): CardDoc = CardDoc(id, name, color, numbers, createdAt, updatedAt, removedAt)
+
+fun CardDoc.toEntity(): CardEntity = CardEntity(id, name, color, numbers, createdAt, updatedAt, removedAt)
 
 fun receiptDocs(
     db: SnapSpendDatabase,
@@ -84,6 +88,7 @@ fun buildBackup(
         storeAliases = listStoreAliases(db).map { AliasDoc(it.raw, it.canonical) },
         categories = listCategories(db),
         balance = balanceEntriesChangedSince(db, 0).map { it.toDoc() },
+        cards = cardsChangedSince(db, 0).map { it.toDoc() },
     )
 
 fun applyReceiptDoc(
@@ -193,6 +198,9 @@ fun mergeBackup(
         }
         for (entry in backup.balance ?: emptyList()) {
             applyBalanceEntry(db, entry.toEntity())
+        }
+        for (card in backup.cards ?: emptyList()) {
+            applyCard(db, card.toEntity())
         }
         for (alias in backup.storeAliases) {
             db.storeAliasDao().insertIgnore(StoreAliasEntity(alias.raw, alias.canonical))

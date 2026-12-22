@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -27,6 +28,8 @@ import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.core.balance.BalanceCard
 import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.ERSTE_ID
+import com.snapspend.core.balance.isBuiltInCard
 import com.snapspend.core.money.formatMoney
 
 /**
@@ -40,24 +43,52 @@ internal const val CARD_STRIP = 234f
 /** Where the logos end and the balance may start. */
 private const val LOGO_BOTTOM = 80f
 
+private const val SKRILL = "skrill"
+private const val WISE = "wise"
+private const val REVOLUT = "revolut"
+
+/** Colours for a card without its bank's design (D134). */
+internal val CARD_COLORS =
+    listOf(
+        "#1D4ED8",
+        "#0E7490",
+        "#15803D",
+        "#B45309",
+        "#B91C1C",
+        "#BE185D",
+        "#6D28D9",
+        "#374151",
+        "#F5C518",
+        "#E5E7EB",
+    )
+
+internal fun cardColor(hex: String): Color = Color(("FF" + hex.drop(1)).toLong(16))
+
+internal fun inkOn(color: Color): Color = if (color.luminance() > 0.4f) Color(0xFF1C1917) else Color.White
+
+/** The built-in design to draw, or null for a plain colour with the card's name. */
+private fun design(card: BalanceCard): String? = card.id.takeIf { card.color == null && isBuiltInCard(it) }
+
 private fun background(card: BalanceCard): Brush =
-    when (card) {
-        BalanceCard.SKRILL -> SolidColor(Color(0xFF6E0070))
-        BalanceCard.WISE -> SolidColor(Color(0xFFE0BD09))
-        BalanceCard.REVOLUT ->
+    when (design(card)) {
+        SKRILL -> SolidColor(Color(0xFF6E0070))
+        WISE -> SolidColor(Color(0xFFE0BD09))
+        REVOLUT ->
             Brush.horizontalGradient(
                 0f to Color(0xFF00B7B7),
                 0.8f to Color(0xFF00D3D5),
                 1f to Color(0xFF00C8C8),
             )
-        BalanceCard.ERSTE -> SolidColor(Color(0xFF017DC7))
+        ERSTE_ID -> SolidColor(Color(0xFF017DC7))
+        else -> SolidColor(cardColor(card.color ?: CARD_COLORS.first()))
     }
 
 /** White can't be read on the yellow and teal cards, so their balance is dark. */
 private fun ink(card: BalanceCard): Color =
-    when (card) {
-        BalanceCard.WISE -> Color(0xFF2B1D00)
-        BalanceCard.REVOLUT -> Color(0xFF00302F)
+    when (design(card)) {
+        WISE -> Color(0xFF2B1D00)
+        REVOLUT -> Color(0xFF00302F)
+        null -> inkOn(cardColor(card.color ?: CARD_COLORS.first()))
         else -> Color.White
     }
 
@@ -81,8 +112,8 @@ internal fun CardFace(
                     .clip(RoundedCornerShape(u * 26f))
                     .background(background(card)),
         ) {
-            when (card) {
-                BalanceCard.SKRILL -> {
+            when (design(card)) {
+                SKRILL -> {
                     Logo(R.drawable.card_logo_skrill, u, x = 28f, y = 25f, height = 33f, ratio = 4.49f)
                     MaterialSymbol(
                         name = "cloud",
@@ -92,7 +123,7 @@ internal fun CardFace(
                     )
                     Mark("VIRTUAL", u, y = 68f, right = 26f, size = 14f)
                 }
-                BalanceCard.WISE -> {
+                WISE -> {
                     Image(
                         painter = painterResource(R.drawable.card_art_wise),
                         contentDescription = null,
@@ -102,16 +133,26 @@ internal fun CardFace(
                     )
                     Logo(R.drawable.card_logo_wise, u, x = 275f, y = 31f, height = 47f, ratio = 4.4f)
                 }
-                BalanceCard.REVOLUT -> {
+                REVOLUT -> {
                     Logo(R.drawable.card_logo_revolut, u, x = 29f, y = 31f, height = 38f, ratio = 4.3f)
                     Mark("VIRTUAL", u, y = 40f, right = 30f, size = 16f, alpha = 0.6f)
                 }
-                BalanceCard.ERSTE -> {
+                ERSTE_ID -> {
                     Logo(R.drawable.card_logo_erste, u, x = 28f, y = 19f, height = 46f, ratio = 3.4f)
                     Mark("Debit", u, y = 44f, right = 18f, size = 20f)
                     Logo(R.drawable.card_tap_to_pay, u, x = 421f, y = 143f, height = 28f, ratio = 2.75f)
                     Logo(R.drawable.card_logo_visa, u, x = 383f, y = 271f, height = 37f, ratio = 3.1f)
                 }
+                else ->
+                    SnapText(
+                        text = card.title,
+                        modifier = Modifier.fillMaxWidth().padding(start = u * 28f, top = u * 22f, end = u * 28f),
+                        color = ink(card),
+                        fontSize = 22f,
+                        fontWeight = 700,
+                        maxLines = 1,
+                        autoShrink = true,
+                    )
             }
             val shown = visible ?: (u * CARD_STRIP)
             Box(

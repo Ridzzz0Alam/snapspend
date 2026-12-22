@@ -33,6 +33,12 @@ data class BalanceCardRoute(
     val card: String? = null,
 )
 
+/** No card: a new one. */
+@Serializable
+data class CardEditRoute(
+    val card: String? = null,
+)
+
 @Serializable
 data class BalanceEntryRoute(
     val kind: String? = null,

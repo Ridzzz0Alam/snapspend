@@ -93,9 +93,10 @@ class HomeViewModel(
         combine(
             db.receiptDao().liveVersionFlow(),
             db.balanceEntryDao().versionFlow(),
+            db.cardDao().versionFlow(),
             prefs.stringFlow(PrefKeys.HOME_HIDE_BALANCE),
             prefs.stringFlow(PrefKeys.WALLET_KEEP_BOTH),
-        ) { _, _, _, _ -> 1 }
+        ) { _, _, _, _, _ -> 1 }
 
     private val trigger = combine(month, version, todayFlow) { m, _, t -> m to t }
 

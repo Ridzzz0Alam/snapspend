@@ -17,7 +17,9 @@ import com.snapspend.app.R
 import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceExpense
 import com.snapspend.core.balance.CardBalance
-import com.snapspend.core.balance.balanceCardOf
+import com.snapspend.core.balance.FIRST_DEFAULT_CARD
+import com.snapspend.core.balance.SavedCard
+import com.snapspend.core.balance.balanceCards
 import com.snapspend.core.balance.balanceKindOf
 import com.snapspend.core.balance.computeCardBalances
 import com.snapspend.core.balance.defaultCard
@@ -110,6 +112,29 @@ object DailyTotalNotifier {
         return if (index < 0 || isNull(index)) null else getString(index)
     }
 
+    /** The owner's own cards (D134); none in a database from before them. */
+    private fun savedCards(db: SQLiteDatabase): List<SavedCard> {
+        val exists =
+            db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cards'", null).use { it.moveToFirst() }
+        if (!exists) return emptyList()
+        return db.rawQuery("SELECT id, name, color, numbers, removed_at, created_at FROM cards", null).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(
+                        SavedCard(
+                            id = c.getString(0),
+                            name = c.textOrNull("name"),
+                            color = c.textOrNull("color"),
+                            numbers = c.textOrNull("numbers"),
+                            removedAt = if (c.isNull(4)) null else c.getLong(4),
+                            createdAt = c.getLong(5),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     /**
      * The main balance (D105), the default card's (D132), with the app's own rules
      * (`computeCardBalances`). Null when it was never set. A database the updated app hasn't opened
@@ -130,16 +155,16 @@ object DailyTotalNotifier {
                                     note = null,
                                     at = c.getLong(c.getColumnIndexOrThrow("at")),
                                     deletedAt = null,
-                                    card = balanceCardOf(c.textOrNull("card")),
+                                    card = c.textOrNull("card") ?: FIRST_DEFAULT_CARD,
                                     currency = currencyOf(c.textOrNull("currency")),
-                                    cardNumbers = c.textOrNull("card_numbers"),
                                 ),
                             )
                         }
                     }
                 }
-            val card = defaultCard(entries)
-            val since = latestSet(entries.filter { e -> e.card == card }) ?: return null
+            val cards = balanceCards(savedCards(it))
+            val card = defaultCard(entries, cards)
+            val since = latestSet(entries.filter { e -> e.card == card.id }) ?: return null
             val day = isoDate(Calendar.getInstance().apply { timeInMillis = since.at })
             val expenses =
                 it
@@ -164,7 +189,7 @@ object DailyTotalNotifier {
                             }
                         }
                     }
-            return computeCardBalances(entries, expenses).first { b -> b.isDefault }
+            return computeCardBalances(entries, expenses, cards).first { b -> b.isDefault }
         }
     }
 

@@ -2,6 +2,7 @@ package com.snapspend.app.data
 
 import com.snapspend.core.sync.AliasesSyncDoc
 import com.snapspend.core.sync.BalanceSyncDoc
+import com.snapspend.core.sync.CardSyncDoc
 import com.snapspend.core.sync.CategoriesSyncDoc
 import com.snapspend.core.sync.MAX_PULL
 import com.snapspend.core.sync.ReceiptSyncDoc
@@ -24,6 +25,7 @@ private fun docKey(doc: SyncDoc): String =
         is CategoriesSyncDoc -> "categories:${doc.id}"
         is AliasesSyncDoc -> "aliases:${doc.id}"
         is BalanceSyncDoc -> "balance:${doc.id}"
+        is CardSyncDoc -> "card:${doc.id}"
     }
 
 class MemorySyncStore {

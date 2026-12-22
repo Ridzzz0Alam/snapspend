@@ -2,11 +2,15 @@ package com.snapspend.core.backup
 
 import com.snapspend.core.sync.AliasDoc
 import com.snapspend.core.sync.BalanceDoc
+import com.snapspend.core.sync.CardDoc
 import com.snapspend.core.sync.ReceiptDoc
 import com.snapspend.core.sync.balanceDocProblem
+import com.snapspend.core.sync.cardDocProblem
 import com.snapspend.core.sync.receiptDocProblem
 import com.snapspend.core.sync.shouldReplace
 import com.snapspend.core.sync.strictTypeProblem
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -23,6 +27,7 @@ private val backupJson =
         encodeDefaults = true
     }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Backup(
     val format: String,
@@ -32,6 +37,7 @@ data class Backup(
     val storeAliases: List<AliasDoc>,
     val categories: List<String>? = null,
     val balance: List<BalanceDoc>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cards: List<CardDoc>? = null,
 )
 
 sealed interface ParseBackupResult {
@@ -87,6 +93,7 @@ fun parseBackup(text: String): ParseBackupResult {
     if (backup.version != BACKUP_VERSION) return damaged("version: Invalid input")
     backup.receipts.forEachIndexed { i, doc -> receiptDocProblem(doc)?.let { return damaged("receipts.$i.$it") } }
     backup.balance?.forEachIndexed { i, doc -> balanceDocProblem(doc)?.let { return damaged("balance.$i.$it") } }
+    backup.cards?.forEachIndexed { i, doc -> cardDocProblem(doc)?.let { return damaged("cards.$i.$it") } }
     return ParseBackupResult.Ok(backup)
 }
 

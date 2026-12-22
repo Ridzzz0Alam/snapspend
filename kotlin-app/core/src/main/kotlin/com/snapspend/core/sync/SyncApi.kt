@@ -183,6 +183,10 @@ private fun validateResponse(root: JsonElement?): SyncResponse {
                 if (doc.id.isEmpty()) throw BadAnswer()
                 if (balanceDocProblem(doc.body) != null) throw BadAnswer()
             }
+            is CardSyncDoc -> {
+                if (doc.id.isEmpty()) throw BadAnswer()
+                if (cardDocProblem(doc.body) != null) throw BadAnswer()
+            }
         }
     }
     return response
@@ -204,6 +208,10 @@ private fun requestProblem(request: SyncRequest): String? {
             is BalanceSyncDoc ->
                 if (doc.body.id != doc.id || doc.body.updatedAt != doc.updatedAt) {
                     return "docs.$index: balance id/updatedAt must match its body"
+                }
+            is CardSyncDoc ->
+                if (doc.body.id != doc.id || doc.body.updatedAt != doc.updatedAt) {
+                    return "docs.$index: card id/updatedAt must match its body"
                 }
             else -> Unit
         }

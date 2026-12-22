@@ -9,7 +9,7 @@ create sequence if not exists sync_seq;
 -- (D105), or the whole
 -- category list / store-name alias list (id 'all'). Last write wins by updated_at.
 create table if not exists sync_docs (
-  kind        text   not null check (kind in ('receipt', 'categories', 'aliases', 'balance')),
+  kind        text   not null check (kind in ('receipt', 'categories', 'aliases', 'balance', 'card')),
   id          text   not null,
   updated_at  bigint not null,             -- epoch ms, from the phone
   deleted_at  bigint,                      -- receipts only; copied from the body for easy queries
@@ -25,6 +25,10 @@ create index if not exists sync_docs_seq_idx on sync_docs (seq);
 --   alter table sync_docs drop constraint if exists sync_docs_kind_check;
 --   alter table sync_docs add constraint sync_docs_kind_check
 --     check (kind in ('receipt', 'categories', 'aliases', 'balance'));
+-- D134 (2026-12-22): cards sync as kind 'card'. Run this once before a phone with 2.4.0 syncs:
+--   alter table sync_docs drop constraint if exists sync_docs_kind_check;
+--   alter table sync_docs add constraint sync_docs_kind_check
+--     check (kind in ('receipt', 'categories', 'aliases', 'balance', 'card'));
 
 -- Phones allowed to sync. Only a SHA-256 hash of each token is stored.
 -- Add one with the line printed by `npm run new-token` (in the server/ folder).

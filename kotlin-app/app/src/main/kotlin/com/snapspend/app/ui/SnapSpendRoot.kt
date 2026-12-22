@@ -59,6 +59,7 @@ import com.snapspend.app.ui.components.showToast
 import com.snapspend.app.ui.screens.balance.BalanceCardScreen
 import com.snapspend.app.ui.screens.balance.BalanceEntryScreen
 import com.snapspend.app.ui.screens.balance.BalanceScreen
+import com.snapspend.app.ui.screens.balance.CardEditScreen
 import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
 import com.snapspend.app.ui.screens.home.HomeScreen
 import com.snapspend.app.ui.screens.insights.InsightsScreen
@@ -255,7 +256,8 @@ fun SnapSpendRoot(
                             BalanceScreen(
                                 container = container,
                                 onBack = { backOrHome() },
-                                onOpenCard = { card -> navController.navigate(BalanceCardRoute(card.id)) },
+                                onOpenCard = { card -> navController.navigate(BalanceCardRoute(card)) },
+                                onAddCard = { navController.navigate(CardEditRoute()) },
                             )
                         }
                         screen<BalanceCardRoute> { entry ->
@@ -263,10 +265,18 @@ fun SnapSpendRoot(
                                 container = container,
                                 cardParam = entry.toRoute<BalanceCardRoute>().card,
                                 onBack = { backOrHome() },
-                                onAddMoney = { card -> navController.navigate(BalanceEntryRoute("add", card.id)) },
+                                onAddMoney = { card -> navController.navigate(BalanceEntryRoute("add", card)) },
                                 onSetBalance = { card, currency ->
-                                    navController.navigate(BalanceEntryRoute("set", card.id, currency?.name))
+                                    navController.navigate(BalanceEntryRoute("set", card, currency?.name))
                                 },
+                                onEdit = { card -> navController.navigate(CardEditRoute(card)) },
+                            )
+                        }
+                        screen<CardEditRoute> { entry ->
+                            CardEditScreen(
+                                container = container,
+                                cardParam = entry.toRoute<CardEditRoute>().card,
+                                onBack = { backOrHome() },
                             )
                         }
                         screen<BalanceEntryRoute> { entry ->

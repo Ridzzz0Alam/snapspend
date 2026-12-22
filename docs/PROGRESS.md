@@ -13,17 +13,20 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **On hold (owner, 2026-12-22):** don't install over the real app yet. That comes after all the fixes and changes are done. The Worker deploy waits too; ask before doing it.
 
-**Next feature, discuss first:** an option to **add a card**. The owner wants to talk through how it should work before anything is built.
+**Cards, in three steps (D134, D135); the owner tries each in the preview:**
+- [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back. Done on the OnePlus through adb, with fake data.
+- [ ] Cash wallet, **Paid with** on Add expense, **Move money**.
+- [ ] Card photo. Try the scanner on a real card first.
 
 **After that, in this order:**
 1. The owner tries the preview on the OnePlus.
-2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. No Neon SQL is needed.
-3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 2, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
+2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. **Neon SQL is needed first** (D134, at the end of the comments on `sync_docs` in `server/schema.sql`).
+3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 3, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
 4. After the owner confirms: push, GitHub Release. The S23 needs 2.4.0 **before** it signs in to Sync.
 
 **Not checked:** light mode, the S23, how the opening animation feels, sync of card entries against the live Worker.
 
-**How to verify:** Home, tap Main balance: closed stack; Show all: four cards. Open Wise, Set balance, EUR, 250.75, number 4321. Add an expense of 12.50 EUR with card 4321: Wise shows 238.25 EUR, Erste doesn't change. On Wise tap Default card: Wise lies in front and Home shows its balance; deleting "Made the default card" from its history undoes it.
+**How to verify:** Home, tap Main balance: closed stack; Show all: four cards. Open Wise, Set balance, EUR, 250.75; Edit card, last 4 digits 4321. Add an expense of 12.50 EUR with card 4321: Wise shows 238.25 EUR, Erste doesn't change. On Wise tap Default card: Wise lies in front and Home shows its balance; deleting "Made the default card" from its history undoes it.
 
 **Leave out of git:** `01.jpg` (the owner's Wallet screenshot) and `.idea/`. Stage files by name.
 

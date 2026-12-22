@@ -36,8 +36,9 @@ import com.snapspend.app.data.db.BalanceEntryEntity
 import com.snapspend.app.data.deleteBalanceEntry
 import com.snapspend.app.data.getCardBalances
 import com.snapspend.app.data.listBalanceEntries
+import com.snapspend.app.data.listCards
 import com.snapspend.app.data.prefs.PrefKeys
-import com.snapspend.app.data.toCore
+import com.snapspend.app.data.setCardRemoved
 import com.snapspend.app.ui.appViewModel
 import com.snapspend.app.ui.components.AlertButton
 import com.snapspend.app.ui.components.AlertButtonStyle
@@ -57,17 +58,13 @@ import com.snapspend.app.ui.components.TimePickerOptions
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.balance.BalanceCard
-import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.CardBalance
-import com.snapspend.core.balance.balanceCardOf
-import com.snapspend.core.balance.cardNumbersProblem
 import com.snapspend.core.balance.cardOrder
 import com.snapspend.core.balance.cardOrderText
-import com.snapspend.core.balance.computeCardBalances
+import com.snapspend.core.balance.cardProblem
 import com.snapspend.core.balance.localMoment
 import com.snapspend.core.balance.moveCard
-import com.snapspend.core.balance.parseCardNumbers
 import com.snapspend.core.balance.parseForints
 import com.snapspend.core.format.formatLogDate
 import com.snapspend.core.money.CURRENCIES
@@ -94,7 +91,8 @@ data class BalanceUiState(
     val cards: List<CardBalance>,
     val entries: List<BalanceEntryEntity>,
     /** The stack, back to front (D133). */
-    val order: List<BalanceCard>,
+    val order: List<String>,
+    val removed: List<BalanceCard>,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -106,28 +104,56 @@ class BalanceViewModel(
         combine(
             db.receiptDao().liveVersionFlow(),
             db.balanceEntryDao().versionFlow(),
-        ) { _, _ -> 1 }
+            db.cardDao().versionFlow(),
+        ) { _, _, _ -> 1 }
 
     val state: StateFlow<BalanceUiState?> =
         combine(
-            trigger.mapLatest { withContext(Dispatchers.IO) { getCardBalances(db) to listBalanceEntries(db) } },
+            trigger.mapLatest { withContext(Dispatchers.IO) { Triple(getCardBalances(db), listBalanceEntries(db), listCards(db)) } },
             container.preferences.stringFlow(PrefKeys.CARD_ORDER),
-        ) { (cards, entries), saved ->
-            BalanceUiState(cards, entries, cardOrder(saved, cards.first { it.isDefault }.card))
+        ) { (balances, entries, cards), saved ->
+            BalanceUiState(
+                cards = balances,
+                entries = entries,
+                order = cardOrder(saved, balances.map { it.card.id }, balances.first { it.isDefault }.card.id),
+                removed = cards.filter { it.removed },
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun saveOrder(order: List<BalanceCard>) {
+    fun saveOrder(order: List<String>) {
         viewModelScope.launch { container.preferences.setString(PrefKeys.CARD_ORDER, cardOrderText(order)) }
     }
 
     /** A new default card comes to the front, also in the owner's own order. */
-    fun makeDefault(card: BalanceCard) {
+    fun makeDefault(card: String) {
         viewModelScope.launch {
             container.preferences.getString(PrefKeys.CARD_ORDER)?.let { saved ->
-                val order = cardOrder(saved, card)
+                val order = cardOrder(saved, state.value?.order ?: listOf(card), card)
                 container.preferences.setString(PrefKeys.CARD_ORDER, cardOrderText(moveCard(order, card, order.size)))
             }
             withContext(Dispatchers.IO) { addBalanceEntry(db, BalanceKind.DEFAULT, 0, card = card) }
+        }
+    }
+
+    /** Hides a card, or brings a removed one back unless another card took its name or number. */
+    fun setRemoved(
+        card: BalanceCard,
+        removed: Boolean,
+        onDone: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val problem =
+                withContext(Dispatchers.IO) {
+                    val problem =
+                        if (removed) null else cardProblem(card.id, card.title, card.numbers.joinToString(","), listCards(db))
+                    if (problem == null) setCardRemoved(db, card.id, removed)
+                    problem
+                }
+            if (problem == null) {
+                onDone()
+            } else {
+                Dialogs.showAlert(title = "Can't bring ${card.title} back", message = "$problem Change that card first.")
+            }
         }
     }
 
@@ -158,24 +184,32 @@ fun BalanceCardScreen(
     container: AppContainer,
     cardParam: String?,
     onBack: () -> Unit,
-    onAddMoney: (BalanceCard) -> Unit,
-    onSetBalance: (BalanceCard, Currency?) -> Unit,
+    onAddMoney: (String) -> Unit,
+    onSetBalance: (String, Currency?) -> Unit,
+    onEdit: (String) -> Unit,
 ) {
     val c = LocalSnapPalette.current
     val vm: BalanceViewModel = appViewModel { BalanceViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val pager = rememberPagerState(initialPage = balanceCardOf(cardParam).ordinal) { BalanceCard.entries.size }
     val current = state
-    val card = BalanceCard.entries[pager.currentPage]
+    if (current == null) {
+        Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+            TopBar(title = "", onBack = onBack)
+            Loading()
+        }
+        return
+    }
+    val pager =
+        rememberPagerState(
+            initialPage = current.cards.indexOfFirst { it.card.id == cardParam }.coerceAtLeast(0),
+        ) { current.cards.size }
+    // One card fewer after removing the last one, until the screen closes.
+    val balance = current.cards[pager.currentPage.coerceAtMost(current.cards.lastIndex)]
+    val card = balance.card
     Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
         TopBar(title = card.title, onBack = onBack)
-        if (current == null) {
-            Loading()
-            return@Column
-        }
-        val balance = current.cards.first { it.card == card }
         val summary = balance.summary
-        val entries = current.entries.filter { balanceCardOf(it.card) == card }
+        val entries = current.entries.filter { it.card == card.id }
         Column(
             modifier =
                 Modifier
@@ -202,14 +236,14 @@ fun BalanceCardScreen(
                         label = "Add money",
                         kind = if (summary != null) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
                         disabled = summary == null,
-                        onClick = { onAddMoney(card) },
+                        onClick = { onAddMoney(card.id) },
                         height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                     SnapButton(
                         label = "Set balance",
                         kind = if (summary != null) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
-                        onClick = { onSetBalance(card, null) },
+                        onClick = { onSetBalance(card.id, null) },
                         height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
@@ -251,8 +285,10 @@ fun BalanceCardScreen(
                 }
                 CardOptions(
                     balance = balance,
-                    onMakeDefault = { vm.makeDefault(card) },
-                    onCurrency = { onSetBalance(card, it) },
+                    onMakeDefault = { vm.makeDefault(card.id) },
+                    onCurrency = { onSetBalance(card.id, it) },
+                    onEdit = { onEdit(card.id) },
+                    onRemove = { vm.setRemoved(card, true, onDone = onBack) },
                 )
                 if (entries.isNotEmpty()) History(entries, onDelete = vm::deleteEntry)
             }
@@ -260,34 +296,47 @@ fun BalanceCardScreen(
     }
 }
 
-private fun currencyName(currency: Currency): String = if (currency == Currency.HUF) "Ft" else currency.name
+internal fun parseAmount(
+    text: String,
+    currency: Currency,
+): Long? = if (currency == Currency.HUF) parseForints(text) else parseMoney(text, currency)
+
+internal fun amountProblem(currency: Currency): String =
+    if (currency == Currency.HUF) {
+        "Enter the amount in whole forints, for example 78000."
+    } else {
+        "Enter the amount in ${currency.name}, for example 120.50."
+    }
+
+internal fun currencyName(currency: Currency): String = if (currency == Currency.HUF) "Ft" else currency.name
 
 private fun cardHint(b: CardBalance): String {
     val name = b.card.title
-    val numbers = if (b.card == BalanceCard.ERSTE) listOf("8061") else b.numbers
+    val numbers = b.card.numbers
     val shown = numbers.joinToString(" or ") { "•••• $it" }
     return when {
-        b.summary == null && b.card == BalanceCard.ERSTE ->
-            "Set the balance to the amount in your bank account now. Expenses after that lower it; money you add raises it."
         b.summary == null ->
-            "Set the balance and the card's last 4 digits. Expenses paid with that number then lower $name."
+            "Set the balance to the amount on this card now. Expenses after that lower it; money you add raises it." +
+                if (numbers.isEmpty()) " Add the card's last 4 digits under Edit card." else ""
         b.isDefault && numbers.isEmpty() ->
             "Your default card: cash, transfers and expenses with no known card number lower it."
         b.isDefault ->
             "Your default card: expenses paid with $shown lower it, and so do cash, transfers and expenses with " +
                 "no known card number."
         numbers.isEmpty() ->
-            "No card number yet, so no expense lowers this balance. Add the last 4 digits under Set balance."
+            "No card number yet, so no expense lowers this balance. Add the last 4 digits under Edit card."
         else -> "Expenses paid with $shown lower this balance."
     }
 }
 
-/** Which card pays by default, and the card's currency (D132). */
+/** Which card pays by default and the card's currency (D132); editing and removing it (D134). */
 @Composable
 private fun CardOptions(
     balance: CardBalance,
     onMakeDefault: () -> Unit,
     onCurrency: (Currency) -> Unit,
+    onEdit: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val name = balance.card.title
     SettingsGroup(title = "Card") {
@@ -315,7 +364,45 @@ private fun CardOptions(
             subtitle = currencyName(balance.currency),
             onPress = { askCurrency(balance, onCurrency) },
         )
+        SettingsDivider()
+        SettingsRow(
+            icon = "edit",
+            title = "Edit card",
+            subtitle = "Name, look and last 4 digits",
+            onPress = onEdit,
+        )
+        SettingsDivider()
+        SettingsRow(
+            icon = "delete",
+            title = "Remove card",
+            danger = true,
+            chevron = false,
+            onPress = { askRemove(balance, onRemove) },
+        )
     }
+}
+
+private fun askRemove(
+    balance: CardBalance,
+    onRemove: () -> Unit,
+) {
+    val name = balance.card.title
+    if (balance.isDefault) {
+        Dialogs.showAlert(
+            title = "$name is your default card",
+            message = "Make another card the default first. Then you can remove $name.",
+        )
+        return
+    }
+    Dialogs.showAlert(
+        title = "Remove $name?",
+        message = "It leaves your cards. Its balance, history and expenses are kept, and you can bring it back from the Cards screen.",
+        buttons =
+            listOf(
+                AlertButton("Cancel", AlertButtonStyle.CANCEL),
+                AlertButton("Remove", AlertButtonStyle.DESTRUCTIVE, onRemove),
+            ),
+    )
 }
 
 private fun askDefault(
@@ -443,19 +530,13 @@ fun BalanceEntryScreen(
     val scope = rememberCoroutineScope()
     val kind = if (kindParam == "add") "add" else "set"
     // Add money from the + button names no card: it goes to the default one.
-    var card by remember { mutableStateOf(balanceCardOf(cardParam)) }
-    var loaded by remember { mutableStateOf(false) }
-    var entries by remember { mutableStateOf(emptyList<BalanceEntry>()) }
+    var loaded by remember { mutableStateOf<BalanceCard?>(null) }
     var currency by remember { mutableStateOf(Currency.HUF) }
-    var numbers by remember { mutableStateOf("") }
     LaunchedEffect(cardParam) {
-        val saved = withContext(Dispatchers.IO) { listBalanceEntries(db).map { it.toCore() } }
-        val balance = computeCardBalances(saved, emptyList()).first { if (cardParam == null) it.isDefault else it.card.id == cardParam }
-        card = balance.card
-        entries = saved
+        val balances = withContext(Dispatchers.IO) { getCardBalances(db) }
+        val balance = balances.firstOrNull { it.card.id == cardParam } ?: balances.first { it.isDefault }
         currency = currencyParam?.let(::currencyOf) ?: balance.currency
-        numbers = balance.numbers.joinToString(", ")
-        loaded = true
+        loaded = balance.card
     }
     val now = remember { LocalTime.now() }
     val today = remember { LocalDate.now().toString() }
@@ -466,23 +547,11 @@ fun BalanceEntryScreen(
     var minute by remember { mutableStateOf(now.minute) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    fun save() {
-        val value = if (currency == Currency.HUF) parseForints(amount) else parseMoney(amount, currency)
+    fun save(card: BalanceCard) {
+        val value = parseAmount(amount, currency)
         if (value == null) {
-            error =
-                if (currency == Currency.HUF) {
-                    "Enter the amount in whole forints, for example 78000."
-                } else {
-                    "Enter the amount in ${currency.name}, for example 120.50."
-                }
+            error = amountProblem(currency)
             return
-        }
-        val withNumbers = kind == "set" && card != BalanceCard.ERSTE
-        if (withNumbers) {
-            cardNumbersProblem(card, numbers, entries)?.let {
-                error = it
-                return
-            }
         }
         if (kind == "add" && value <= 0L) {
             error = "Enter the amount of money that came in."
@@ -501,9 +570,8 @@ fun BalanceEntryScreen(
                     amount = value,
                     note = if (kind == "add") note else null,
                     at = at,
-                    card = card,
+                    card = card.id,
                     currency = currency,
-                    cardNumbers = if (withNumbers) parseCardNumbers(numbers)?.joinToString(",") else null,
                 )
             }
             onBack()
@@ -511,8 +579,8 @@ fun BalanceEntryScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
-        TopBar(title = (if (kind == "add") "Add money" else "Set balance") + if (loaded) ", ${card.title}" else "", onBack = onBack)
-        if (!loaded) return@Column
+        TopBar(title = (if (kind == "add") "Add money" else "Set balance") + (loaded?.let { ", ${it.title}" } ?: ""), onBack = onBack)
+        val card = loaded ?: return@Column
         Column(
             modifier =
                 Modifier
@@ -560,21 +628,6 @@ fun BalanceEntryScreen(
                         else -> "78000"
                     },
             )
-            if (kind == "set" && card != BalanceCard.ERSTE) {
-                FormField(
-                    label = "Card's last 4 digits",
-                    value = numbers,
-                    onChangeText = { numbers = it },
-                    placeholder = "1234, 5678",
-                )
-                SnapText(
-                    text =
-                        "Phone payments can print another number on the receipt. Enter both, with a comma between them.",
-                    color = c.muted,
-                    fontSize = 13f,
-                    lineHeight = 19f,
-                )
-            }
             if (kind == "add") {
                 FormField(
                     label = "Note (optional)",
@@ -622,7 +675,7 @@ fun BalanceEntryScreen(
             }
             SnapButton(
                 label = "Save",
-                onClick = ::save,
+                onClick = { save(card) },
                 height = 52.dp,
                 modifier = Modifier.fillMaxWidth(),
             )

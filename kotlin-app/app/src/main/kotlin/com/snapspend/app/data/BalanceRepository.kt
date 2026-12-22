@@ -2,14 +2,12 @@ package com.snapspend.app.data
 
 import com.snapspend.app.data.db.BalanceEntryEntity
 import com.snapspend.app.data.db.SnapSpendDatabase
-import com.snapspend.core.balance.BalanceCard
 import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceExpense
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.BalanceSummary
 import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
-import com.snapspend.core.balance.balanceCardOf
 import com.snapspend.core.balance.balanceKindOf
 import com.snapspend.core.balance.computeCardBalances
 import com.snapspend.core.balance.latestSet
@@ -31,9 +29,8 @@ fun addBalanceEntry(
     note: String? = null,
     at: Long? = null,
     deps: RepoDeps = RepoDeps(),
-    card: BalanceCard = FIRST_DEFAULT_CARD,
+    card: String = FIRST_DEFAULT_CARD,
     currency: Currency = Currency.HUF,
-    cardNumbers: String? = null,
 ): String {
     if (amount < -MAX_SAFE_INTEGER || amount > MAX_SAFE_INTEGER) {
         throw IllegalArgumentException("Amount is too large")
@@ -51,9 +48,8 @@ fun addBalanceEntry(
             createdAt = ts,
             updatedAt = ts,
             deletedAt = null,
-            card = card.id,
+            card = card,
             currency = currency.name,
-            cardNumbers = cardNumbers?.ifEmpty { null },
         ),
     )
     return id
@@ -79,17 +75,18 @@ fun BalanceEntryEntity.toCore(): BalanceEntry =
         note = note,
         at = at,
         deletedAt = deletedAt,
-        card = balanceCardOf(card),
+        card = card,
         currency = currencyOf(currency),
-        cardNumbers = cardNumbers,
     )
 
-/** Every card's balance (D130), in stack order. */
+/** The balance of every card that isn't removed (D130). */
 fun getCardBalances(db: SnapSpendDatabase): List<CardBalance> {
     val entries = listBalanceEntries(db).map { it.toCore() }
+    val cards = listCards(db)
     val sinceDate =
-        BalanceCard.entries
-            .mapNotNull { card -> latestSet(entries.filter { it.card == card })?.at }
+        entries
+            .groupBy { it.card }
+            .mapNotNull { (_, own) -> latestSet(own)?.at }
             .minOrNull()
             ?.let {
                 Instant
@@ -97,7 +94,7 @@ fun getCardBalances(db: SnapSpendDatabase): List<CardBalance> {
                     .atZone(ZoneId.systemDefault())
                     .toLocalDate()
                     .toString()
-            } ?: return computeCardBalances(entries, emptyList())
+            } ?: return computeCardBalances(entries, emptyList(), cards)
     val expenses =
         listByDateRange(
             db,
@@ -116,7 +113,7 @@ fun getCardBalances(db: SnapSpendDatabase): List<CardBalance> {
                 transfer = r.kind == "transfer",
             )
         }
-    return computeCardBalances(entries, expenses)
+    return computeCardBalances(entries, expenses, cards)
 }
 
 /** The main balance: the default card's (D132). */

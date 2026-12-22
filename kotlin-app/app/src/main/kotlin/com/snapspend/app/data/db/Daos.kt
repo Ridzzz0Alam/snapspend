@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -445,5 +446,23 @@ interface BalanceEntryDao {
     @Query(
         "SELECT COUNT(*) || '|' || COALESCE(MAX(updated_at), 0) FROM balance_entries",
     )
+    fun versionFlow(): Flow<String>
+}
+
+@Dao
+interface CardDao {
+    @Upsert
+    fun save(card: CardEntity)
+
+    @Query("SELECT * FROM cards WHERE id = :id")
+    fun get(id: String): CardEntity?
+
+    @Query("SELECT * FROM cards")
+    fun all(): List<CardEntity>
+
+    @Query("SELECT * FROM cards WHERE updated_at >= :since")
+    fun updatedSince(since: Long): List<CardEntity>
+
+    @Query("SELECT COUNT(*) || '|' || COALESCE(MAX(updated_at), 0) FROM cards")
     fun versionFlow(): Flow<String>
 }

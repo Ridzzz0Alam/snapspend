@@ -4,24 +4,71 @@ import com.snapspend.core.money.Currency
 import com.snapspend.core.money.realCard
 
 /**
- * The owner's cards, each with its own balance (D130), in the order of the stack: the last one is
- * in front. [id] is what the database, sync and backups store.
+ * One of the owner's cards, with its own balance (D130, D134). [id] is what the database, sync and
+ * backups store on every balance entry.
  */
-enum class BalanceCard(
+data class BalanceCard(
     val id: String,
     val title: String,
-) {
-    SKRILL("skrill", "Skrill"),
-    WISE("wise", "Wise"),
-    REVOLUT("revolut", "Revolut"),
-    ERSTE("erste", "Erste"),
-}
+    /** `#RRGGBB`, or null for the built-in design of the bank. */
+    val color: String? = null,
+    /** Last 4 digits this card pays with. */
+    val numbers: List<String> = emptyList(),
+    /** Hidden by the owner; its balance and past expenses are kept. */
+    val removed: Boolean = false,
+)
+
+const val ERSTE_ID = "erste"
 
 /** The default card until the owner picks another one (D132). */
-val FIRST_DEFAULT_CARD = BalanceCard.ERSTE
+const val FIRST_DEFAULT_CARD = ERSTE_ID
 
-/** Erste's own number (D121), so it can't be given to another card. */
-private const val ERSTE_NUMBER = "8061"
+/** The cards the app starts with, back to front. 8061 is Erste's own number (D121). */
+val BUILT_IN_CARDS =
+    listOf(
+        BalanceCard("skrill", "Skrill"),
+        BalanceCard("wise", "Wise"),
+        BalanceCard("revolut", "Revolut"),
+        BalanceCard(ERSTE_ID, "Erste", numbers = listOf("8061")),
+    )
+
+fun isBuiltInCard(id: String): Boolean = BUILT_IN_CARDS.any { it.id == id }
+
+/**
+ * A card as it is saved: one the owner added, or their changes to a built-in one. A null [name] or
+ * [numbers] means the built-in card's own.
+ */
+data class SavedCard(
+    val id: String,
+    val name: String?,
+    val color: String?,
+    /** `1234,5678`; empty text is no numbers. */
+    val numbers: String?,
+    val removedAt: Long?,
+    val createdAt: Long,
+)
+
+/** Every card, removed ones too: the built-in ones first, then the owner's, oldest first. */
+fun balanceCards(saved: List<SavedCard>): List<BalanceCard> {
+    val byId = saved.associateBy { it.id }
+
+    fun SavedCard.over(base: BalanceCard) =
+        BalanceCard(
+            id = id,
+            title = name ?: base.title,
+            color = color,
+            numbers = if (numbers == null) base.numbers else parseCardNumbers(numbers) ?: emptyList(),
+            removed = removedAt != null,
+        )
+    val all =
+        BUILT_IN_CARDS.map { byId[it.id]?.over(it) ?: it } +
+            saved
+                .filter { !isBuiltInCard(it.id) }
+                .sortedWith(compareBy({ it.createdAt }, { it.id }))
+                .map { it.over(BalanceCard(it.id, "Card")) }
+    // Two phones can each remove what the other kept; there is always a card to pay with.
+    return if (all.all { it.removed }) all.map { if (it.id == FIRST_DEFAULT_CARD) it.copy(removed = false) else it } else all
+}
 
 /** Changes of the default card, newest first. */
 private fun defaultChanges(entries: List<BalanceEntry>): List<BalanceEntry> =
@@ -29,42 +76,52 @@ private fun defaultChanges(entries: List<BalanceEntry>): List<BalanceEntry> =
         .filter { it.deletedAt == null && it.kind == BalanceKind.DEFAULT }
         .sortedByDescending { it.at }
 
-/** The card behind "Main balance" now. It pays whatever no card's number claims. */
-fun defaultCard(entries: List<BalanceEntry>): BalanceCard = defaultChanges(entries).firstOrNull()?.card ?: FIRST_DEFAULT_CARD
-
-fun balanceCardOf(id: String?): BalanceCard = BalanceCard.entries.firstOrNull { it.id == id } ?: FIRST_DEFAULT_CARD
-
-fun isBalanceCard(id: String): Boolean = BalanceCard.entries.any { it.id == id }
+/**
+ * The card behind "Main balance" now; it pays whatever no card's number claims. If the one picked
+ * last is removed or not known yet, the front one of the others takes over.
+ */
+fun defaultCard(
+    entries: List<BalanceEntry>,
+    cards: List<BalanceCard>,
+): BalanceCard {
+    val picked = defaultChanges(entries).firstOrNull()?.card ?: FIRST_DEFAULT_CARD
+    val active = cards.filter { !it.removed }
+    return active.firstOrNull { it.id == picked }
+        ?: active.firstOrNull { it.id == FIRST_DEFAULT_CARD }
+        ?: active.last()
+}
 
 /**
- * The stack from back to front (D133). [saved] is the owner's own order, as [cardOrderText] writes
- * it; without one the default card lies in front and the others keep their places.
+ * The stack from back to front, as card ids (D133). [saved] is the owner's own order, as
+ * [cardOrderText] writes it; without one the default card lies in front and the others keep their
+ * places.
  */
 fun cardOrder(
     saved: String?,
-    default: BalanceCard,
-): List<BalanceCard> {
+    cards: List<String>,
+    default: String,
+): List<String> {
     val known =
         saved
             .orEmpty()
             .split(",")
-            .mapNotNull { id -> BalanceCard.entries.firstOrNull { it.id == id } }
+            .filter { it in cards }
             .distinct()
-    if (known.isEmpty()) return BalanceCard.entries.sortedBy { it == default }
+    if (known.isEmpty()) return cards.sortedBy { it == default }
     // A card the saved order doesn't know yet goes to the back.
-    return BalanceCard.entries.filter { it !in known } + known
+    return cards.filter { it !in known } + known
 }
 
-fun cardOrderText(order: List<BalanceCard>): String = order.joinToString(",") { it.id }
+fun cardOrderText(order: List<String>): String = order.joinToString(",")
 
 /** The front card goes to the back. */
-fun rotateCards(order: List<BalanceCard>): List<BalanceCard> = order.takeLast(1) + order.dropLast(1)
+fun rotateCards(order: List<String>): List<String> = order.takeLast(1) + order.dropLast(1)
 
 fun moveCard(
-    order: List<BalanceCard>,
-    card: BalanceCard,
+    order: List<String>,
+    card: String,
     to: Int,
-): List<BalanceCard> = (order - card).toMutableList().apply { add(to.coerceIn(0, size), card) }
+): List<String> = (order - card).toMutableList().apply { add(to.coerceIn(0, size), card) }
 
 private val NUMBER_SEPARATORS = Regex("[\\s,;]+")
 private val LAST4 = Regex("^\\d{4}$")
@@ -75,77 +132,89 @@ fun parseCardNumbers(input: String?): List<String>? {
     return if (parts.all { LAST4.matches(it) }) parts.distinct() else null
 }
 
-/** The numbers each card pays with, from its latest "set" entry. */
-fun cardNumbers(entries: List<BalanceEntry>): Map<BalanceCard, List<String>> =
-    BalanceCard.entries
-        .filter { it != BalanceCard.ERSTE }
-        .associateWith { card ->
-            parseCardNumbers(latestSet(entries.filter { it.card == card })?.cardNumbers) ?: emptyList()
-        }
+const val MAX_CARD_NAME = 24
 
-/** Why these numbers can't be saved for [card], or null when they are fine. */
+private val CARD_COLOR = Regex("^#[0-9A-Fa-f]{6}$")
+
+fun isCardColor(text: String): Boolean = CARD_COLOR.matches(text)
+
+/** The card that pays with [last4]. A card in use goes before a removed one. */
+private fun cardWithNumber(
+    last4: String,
+    cards: List<BalanceCard>,
+): BalanceCard? {
+    val number = realCard(last4)
+    return cards.sortedBy { it.removed }.firstOrNull { card -> card.numbers.any { realCard(it) == number } }
+}
+
+/** Why [numbers] can't be used for the card [id] (null for a new one), or null when they can. */
 fun cardNumbersProblem(
-    card: BalanceCard,
-    input: String,
-    entries: List<BalanceEntry>,
+    id: String?,
+    numbers: String,
+    cards: List<BalanceCard>,
 ): String? {
-    val numbers = parseCardNumbers(input) ?: return "Enter 4 digits for each card, for example 1234."
-    if (numbers.any { realCard(it) == ERSTE_NUMBER }) return "That number is your Erste card."
-    for ((other, taken) in cardNumbers(entries)) {
-        if (other == card) continue
-        val shared = numbers.firstOrNull { it in taken } ?: continue
-        return "$shared is already your ${other.title} card."
+    val parsed = parseCardNumbers(numbers) ?: return "Enter 4 digits for each number, for example 1234."
+    val others = cards.filter { it.id != id && !it.removed }
+    for (number in parsed) {
+        val other = cardWithNumber(number, others) ?: continue
+        return "$number is already your ${other.title} card."
     }
     return null
 }
 
-/**
- * The card an expense was paid with. Cash, transfers and unknown numbers belong to the card that
- * was the default at that time, so picking another default doesn't move what was already paid.
- */
-private fun payingCard(
-    e: BalanceExpense,
-    numbers: Map<BalanceCard, List<String>>,
-    changes: List<BalanceEntry>,
-): BalanceCard {
-    val last4 = e.cardLast4
-    if (last4 != null && !e.transfer) {
-        if (realCard(last4) == ERSTE_NUMBER) return BalanceCard.ERSTE
-        numbers.entries.firstOrNull { last4 in it.value }?.let { return it.key }
+/** Why a card can't be saved like this, or null when it can. */
+fun cardProblem(
+    id: String?,
+    name: String,
+    numbers: String,
+    cards: List<BalanceCard>,
+): String? {
+    val title = name.trim()
+    if (title.isEmpty()) return "Enter a name for the card."
+    if (title.length > MAX_CARD_NAME) return "Use at most $MAX_CARD_NAME characters for the name."
+    if (cards.any { it.id != id && !it.removed && it.title.equals(title, ignoreCase = true) }) {
+        return "You already have a card named $title."
     }
-    return changes.firstOrNull { expenseAfter(e, it.at) }?.card ?: FIRST_DEFAULT_CARD
+    return cardNumbersProblem(id, numbers, cards)
 }
 
 /** One card's balance now; [summary] is null until its balance is set. */
 data class CardBalance(
     val card: BalanceCard,
     val currency: Currency,
-    val numbers: List<String>,
     val summary: BalanceSummary?,
     /** Expenses paid with this card in another currency, per currency; never converted (D117). */
     val notCounted: Map<Currency, Long>,
     val isDefault: Boolean = false,
 )
 
-/** Every card's balance, in stack order. */
+/** The balance of every card that isn't removed; exactly one is the default. */
 fun computeCardBalances(
     entries: List<BalanceEntry>,
     expenses: List<BalanceExpense>,
+    cards: List<BalanceCard>,
 ): List<CardBalance> {
-    val numbers = cardNumbers(entries)
     val changes = defaultChanges(entries)
-    val default = defaultCard(entries)
-    val paidBy = expenses.groupBy { payingCard(it, numbers, changes) }
-    return BalanceCard.entries.map { card ->
-        val own = entries.filter { it.card == card }
+    val default = defaultCard(entries, cards)
+
+    // Cash, transfers and unknown numbers belong to the card that was the default at that time, so
+    // picking another default doesn't move what was already paid.
+    fun payingCard(e: BalanceExpense): String {
+        val last4 = e.cardLast4
+        if (last4 != null && !e.transfer) cardWithNumber(last4, cards)?.let { return it.id }
+        val change = changes.firstOrNull { expenseAfter(e, it.at) }
+        return if (change === changes.firstOrNull()) default.id else change?.card ?: FIRST_DEFAULT_CARD
+    }
+    val paidBy = expenses.groupBy(::payingCard)
+    return cards.filter { !it.removed }.map { card ->
+        val own = entries.filter { it.card == card.id }
         val since = latestSet(own)
         val currency = since?.currency ?: Currency.HUF
-        val (same, other) = (paidBy[card] ?: emptyList()).partition { it.currency == currency }
+        val (same, other) = (paidBy[card.id] ?: emptyList()).partition { it.currency == currency }
         CardBalance(
             card = card,
-            isDefault = card == default,
+            isDefault = card.id == default.id,
             currency = currency,
-            numbers = numbers[card] ?: emptyList(),
             // Money added before the card's currency changed is in the old one.
             summary = computeBalance(own.filter { it.currency == currency }, same),
             notCounted =

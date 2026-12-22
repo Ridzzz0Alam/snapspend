@@ -8,6 +8,7 @@
  *   the receipt id. Soft deletes travel as `deletedAt` inside the body.
  * - `categories`: the whole category list in order; `id` is always `all`.
  * - `aliases`: the whole store-name alias list; `id` is always `all`.
+ * - `balance`: one balance entry (D105); `card`: one of the owner's cards (D134).
  *
  * Pure TypeScript with zod only, so the Worker can bundle it too.
  */
@@ -88,11 +89,23 @@ export const balanceDocSchema = z.object({
   updatedAt: int,
   deletedAt: int.nullable(),
   /** The card this balance belongs to (D130). Missing = the main card, Erste, in forints. */
-  card: z.enum(['erste', 'revolut', 'wise', 'skrill']).optional(),
+  card: z.string().min(1).optional(),
   /** The card's currency; `amount` is in cents for EUR and USD. */
   currency: z.enum(['HUF', 'EUR', 'USD']).optional(),
-  /** Last 4 digits the card pays with, on a "set" entry: `1234,5678`. */
-  cardNumbers: nullableText.optional(),
+});
+
+/** A card the owner added, or their changes to a built-in one, whose id is its name (D134). */
+export const cardDocSchema = z.object({
+  id: z.string().min(1),
+  /** Null = the built-in card's own name, colours or numbers. */
+  name: z.string().trim().min(1).nullable(),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
+  /** Last 4 digits the card pays with: `1234,5678`. */
+  numbers: z.string().regex(/^(\d{4}(,\d{4})*)?$/).nullable(),
+  createdAt: int,
+  updatedAt: int,
+  /** When the owner removed the card; it can come back. */
+  removedAt: int.nullable(),
 });
 
 export type BalanceDoc = z.infer<typeof balanceDocSchema>;
@@ -130,6 +143,12 @@ export const syncDocSchema = z.discriminatedUnion('kind', [
     updatedAt,
     body: balanceDocSchema,
   }),
+  z.object({
+    kind: z.literal('card'),
+    id: z.string().min(1),
+    updatedAt,
+    body: cardDocSchema,
+  }),
 ]);
 
 export type SyncDoc = z.infer<typeof syncDocSchema>;
@@ -149,7 +168,7 @@ export const syncRequestSchema = z
   .superRefine((req, ctx) => {
     req.docs.forEach((d, i) => {
       if (
-        (d.kind === 'receipt' || d.kind === 'balance') &&
+        (d.kind === 'receipt' || d.kind === 'balance' || d.kind === 'card') &&
         (d.body.id !== d.id || d.body.updatedAt !== d.updatedAt)
       ) {
         ctx.addIssue({

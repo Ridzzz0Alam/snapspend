@@ -2,7 +2,8 @@ package com.snapspend.core.sync
 
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
-import com.snapspend.core.balance.isBalanceCard
+import com.snapspend.core.balance.isCardColor
+import com.snapspend.core.balance.parseCardNumbers
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -136,9 +137,20 @@ data class BalanceDoc(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val card: String = FIRST_DEFAULT_CARD.id,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val card: String = FIRST_DEFAULT_CARD,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val currency: String = "HUF",
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val cardNumbers: String? = null,
+)
+
+/** A card the owner added, or their changes to a built-in one (D134). */
+@Serializable
+data class CardDoc(
+    val id: String,
+    val name: String?,
+    val color: String?,
+    val numbers: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val removedAt: Long?,
 )
 
 @Serializable
@@ -177,6 +189,14 @@ data class BalanceSyncDoc(
     override val id: String,
     override val updatedAt: Long,
     val body: BalanceDoc,
+) : SyncDoc()
+
+@Serializable
+@SerialName("card")
+data class CardSyncDoc(
+    override val id: String,
+    override val updatedAt: Long,
+    val body: CardDoc,
 ) : SyncDoc()
 
 @Serializable
@@ -233,8 +253,17 @@ fun receiptDocProblem(doc: ReceiptDoc): String? {
 fun balanceDocProblem(doc: BalanceDoc): String? {
     if (doc.id.isEmpty()) return "id: Too small"
     if (doc.kind !in BALANCE_KINDS) return "kind: Invalid option"
-    if (!isBalanceCard(doc.card)) return "card: Invalid option"
+    if (doc.card.isEmpty()) return "card: Too small"
     if (doc.currency !in CURRENCIES) return "currency: Invalid option"
+    return null
+}
+
+/** Same as [receiptDocProblem] for a card (`cardDocSchema`). */
+fun cardDocProblem(doc: CardDoc): String? {
+    if (doc.id.isEmpty()) return "id: Too small"
+    if (doc.name?.isBlank() == true) return "name: Too small"
+    if (doc.color?.let(::isCardColor) == false) return "color: Invalid string"
+    if (parseCardNumbers(doc.numbers) == null) return "numbers: Invalid string"
     return null
 }
 
@@ -247,6 +276,7 @@ private val NUMBER_KEYS =
         "createdAt",
         "updatedAt",
         "deletedAt",
+        "removedAt",
         "transferFee",
         "receivedAmount",
         "position",
@@ -270,7 +300,9 @@ private val TEXT_KEYS =
         "time",
         "cardLast4",
         "card",
-        "cardNumbers",
+        "name",
+        "color",
+        "numbers",
         "paymentMethod",
         "imagePaths",
         "photos",

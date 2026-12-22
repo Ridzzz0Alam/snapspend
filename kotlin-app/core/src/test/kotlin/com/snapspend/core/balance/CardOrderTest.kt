@@ -1,28 +1,31 @@
 package com.snapspend.core.balance
 
-import com.snapspend.core.balance.BalanceCard.ERSTE
-import com.snapspend.core.balance.BalanceCard.REVOLUT
-import com.snapspend.core.balance.BalanceCard.SKRILL
-import com.snapspend.core.balance.BalanceCard.WISE
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+private const val SKRILL = "skrill"
+private const val WISE = "wise"
+private const val REVOLUT = "revolut"
+private const val ERSTE = ERSTE_ID
+
 class CardOrderTest {
+    private val cards = listOf(SKRILL, WISE, REVOLUT, ERSTE)
+
     @Test
     fun `without a saved order the default card is in front`() {
-        assertEquals(listOf(SKRILL, WISE, REVOLUT, ERSTE), cardOrder(null, ERSTE))
-        assertEquals(listOf(SKRILL, REVOLUT, ERSTE, WISE), cardOrder("", WISE))
+        assertEquals(listOf(SKRILL, WISE, REVOLUT, ERSTE), cardOrder(null, cards, ERSTE))
+        assertEquals(listOf(SKRILL, REVOLUT, ERSTE, WISE), cardOrder("", cards, WISE))
     }
 
     @Test
     fun `the saved order wins over the default card`() {
         val order = listOf(ERSTE, SKRILL, WISE, REVOLUT)
-        assertEquals(order, cardOrder(cardOrderText(order), ERSTE))
+        assertEquals(order, cardOrder(cardOrderText(order), cards, ERSTE))
     }
 
     @Test
     fun `a damaged saved order still has every card once`() {
-        assertEquals(listOf(SKRILL, REVOLUT, WISE, ERSTE), cardOrder("wise,nope,wise,erste", ERSTE))
+        assertEquals(listOf(SKRILL, REVOLUT, WISE, ERSTE), cardOrder("wise,nope,wise,erste", cards, ERSTE))
     }
 
     @Test
