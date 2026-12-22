@@ -124,9 +124,7 @@ fun LlmSettingsScreen(
         ) {
             SettingsGroup(
                 title = "Provider",
-                footer =
-                    "Every provider gets the same prompt, and every answer is checked the same way. Each one " +
-                        "keeps its own key and model.",
+                footer = "Each provider keeps its own key and model.",
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Dropdown(
@@ -232,7 +230,7 @@ private fun ProviderForm(
                         DropdownOption(
                             value = id,
                             title = id,
-                            subtitle = if (cloud) "On Ollama Cloud, reads images" else "On your server",
+                            subtitle = if (cloud) "Ollama Cloud, reads images" else "Your server",
                         )
                     }
             }
@@ -346,9 +344,7 @@ private fun ProviderForm(
     if (provider == AiProvider.OLLAMA) {
         SettingsGroup(
             title = "Server",
-            footer =
-                "https://ollama.com for Ollama Cloud, or the https address of a computer running Ollama. " +
-                    "Android blocks plain http addresses in this build.",
+            footer = "Use https://ollama.com or your own https server.",
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -402,7 +398,7 @@ private fun ProviderForm(
                 title = maskedKey,
                 subtitle =
                     if (keySource == ApiKeySource.ENV) {
-                        "From the .env file (development builds only). A key saved here takes priority."
+                        "From .env (debug). Saved key takes priority."
                     } else {
                         "Saved on this phone"
                     },
@@ -463,8 +459,7 @@ private fun ProviderForm(
 
     SettingsGroup(
         title = "Model",
-        footer =
-            "It must read images. The default is ${info.defaultModel}. Prices are USD per million input tokens.",
+        footer = "Needs vision support. Default is ${info.defaultModel}.",
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -480,7 +475,7 @@ private fun ProviderForm(
                 SettingsTextField(
                     value = modelInput,
                     onChange = { modelInput = it },
-                    placeholder = "Model id, e.g. provider/model-name",
+                    placeholder = "provider/model-name",
                     accessibilityLabel = "Model id",
                     autoFocus = true,
                     onDone = ::saveTypedModel,
@@ -517,9 +512,9 @@ private fun ProviderForm(
             title = "Test key",
             subtitle =
                 if (provider == AiProvider.GEMINI) {
-                    "Sends a tiny request to $model"
+                    "Sends a tiny test to $model"
                 } else {
-                    "Asks $model for one word (costs a fraction of a cent)"
+                    "Tests $model with one word"
                 },
             chevron = false,
             busy = testing,
@@ -534,7 +529,7 @@ private fun ProviderForm(
             is GeminiResult.Ok -> {
                 Banner(
                     tone = BannerTone.OK,
-                    text = "Works. Receipts will be read by ${currentResult.value.model}.",
+                    text = "Connected to ${currentResult.value.model}.",
                 )
             }
             is GeminiResult.Err -> {
@@ -547,7 +542,7 @@ private fun ProviderForm(
                     val detail = currentResult.error.detail
                     if (detail != null) {
                         val prefix =
-                            currentResult.error.status?.let { "HTTP $it: " } ?: ""
+                            currentResult.error.status?.let { "HTTP $it, " } ?: ""
                         SnapText(
                             text = "$prefix$detail",
                             color = c.muted,

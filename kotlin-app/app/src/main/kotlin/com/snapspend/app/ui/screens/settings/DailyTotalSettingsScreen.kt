@@ -94,7 +94,7 @@ fun DailyTotalSettingsScreen(
                     message =
                         DailyMessage(
                             BannerTone.OK,
-                            "The daily total now comes at ${formatClock(hour, minute)}.",
+                            "Daily total set for ${formatClock(hour, minute)}.",
                         )
                 }
             },
@@ -106,7 +106,7 @@ fun DailyTotalSettingsScreen(
             message =
                 DailyMessage(
                     BannerTone.ERROR,
-                    "Notifications are off for Snap Spend. Switch them on first.",
+                    "Notifications are off. Enable them first.",
                 )
             return
         }
@@ -115,7 +115,7 @@ fun DailyTotalSettingsScreen(
             message =
                 DailyMessage(
                     BannerTone.OK,
-                    "Sent. Today's total is ${formatAmount(r.total)} Ft. Check the notification shade.",
+                    "Sent. Today is ${formatAmount(r.total)} Ft.",
                 )
         } catch (e: Exception) {
             message = DailyMessage(BannerTone.ERROR, "Could not send it. ${e.message}")
@@ -135,14 +135,12 @@ fun DailyTotalSettingsScreen(
         ) {
             SettingsGroup(
                 title = "Daily total",
-                footer =
-                    "Every day at this time Snap Spend shows the day's total spending, also when it is 0 Ft. " +
-                        "Tap it to open that day on Home. It works while the app is closed.",
+                footer = "Shows daily spending at this time even if 0 Ft.",
             ) {
                 SettingsRow(
                     icon = if (settings.enabled) "notifications_active" else "notifications_off",
                     title = "Daily total notification",
-                    subtitle = if (settings.enabled) "On, every day at $time" else "Off",
+                    subtitle = if (settings.enabled) "Daily at $time" else "Off",
                     subtitleTone = if (settings.enabled) "ok" else "muted",
                     switchValue = settings.enabled,
                     onPress = ::toggle,
@@ -166,7 +164,7 @@ fun DailyTotalSettingsScreen(
             }
             if (settings.enabled && !allowed) {
                 SettingsGroup(
-                    footer = "Android is blocking Snap Spend's notifications, so the daily total can't appear.",
+                    footer = "Notifications are blocked in Android settings.",
                 ) {
                     SettingsRow(
                         icon = "notifications_off",
@@ -180,9 +178,7 @@ fun DailyTotalSettingsScreen(
             if (settings.enabled && allowed && !exact) {
                 Banner(
                     tone = BannerTone.WARN,
-                    text =
-                        "Android doesn't allow exact alarms for Snap Spend, so the notification may come a few " +
-                            "minutes late.",
+                    text = "Exact alarms are off so notifications may arrive late.",
                 )
             }
             message?.let { Banner(tone = it.tone, text = it.text) }

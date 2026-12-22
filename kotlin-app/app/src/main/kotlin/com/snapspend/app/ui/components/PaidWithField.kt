@@ -55,7 +55,7 @@ internal fun PaidWithField(
                 } else {
                     Dialogs.showAlert(
                         title = "$label has no number yet",
-                        message = "Add its last 4 digits first: tap the main balance, open $label, then Edit card.",
+                        message = "Add its last 4 digits first: open Cards, $label, then Edit card.",
                     )
                 }
             },

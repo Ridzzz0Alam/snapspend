@@ -124,14 +124,14 @@ fun NotificationCard(
         val message =
             if (notification.kind == NotificationKind.DUPLICATE) {
                 if (notification.receipts.size == 1) {
-                    "This Google Wallet payment looks like an expense you already saved.\n" +
+                    "This Wallet payment looks like a saved expense.\n" +
                         "${describe(notification.receipts[0], today)}\n" +
-                        "Merge them so it's counted once?"
+                        "Merge so it's counted once?"
                 } else {
-                    "This Google Wallet payment has the same amount as ${notification.receipts.size} saved expenses. Merge it with one of them?"
+                    "This Wallet payment matches ${notification.receipts.size} saved expenses. Merge with one?"
                 }
             } else {
-                "Google Wallet payment, waiting for its receipt."
+                "Waiting for a receipt."
             }
         SnapText(text = message, color = c.text, fontSize = 14f, lineHeight = 20f)
 
@@ -213,7 +213,7 @@ fun NotificationCard(
                             withContext(Dispatchers.IO) {
                                 setWalletNoReceipt(db, w.id, true)
                             }
-                            showToast("Saved, no receipt for this payment", ToastTone.OK)
+                            showToast("Marked as no receipt", ToastTone.OK)
                         }
                     },
                     modifier = Modifier.weight(1f),

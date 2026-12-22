@@ -118,7 +118,7 @@ fun NotificationPopup(
                         fontWeight = 700,
                     )
                     SnapText(
-                        text = "Anything you skip stays in the bell on Home.",
+                        text = "Skipped items stay in the bell on Home.",
                         color = c.muted,
                         fontSize = 13f,
                     )

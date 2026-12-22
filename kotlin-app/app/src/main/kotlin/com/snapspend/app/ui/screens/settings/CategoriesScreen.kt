@@ -124,7 +124,7 @@ fun CategoriesScreen(
         if (to == from) return
         run {
             val n = renameCategory(db, from, to)
-            "Renamed \"$from\" to \"$to\"${if (n > 0) "; ${receiptsText(n)} updated" else ""}."
+            "Renamed \"$from\" to \"$to\"${if (n > 0) " (${receiptsText(n)} updated)" else ""}."
         }
     }
 
@@ -147,7 +147,7 @@ fun CategoriesScreen(
                     AlertButton("Delete", AlertButtonStyle.DESTRUCTIVE) {
                         run {
                             val n = deleteCategory(db, name)
-                            "Deleted \"$name\"${if (n > 0) "; ${receiptsText(n)} moved to \"$FALLBACK_CATEGORY\"" else ""}."
+                            "Deleted \"$name\"${if (n > 0) " (${receiptsText(n)} moved to \"$FALLBACK_CATEGORY\")" else ""}."
                         }
                     },
                 ),
@@ -165,9 +165,7 @@ fun CategoriesScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SnapText(
-                text =
-                    "Gemini sorts every item into one of these. The order here is the order in pickers and " +
-                        "filters. Renaming or deleting also changes saved items.",
+                text = "Used to sort receipt items. Changes apply to saved items.",
                 color = c.muted,
                 fontSize = 13f,
                 lineHeight = 18f,

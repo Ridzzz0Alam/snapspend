@@ -113,7 +113,7 @@ fun SettingsHomeScreen(
             photos =
                 "${
                     if (retention == Retention.NEVER) "Keep forever" else "Delete after ${retention.label}"
-                }, ${formatBytes(bytes.toDouble())} used"
+                }, ${formatBytes(bytes.toDouble())}"
             val needs =
                 withContext(Dispatchers.IO) {
                     try {
@@ -145,7 +145,7 @@ fun SettingsHomeScreen(
                 if (ok) {
                     SummaryLine("$who, ${config.model}", "ok")
                 } else {
-                    SummaryLine("$who, no API key yet", "warn")
+                    SummaryLine("$who, no API key", "warn")
                 }
         }
     }
@@ -317,7 +317,7 @@ fun SettingsHomeScreen(
                 SettingsRow(
                     icon = "backup",
                     title = "Backup & export",
-                    subtitle = "Excel export, JSON backup and import",
+                    subtitle = "Excel export, backup and import",
                     onPress = onOpenBackup,
                 )
             }

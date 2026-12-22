@@ -82,11 +82,8 @@ fun BackupSettingsScreen(
 
     fun confirmImport() {
         Dialogs.showAlert(
-            title = "Import a backup?",
-            message =
-                "Expenses in the file are merged with the ones on this phone. New ones are added, and an " +
-                    "expense is replaced only if the file has a newer version. Nothing on this phone is " +
-                    "deleted unless it was deleted in the backup.",
+            title = "Import backup?",
+            message = "Merges the backup with this phone. Newer changes win, also deletions.",
             buttons =
                 listOf(
                     AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -109,7 +106,7 @@ fun BackupSettingsScreen(
         ) {
             SettingsGroup(
                 title = "Export",
-                footer = "An .xlsx file with an Items sheet and a Receipts sheet. Opens in Google Sheets or Excel.",
+                footer = "Exports Items and Receipts sheets (.xlsx).",
             ) {
                 SettingsRow(
                     icon = "table_chart",
@@ -123,9 +120,7 @@ fun BackupSettingsScreen(
             }
             SettingsGroup(
                 title = "Backup",
-                footer =
-                    "The backup holds all receipts, items, categories and store names (not the photos). " +
-                        "Save it to Google Drive or your files; import it on this or another phone to merge.",
+                footer = "Saves expenses, cards, categories and store names, not photos. Import it on any phone to merge.",
             ) {
                 SettingsRow(
                     icon = "backup",

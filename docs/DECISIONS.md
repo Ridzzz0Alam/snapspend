@@ -530,3 +530,4 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Text on a photo:** light or dark by the part behind the balance, not by the whole card.
   - **Saving** the card and its photo goes on when the owner leaves the screen meanwhile.
   - Not done: softer covers (a blur can sometimes be undone) and syncing photos (drawn cards look the same on every phone).
+- **D147. Shorter texts in the app** (owner's choice 2026-12-22). Hints, footers and dialogs are shorter. Kept in full, because it matters: what a card photo must hide, that only Google Wallet notifications are read, what gets deleted, that cash and transfers go to the default card, and that phone payments can print another card number. Separators stay commas, not dots or arrows (D102).

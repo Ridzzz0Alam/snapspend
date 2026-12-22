@@ -1040,7 +1040,7 @@ private fun latestEntrySubtitle(
             receipt.walletKey != null -> "Wallet"
             else -> "Expense"
         }
-    return "$datePart · $detail"
+    return "$datePart, $detail"
 }
 
 private fun receiptLineText(

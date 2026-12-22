@@ -51,10 +51,10 @@ private fun receiptsText(n: Int): String = "$n receipt${if (n == 1) "" else "s"}
 private fun subtitleFor(option: Retention): String =
     when (option) {
         Retention.NEVER -> "Keep every photo"
-        Retention.ONE_MONTH -> "Delete photos of receipts older than 1 month"
-        Retention.THREE_MONTHS -> "Delete photos of receipts older than 3 months"
-        Retention.SIX_MONTHS -> "Delete photos of receipts older than 6 months"
-        Retention.ONE_YEAR -> "Delete photos of receipts older than 1 year"
+        Retention.ONE_MONTH -> "Older than 1 month"
+        Retention.THREE_MONTHS -> "Older than 3 months"
+        Retention.SIX_MONTHS -> "Older than 6 months"
+        Retention.ONE_YEAR -> "Older than 1 year"
     }
 
 @Composable
@@ -104,9 +104,8 @@ fun PhotosSettingsScreen(
             Dialogs.showAlert(
                 title = "Delete old photos?",
                 message =
-                    "The photos of ${receiptsText(preview.receipts)} dated before ${formatLogDate(cutoff)} " +
-                        "(${formatBytes(preview.bytes.toDouble())}) will be deleted now, and older photos from then on. " +
-                        "The receipts, items and totals stay.",
+                    "Deletes photos from ${receiptsText(preview.receipts)} before ${formatLogDate(cutoff)} " +
+                        "(${formatBytes(preview.bytes.toDouble())}) now, and older ones from then on. Receipts and totals stay.",
                 buttons =
                     listOf(
                         AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -136,9 +135,7 @@ fun PhotosSettingsScreen(
             SettingsGroup(
                 plain = true,
                 title = "Delete old photos",
-                footer =
-                    "Age is by the receipt's date. Only photos are deleted; receipts, items and totals are " +
-                        "always kept. Photos are not in the backup.",
+                footer = "Deletes photos only. Receipts and totals always stay.",
             ) {
                 val selected = option
                 RETENTION_OPTIONS.forEachIndexed { index, o ->

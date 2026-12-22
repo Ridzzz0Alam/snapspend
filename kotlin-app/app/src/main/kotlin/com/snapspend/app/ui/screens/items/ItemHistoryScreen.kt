@@ -208,7 +208,7 @@ fun ItemHistoryScreen(
                         )
                         if (pointCount == 1) {
                             SnapText(
-                                text = "Bought once so far. The line appears from the 2nd purchase.",
+                                text = "Line appears after 2 purchases.",
                                 color = c.muted,
                                 fontSize = 13f,
                             )

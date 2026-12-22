@@ -135,11 +135,8 @@ fun WalletCloudScreen(
                     }
                 if (tile.linked) {
                     Dialogs.showAlert(
-                        title = "Already has a payment",
-                        message =
-                            "${tile.store}, ${formatLogDate(
-                                tile.date,
-                            )} is already linked to a Google Wallet payment, so this payment can't be added to it.",
+                        title = "Already linked",
+                        message = "${tile.store} (${formatLogDate(tile.date)}) is already linked to a Wallet payment.",
                         buttons = viewButtons + AlertButton("OK", AlertButtonStyle.CANCEL),
                     )
                     return
@@ -151,12 +148,11 @@ fun WalletCloudScreen(
                     Dialogs.showAlert(
                         title = "Use this receipt?",
                         message =
-                            "${r.store}, ${formatFt(total)}, ${whenText(r)}.\n\n" +
-                                "The Google Wallet payment of ${formatFt(currentWallet.printedTotal)} " +
-                                "is merged into this expense, so the purchase is counted once." +
+                            "${r.store}, ${formatFt(total)}, ${whenText(r)}\n\n" +
+                                "Merges the ${formatFt(currentWallet.printedTotal)} Wallet payment into this expense." +
                                 (
                                     if (differs) {
-                                        "\n\nThe amounts differ. The expense keeps its own total of ${formatFt(total)}."
+                                        "\n\nAmounts differ. Keeps ${formatFt(total)}."
                                     } else {
                                         ""
                                     }
@@ -229,14 +225,14 @@ fun WalletCloudScreen(
                         SnapText(text = whenText(currentWallet), color = c.muted)
                     }
                     SnapText(
-                        text = "Receipt photos from both phones. Tap the receipt for this payment.",
+                        text = "Tap a receipt photo to match this payment.",
                         color = c.muted,
                     )
                     if (months.isEmpty()) {
                         EmptyStateGraphic(
                             kind = "receipts",
                             title = "No receipt photos yet",
-                            subtitle = "Photos of the receipts you scan on either phone show up here.",
+                            subtitle = "Scanned receipt photos appear here.",
                         )
                     } else {
                         for (month in months) {

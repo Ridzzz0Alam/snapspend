@@ -190,7 +190,7 @@ fun StoresScreen(
                                             message =
                                                 StoreMessage(
                                                     BannerTone.OK,
-                                                    "Saved, and ${receiptsText(changed)} renamed to \"${saved.canonical}\".",
+                                                    "Renamed ${receiptsText(changed)} to \"${saved.canonical}\".",
                                                 )
                                         }
                                     },
@@ -206,8 +206,7 @@ fun StoresScreen(
         val wasEditing = form.editing == alias.raw
         Dialogs.showAlert(
             title = "Remove \"${alias.raw}\"?",
-            message =
-                "New expenses from \"${alias.raw}\" will keep the printed name. Saved expenses don't change.",
+            message = "Future receipts will keep the printed name. Saved ones stay.",
             buttons =
                 listOf(
                     AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -246,9 +245,7 @@ fun StoresScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SnapText(
-                text =
-                    "When a receipt's store matches a printed name (ignoring capitals and spaces), it is " +
-                        "saved under the display name. For example INTERSPAR becomes SPAR (Interspar).",
+                text = "Maps printed store names to a cleaner display name.",
                 color = c.muted,
                 fontSize = 13f,
                 lineHeight = 18f,
@@ -273,7 +270,7 @@ fun StoresScreen(
                     onChangeText = { setField("raw", it) },
                     label = "Printed name",
                     error = errors?.raw,
-                    placeholder = "e.g. TESCO GLOBAL ÁRUHÁZAK",
+                    placeholder = "TESCO GLOBAL ÁRUHÁZAK",
                     autoCapitalize = "characters",
                 )
                 if (form.editing == null && suggestions.isNotEmpty()) {
@@ -309,7 +306,7 @@ fun StoresScreen(
                     onChangeText = { setField("canonical", it) },
                     label = "Show as",
                     error = errors?.canonical,
-                    placeholder = "e.g. TESCO",
+                    placeholder = "TESCO",
                     autoCapitalize = "words",
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

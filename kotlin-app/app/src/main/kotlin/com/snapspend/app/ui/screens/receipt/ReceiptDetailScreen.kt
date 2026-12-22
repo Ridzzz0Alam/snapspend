@@ -236,8 +236,8 @@ private fun ReceiptView(
             }
         }
         Dialogs.showAlert(
-            title = "Add the receipt",
-            message = "How would you like to add the receipt for this payment?",
+            title = "Add receipt",
+            message = "Choose how to add the receipt.",
             buttons =
                 listOf(
                     AlertButton("Scan receipt") {
@@ -282,7 +282,7 @@ private fun ReceiptView(
             val kindSuffix =
                 when {
                     stored.kind == "transfer" -> ", transfer"
-                    stored.kind != "scanned" -> ", ${if (stored.kind == "manual") "added by hand" else "total only"}"
+                    stored.kind != "scanned" -> ", ${if (stored.kind == "manual") "manual" else "total only"}"
                     else -> ""
                 }
             SnapText(
@@ -365,7 +365,7 @@ private fun ReceiptView(
         if (check != null && !check.ok) {
             Banner(
                 tone = BannerTone.WARN,
-                text = "Items add up to ${money(check.computed)}, the receipt says ${money(check.printed)}.",
+                text = "Items total ${money(check.computed)} vs receipt ${money(check.printed)}.",
             )
         }
 
@@ -554,9 +554,9 @@ private fun ReceiptView(
                             onBack()
                             showToast(
                                 if (wasMarked) {
-                                    "Already saved as no receipt"
+                                    "Already marked as no receipt"
                                 } else {
-                                    "Saved, no receipt for this payment"
+                                    "Marked as no receipt"
                                 },
                                 ToastTone.OK,
                             )
@@ -690,7 +690,7 @@ private fun DetailForm(
                         }
                         val fresh = if (ok) getReceipt(db, stored.id) else null
                         if (fresh == null) {
-                            EditOutcome.Error("This receipt was deleted meanwhile; nothing was saved.")
+                            EditOutcome.Error("This receipt was deleted. Nothing saved.")
                         } else {
                             EditOutcome.Saved(fresh)
                         }
@@ -739,7 +739,7 @@ private fun DetailForm(
             message =
                 "${stored.store}, ${formatLogDate(stored.date)}, " +
                     "${formatMoney(receiptTotal(stored.toReceiptData()), currencyOf(stored.currency))}. " +
-                    "It will disappear from every list and total.",
+                    "This removes it from all totals.",
             buttons =
                 listOf(
                     AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -816,8 +816,7 @@ private fun DetailForm(
         if ((canChangeType || draft.simple) && mode == ExpenseMode.TRANSFER && stored.kind != "transfer") {
             Banner(
                 tone = BannerTone.OK,
-                text =
-                    "Saved as a transfer, this leaves the spending totals, graphs and Daily Log. Your main balance stays the same.",
+                text = "Transfers leave spending totals. Your balance stays the same.",
             )
         }
 

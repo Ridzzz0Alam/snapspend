@@ -111,9 +111,9 @@ fun reviewWalletDuplicates(
                         Dialogs.showAlert(
                             title = "Same purchase?",
                             message =
-                                "Google Wallet payment\n${line(dup.wallet)}\n\nSaved expense\n" +
+                                "Google Wallet\n${line(dup.wallet)}\n\nSaved expense\n" +
                                     "${describeWalletMatch(r, ::formatFt)}\n\n" +
-                                    "Merge them so it's counted once? The expense stays and is marked paid with Google Wallet.",
+                                    "Merge so it's counted once?",
                             buttons =
                                 listOf(
                                     keepBoth,
@@ -128,10 +128,10 @@ fun reviewWalletDuplicates(
                                 AlertButton(shortLabel(r)) { choose(ReviewChoice.Merge(r.id)) }
                             }
                         Dialogs.showAlert(
-                            title = "Which expense is this payment?",
+                            title = "Which expense?",
                             message =
-                                "Google Wallet payment\n${line(dup.wallet)}\n\n" +
-                                    "${dup.receipts.size} saved expenses have the same amount. Merge the payment with one of them?",
+                                "Google Wallet\n${line(dup.wallet)}\n\n" +
+                                    "${dup.receipts.size} expenses match this amount. Merge with one?",
                             buttons = receiptButtons + keepBoth,
                             cancelable = true,
                             onDismiss = { choose(ReviewChoice.Stop) },

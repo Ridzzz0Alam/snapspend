@@ -57,11 +57,11 @@ fun AddSheet(
         val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val options =
             listOf(
-                AddOption("document_scanner", "Scan receipt", "Long receipts can have several pages") {
+                AddOption("document_scanner", "Scan receipt", "Scan one or more pages") {
                     onClose()
                     onScan()
                 },
-                AddOption("photo_library", "From gallery", "Each photo becomes its own expense") {
+                AddOption("photo_library", "From gallery", "Each photo becomes one expense") {
                     onClose()
                     onGallery()
                 },
@@ -69,7 +69,7 @@ fun AddSheet(
                     onClose()
                     onAddExpense()
                 },
-                AddOption("savings", "Add money", "Money in, raises the main balance") {
+                AddOption("savings", "Add money", "Top up your balance") {
                     onClose()
                     onAddMoney()
                 },

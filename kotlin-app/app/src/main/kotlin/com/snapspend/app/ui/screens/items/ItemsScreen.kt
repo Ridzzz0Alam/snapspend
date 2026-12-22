@@ -200,7 +200,7 @@ fun ItemsScreen(
                     title = if (noItems) "No items yet" else "No items match",
                     subtitle =
                         if (noItems) {
-                            "Scan a receipt to build your item tracker and price history."
+                            "Scan a receipt to track items and prices."
                         } else {
                             "Try clearing a filter or changing your search."
                         },

@@ -197,7 +197,7 @@ private fun OwnColor(
                 }
             },
             placeholder = "#1D4ED8",
-            error = if (parseCardColor(text) == null) "Use 6 digits or letters A to F, for example #1D4ED8." else null,
+            error = if (parseCardColor(text) == null) "Enter a 6-digit hex code like #1D4ED8." else null,
             autoCapitalize = "characters",
         )
     }

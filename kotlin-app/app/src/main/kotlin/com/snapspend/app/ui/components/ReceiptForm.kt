@@ -153,9 +153,7 @@ fun ReceiptForm(
         if (duplicates.isNotEmpty()) {
             Banner(
                 tone = BannerTone.WARN,
-                text =
-                    "This may be a duplicate. An expense from ${duplicates[0].store} on this date " +
-                        "with the same total is already saved. You can still save.",
+                text = "Possible duplicate: ${duplicates[0].store}, same date and total. You can still save.",
             )
         }
         if (showItems && hasItems) {
@@ -163,11 +161,11 @@ fun ReceiptForm(
                 tone = if (totals.ok) BannerTone.OK else BannerTone.WARN,
                 text =
                     if (totals.ok) {
-                        "Items add up to the printed total (${formatMoney(totals.printed, draft.currency)})."
+                        "Items match total (${formatMoney(totals.printed, draft.currency)})."
                     } else {
-                        "Items add up to ${formatMoney(totals.computed, draft.currency)}, receipt says " +
-                            "${formatMoney(totals.printed, draft.currency)} (difference " +
-                            "${formatMoney(totals.diff, draft.currency)}). Check the rows below."
+                        "Items total ${formatMoney(totals.computed, draft.currency)} vs receipt " +
+                            "${formatMoney(totals.printed, draft.currency)} (diff " +
+                            "${formatMoney(totals.diff, draft.currency)})."
                     },
             )
         }
@@ -184,9 +182,9 @@ fun ReceiptForm(
                     },
                 placeholder =
                     when {
-                        transfer -> "e.g. Mum, Skrill"
-                        draft.pass -> "e.g. DKV monthly pass"
-                        else -> "e.g. Coffee, phone top-up, T-shirt"
+                        transfer -> "Mum or Skrill"
+                        draft.pass -> "DKV monthly pass"
+                        else -> "Coffee or T-shirt"
                     },
                 value = draft.what,
                 onChangeText = { onChange(draft.copy(what = it)) },
@@ -210,7 +208,7 @@ fun ReceiptForm(
             if (!transfer && !draft.pass) {
                 FormField(
                     label = "Store (optional)",
-                    placeholder = "e.g. Tesco",
+                    placeholder = "Tesco",
                     value = draft.store,
                     onChangeText = { onChange(draft.copy(store = it)) },
                     error = errors["store"],
@@ -229,8 +227,8 @@ fun ReceiptForm(
                     },
                 placeholder =
                     when {
-                        transfer -> "e.g. Mum, Skrill"
-                        draft.pass -> "e.g. DKV monthly pass"
+                        transfer -> "Mum or Skrill"
+                        draft.pass -> "DKV monthly pass"
                         else -> null
                     },
                 value = draft.store,
@@ -406,7 +404,7 @@ fun ReceiptForm(
                 },
             )
             SnapText(
-                text = "Points (e.g. SPAR Repont) are a way of paying, so they don’t reduce the item total.",
+                text = "Points count as payment and don't reduce the item total.",
                 color = c.muted,
                 fontSize = 12f,
             )
@@ -414,7 +412,7 @@ fun ReceiptForm(
 
         if (transfer) {
             FormField(
-                label = "Transfer fee (Ft, optional)",
+                label = "Transfer fee in Ft (optional)",
                 value = draft.fee,
                 onChangeText = { onChange(draft.copy(fee = it)) },
                 error = errors["fee"],

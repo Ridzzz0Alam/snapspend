@@ -70,9 +70,8 @@ private fun modeLabel(mode: ExpenseMode): String =
 private fun modeHint(mode: ExpenseMode): String =
     when (mode) {
         ExpenseMode.EXPENSE -> ""
-        ExpenseMode.TRANSFER ->
-            "Money sent to someone: home, a friend, Skrill. It lowers your balance but stays out of the spending totals and the Daily Log."
-        ExpenseMode.PASS -> "A bus, tram or train pass. The 23:30 notification reminds you the evening before it ends."
+        ExpenseMode.TRANSFER -> "Lowers your balance. Not counted as spending."
+        ExpenseMode.PASS -> "Reminds you at 23:30 the evening before it expires."
     }
 
 private fun initialExpenseDraft(mode: String?): ReceiptDraft {

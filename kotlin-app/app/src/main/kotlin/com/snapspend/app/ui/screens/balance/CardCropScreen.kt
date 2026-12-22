@@ -77,7 +77,7 @@ internal fun CardCropScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .clipToBounds()
-                    .semantics { contentDescription = "Your picture, with a frame for the card" }
+                    .semantics { contentDescription = "Card crop frame" }
                     .pointerInput(picture) {
                         detectTransformGestures { at, pan, zoom, _ ->
                             if (locked) return@detectTransformGestures
@@ -118,7 +118,7 @@ internal fun CardCropScreen(
         }
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SnapText(
-                text = "Drag the picture and zoom with two fingers until the card fills the frame. Your own picture isn't changed.",
+                text = "Drag and pinch to fit the card.",
                 color = c.muted,
                 fontSize = 13f,
                 lineHeight = 19f,

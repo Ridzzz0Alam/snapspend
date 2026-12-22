@@ -133,8 +133,8 @@ private fun ArrangeFooter(
     ) {
         SnapText(
             text =
-                (if (holdFirst) "Hold a card, then drag it up or down." else "Drag a card up or down.") +
-                    " The card at the bottom lies in front.",
+                (if (holdFirst) "Hold and drag a card to reorder." else "Drag a card to reorder.") +
+                    " Bottom card is in front.",
             color = LocalSnapPalette.current.muted,
             fontSize = 13f,
             lineHeight = 19f,

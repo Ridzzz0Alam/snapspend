@@ -79,12 +79,12 @@ internal fun MainBalanceDetails(
         BreakdownLine(label = "Spent and sent since", value = "- ${formatMoney(breakdown.spent, currency)}")
         records.firstOrNull { it.entry.kind == BalanceKind.ADD }?.let {
             BreakdownLine(
-                label = "Last money added, ${whenText(it.entry.at)}",
+                label = "Last added (${whenText(it.entry.at)})",
                 value = "+ ${formatMoney(it.entry.amount, it.entry.currency)}",
             )
         }
         records.firstOrNull { it.entry.kind == BalanceKind.SET }?.let {
-            BreakdownLine(label = "Last balance set, ${whenText(it.entry.at)}", value = it.card.title)
+            BreakdownLine(label = "Last set (${whenText(it.entry.at)})", value = it.card.title)
         }
     }
 }
@@ -100,8 +100,8 @@ internal fun MoneyRecords(
         SettingsGroup(title = "Money records") {
             SettingsRow(
                 icon = "account_balance",
-                title = "Nothing here yet",
-                subtitle = "Balances you set and money you add show up here.",
+                title = "Nothing yet",
+                subtitle = "Added money and balance updates appear here.",
             )
         }
         return
@@ -143,7 +143,7 @@ private fun RecordRow(
                 .fillMaxWidth()
                 .clickable(role = Role.Button) {
                     askDelete(
-                        message = "${record.card.title}: $title, $amount. The balance is worked out again without it.",
+                        message = "${record.card.title}, $title $amount. Your balance will update.",
                         onDelete = { onDelete(entry.id) },
                     )
                 }.semantics(mergeDescendants = true) {

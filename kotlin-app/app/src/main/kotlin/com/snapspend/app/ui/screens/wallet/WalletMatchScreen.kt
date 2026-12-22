@@ -150,7 +150,7 @@ fun WalletMatchScreen(
                     SnapText(text = whenText(currentWallet), color = c.muted)
                 }
                 SnapText(
-                    text = "Pick the saved expense for this payment. Tap a photo to check the receipt.",
+                    text = "Pick the matching expense. Tap a photo to zoom.",
                     color = c.muted,
                 )
                 Row(
@@ -192,8 +192,7 @@ fun WalletMatchScreen(
                 } else if (list.isEmpty()) {
                     val label = MATCH_RANGES.firstOrNull { it.first == days }?.second ?: ""
                     SnapText(
-                        text =
-                            "No saved expense within $label of this payment. Try a longer range, or scan the receipt instead.",
+                        text = "No matching expense within $label. Try a longer range or scan the receipt.",
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         color = c.muted,
                         textAlign = TextAlign.Center,
@@ -209,12 +208,11 @@ fun WalletMatchScreen(
                             Dialogs.showAlert(
                                 title = "Match this expense?",
                                 message =
-                                    "${item.store}, ${formatFt(total)}, ${whenText(item)}.\n\n" +
-                                        "The Google Wallet payment of ${formatFt(currentWallet.printedTotal)} " +
-                                        "is merged into it, so the purchase is counted once." +
+                                    "${item.store}, ${formatFt(total)}, ${whenText(item)}\n\n" +
+                                        "Merges the ${formatFt(currentWallet.printedTotal)} Wallet payment into it." +
                                         (
                                             if (differs) {
-                                                "\n\nThe amounts differ. The expense keeps its own total of ${formatFt(total)}."
+                                                "\n\nAmounts differ. Keeps ${formatFt(total)}."
                                             } else {
                                                 ""
                                             }

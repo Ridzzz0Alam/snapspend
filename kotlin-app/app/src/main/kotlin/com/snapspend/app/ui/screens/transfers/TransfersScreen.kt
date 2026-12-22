@@ -159,14 +159,14 @@ fun TransfersScreen(
                             "No transfers this month"
                         } else {
                             "${summary.count} transfer${if (summary.count == 1) "" else "s"}" +
-                                (if (summary.fees > 0) ", ${formatFt(summary.fees)} in fees" else "")
+                                (if (summary.fees > 0) ", ${formatFt(summary.fees)} fees" else "")
                         },
                     color = c.muted,
                     fontSize = 13f,
                     textAlign = TextAlign.Center,
                 )
                 SnapText(
-                    text = "Transfers lower your main balance but aren’t counted as spending.",
+                    text = "Transfers lower your balance but aren't spending.",
                     color = c.muted,
                     fontSize = 12f,
                     textAlign = TextAlign.Center,

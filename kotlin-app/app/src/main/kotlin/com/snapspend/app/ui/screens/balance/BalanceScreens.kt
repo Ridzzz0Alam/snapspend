@@ -291,7 +291,7 @@ fun BalanceCardScreen(
                         )
                         balance.notCounted.forEach { (currency, total) ->
                             BreakdownLine(
-                                label = "Paid in ${currencyName(currency)}, not taken off",
+                                label = "Paid in ${currencyName(currency)} (not deducted)",
                                 value = formatMoney(total, currency),
                             )
                         }
@@ -323,29 +323,27 @@ internal fun parseAmount(
 
 internal fun amountProblem(currency: Currency): String =
     if (currency == Currency.HUF) {
-        "Enter the amount in whole forints, for example 78000."
+        "Enter whole forints like 78000."
     } else {
-        "Enter the amount in ${currency.name}, for example 120.50."
+        "Enter an amount in ${currency.name} like 120.50."
     }
 
 internal fun currencyName(currency: Currency): String = if (currency == Currency.HUF) "Ft" else currency.name
 
 private fun cardHint(b: CardBalance): String {
-    val name = b.card.title
     val numbers = b.card.numbers
     val shown = numbers.joinToString(" or ") { "•••• $it" }
     return when {
         b.summary == null ->
-            "Set the balance to the amount on this card now. Expenses after that lower it; money you add raises it." +
-                if (numbers.isEmpty()) " Add the card's last 4 digits under Edit card." else ""
+            "Set this card's current balance." +
+                if (numbers.isEmpty()) " Add the last 4 digits in Edit card." else ""
         b.isDefault && numbers.isEmpty() ->
-            "Your default card: cash, transfers and expenses with no known card number lower it."
+            "Default card. Cash, transfers and unknown cards deduct here."
         b.isDefault ->
-            "Your default card: expenses paid with $shown lower it, and so do cash, transfers and expenses with " +
-                "no known card number."
+            "Default card ($shown). Cash, transfers and unknown cards also deduct here."
         numbers.isEmpty() ->
-            "No card number yet, so no expense lowers this balance. Add the last 4 digits under Edit card."
-        else -> "Expenses paid with $shown lower this balance."
+            "Add the last 4 digits in Edit card to track spending."
+        else -> "Tracks expenses paid with $shown."
     }
 }
 
@@ -363,12 +361,7 @@ private fun CardOptions(
         SettingsRow(
             icon = "credit_card",
             title = "Default card",
-            subtitle =
-                if (balance.isDefault) {
-                    "Yes. Cash and unknown card numbers lower it"
-                } else {
-                    "No. Tap to use $name by default"
-                },
+            subtitle = if (balance.isDefault) "Yes" else "No. Tap to change",
             chevron = !balance.isDefault,
             onPress =
                 if (balance.isDefault) {
@@ -388,7 +381,7 @@ private fun CardOptions(
         SettingsRow(
             icon = "edit",
             title = "Edit card",
-            subtitle = "Name, look, photo and last 4 digits",
+            subtitle = "Look and details",
             onPress = onEdit,
         )
         SettingsDivider()
@@ -416,9 +409,7 @@ private fun askRemove(
     }
     Dialogs.showAlert(
         title = "Remove $name?",
-        message =
-            "It leaves your cards, and its balance no longer counts in the main balance. Everything is kept, and you can " +
-                "bring it back from the Cards screen.",
+        message = "Hides this card from your main balance. History stays and you can restore it later.",
         buttons =
             listOf(
                 AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -433,17 +424,15 @@ private fun askDefault(
 ) {
     val name = balance.card.title
     if (balance.summary == null) {
-        Dialogs.showAlert(title = "Set the balance first", message = "$name needs a balance before it can be the default card.")
+        Dialogs.showAlert(title = "Set balance first", message = "$name needs a balance first.")
         return
     }
     val unit = currencyName(balance.currency)
     val foreign =
-        if (balance.currency == Currency.HUF) "" else " $name is in $unit, so expenses and transfers in Ft are not taken off it."
+        if (balance.currency == Currency.HUF) "" else " $name is in $unit, so Ft spending won't deduct from it."
     Dialogs.showAlert(
         title = "Use $name by default?",
-        message =
-            "From now on, cash, transfers and expenses with no known card number lower $name. " +
-                "What you already paid stays where it is.$foreign",
+        message = "New cash, transfers and unknown card payments will deduct from $name. Past ones stay where they are.$foreign",
         buttons =
             listOf(
                 AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -460,9 +449,9 @@ private fun askCurrency(
     Dialogs.showAlert(
         title = "${balance.card.title} currency",
         message =
-            "Now ${currencyName(balance.currency)}. Nothing is converted: you enter the balance in the new currency next." +
+            "Now ${currencyName(balance.currency)}. Nothing is converted. Enter the new balance next." +
                 if (balance.isDefault) {
-                    " This is your default card: in EUR or USD, expenses and transfers in Ft are not taken off it."
+                    " Ft spending won't deduct from a default card in EUR or USD."
                 } else {
                     ""
                 },
@@ -499,7 +488,7 @@ private fun History(
             val amount = formatMoney(entry.amount, currencyOf(entry.currency))
             val title =
                 when (entry.kind) {
-                    "default" -> "Made the default card"
+                    "default" -> "Made default card"
                     "set" -> "Balance set to $amount"
                     else -> "Added $amount${entry.note?.let { ", $it" } ?: ""}"
                 }
@@ -517,9 +506,9 @@ private fun History(
                     askDelete(
                         message =
                             if (entry.kind == "default") {
-                                "The card that was the default before is used again."
+                                "The previous default card will be used again."
                             } else {
-                                "$title. The balance is worked out again without it."
+                                "$title. Your balance will update."
                             },
                         onDelete = { onDelete(entry.id) },
                     )
@@ -638,11 +627,11 @@ fun BalanceEntryScreen(
             SnapText(
                 text =
                     if (kindParam == "add" && !hasBalance) {
-                        "Set the balance of ${card.title} first: the amount on it right now, with the new money. After that you can add money."
+                        "Set ${card.title}'s current balance first, including the new money."
                     } else if (kind == "add") {
-                        "Salary, a transfer or a top-up. It raises this card's balance."
+                        "Adds money to this card."
                     } else {
-                        "The amount on your ${card.title} card right now. Expenses paid with it after this moment lower it."
+                        "Current amount on ${card.title}."
                     },
                 color = c.muted,
             )
@@ -664,7 +653,7 @@ fun BalanceEntryScreen(
                 }
             }
             FormField(
-                label = "Amount in ${currencyName(currency)}",
+                label = "Amount (${currencyName(currency)})",
                 value = amount,
                 onChangeText = { amount = it },
                 keyboardType = if (currency == Currency.HUF) "number-pad" else "decimal-pad",

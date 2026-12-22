@@ -298,7 +298,7 @@ fun CardEditScreen(
                     )
                 }
                 FormField(
-                    label = "Balance now, in ${currencyName(currency)}",
+                    label = "Current balance (${currencyName(currency)})",
                     value = amount,
                     onChangeText = { amount = it },
                     keyboardType = if (currency == Currency.HUF) "number-pad" else "decimal-pad",
@@ -312,15 +312,15 @@ fun CardEditScreen(
                 placeholder = "1234, 5678",
             )
             vm.readLast4?.let {
-                Banner(text = "Read from your card: $it. Check it before you save.", tone = BannerTone.OK)
+                Banner(text = "Read $it from your card. Check before saving.", tone = BannerTone.OK)
             }
             if (vm.numberMissed) {
-                Banner(text = "The card number couldn't be read. Enter the last 4 digits yourself.", tone = BannerTone.WARN)
+                Banner(text = "Couldn't read card number. Enter the last 4 digits.", tone = BannerTone.WARN)
             }
             SnapText(
                 text =
-                    "Expenses paid with these digits lower this card. Phone payments can print another number on the " +
-                        "receipt: enter both, with a comma between them.",
+                    "Expenses paid with these digits deduct from this card. Phone payments can print another number: " +
+                        "enter both, with a comma between them.",
                 color = c.muted,
                 fontSize = 13f,
                 lineHeight = 19f,
@@ -432,7 +432,7 @@ class CardEditViewModel(
             } catch (_: Exception) {
                 // Back to the form, which shows the problem.
                 picked = null
-                problem = "That didn't work with this picture. Try again or use another one."
+                problem = "Couldn't read this photo. Try another."
             } finally {
                 reading = false
             }
@@ -501,8 +501,8 @@ class CardEditViewModel(
             toSave?.let { container.cardPhotos.save(card, it) } ?: container.cardPhotos.remove(card)
         } catch (_: IOException) {
             Dialogs.showAlert(
-                title = "The photo wasn't saved",
-                message = "The card is saved without it. Check the free space on your phone and try again.",
+                title = "Photo not saved",
+                message = "Card saved without photo. Check storage space and try again.",
             )
         }
     }
@@ -529,7 +529,7 @@ private fun rememberCardScan(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                onError("The scanner couldn't start. Try again in a moment.")
+                onError("Couldn't start scanner. Try again.")
             }
         }
     }

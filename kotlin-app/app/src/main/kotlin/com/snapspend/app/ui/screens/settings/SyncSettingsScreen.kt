@@ -133,8 +133,7 @@ fun SyncSettingsScreen(
     fun onSignOut() {
         Dialogs.showAlert(
             title = "Sign out this phone?",
-            message =
-                "It stops syncing. Everything already on this phone stays here; sign in again any time to catch up.",
+            message = "Stops syncing. Your local data stays on this phone.",
             buttons =
                 listOf(
                     AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -152,7 +151,7 @@ fun SyncSettingsScreen(
     fun onRevoke(d: SignedInDevice) {
         Dialogs.showAlert(
             title = "Sign out ${d.device}?",
-            message = "That phone stops syncing until it signs in again. Its data stays on it.",
+            message = "Stops syncing on that phone. Its data stays.",
             buttons =
                 listOf(
                     AlertButton("Cancel", AlertButtonStyle.CANCEL),
@@ -184,9 +183,7 @@ fun SyncSettingsScreen(
             if (!sync.signedIn) {
                 SettingsGroup(
                     title = "Sync between phones",
-                    footer =
-                        "Sign in with the same Google account on both phones. Expenses, items, receipt photos, " +
-                            "categories and store names then stay the same on both.",
+                    footer = "Sign in with Google on both phones to keep data in sync.",
                 ) {
                     SettingsRow(
                         icon = "login",
@@ -263,9 +260,7 @@ fun SyncSettingsScreen(
                 }
                 SettingsGroup(
                     title = "Status",
-                    footer =
-                        "Syncs on its own when the app opens, a few seconds after changes, and every 30 seconds " +
-                            "while open.",
+                    footer = "Syncs automatically on open and after changes.",
                 ) {
                     SettingsRow(
                         icon = "sync",
@@ -289,14 +284,14 @@ fun SyncSettingsScreen(
                 if (currentDevices != null && currentDevices.isNotEmpty()) {
                     SettingsGroup(
                         title = "Signed-in phones",
-                        footer = "Tap another phone to sign it out (for example a lost phone).",
+                        footer = "Tap another phone to sign it out.",
                     ) {
                         currentDevices.forEachIndexed { index, d ->
                             if (index > 0) SettingsDivider()
                             SettingsRow(
                                 icon = "smartphone",
                                 title = if (d.current) "${d.device} (this phone)" else d.device,
-                                subtitle = "Signed in ${shortDate(d.createdAt)}, last sync ${shortDate(d.lastUsed)}",
+                                subtitle = "Signed in ${shortDate(d.createdAt)}, synced ${shortDate(d.lastUsed)}",
                                 chevron = false,
                                 onPress = if (d.current) null else ({ onRevoke(d) }),
                             )

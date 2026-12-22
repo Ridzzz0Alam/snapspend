@@ -139,17 +139,13 @@ fun WalletSettingsScreen(
             SettingsGroup(
                 title = "Payments from Google Wallet",
                 footer =
-                    "Each tap-to-pay payment is saved as an expense straight away (store, amount, time). Scan the receipt later and it is attached to the payment, so nothing is counted twice. Only Google Wallet notifications are read.",
+                    "Saves tap-to-pay payments as expenses. A receipt scanned later is attached. " +
+                        "Only Google Wallet notifications are read.",
             ) {
                 SettingsRow(
                     icon = "notifications",
                     title = "Notification access",
-                    subtitle =
-                        if (access) {
-                            "On, payments are saved automatically"
-                        } else {
-                            "Off, tap to switch it on"
-                        },
+                    subtitle = if (access) "On" else "Off, tap to turn on",
                     subtitleTone = if (access) "ok" else "warn",
                     onPress = ::openAccessSettings,
                 )
@@ -165,8 +161,7 @@ fun WalletSettingsScreen(
             }
             if (!access) {
                 SettingsGroup(
-                    footer =
-                        "In the list, turn on Snap Spend. If Android says the setting is restricted, open App info, tap ⋮ (top right), choose Allow restricted settings, then try again.",
+                    footer = "Turn on Snap Spend in the list. If it is restricted: open App info, tap ⋮, then Allow restricted settings.",
                 ) {
                     SettingsRow(
                         icon = "info",
@@ -182,8 +177,7 @@ fun WalletSettingsScreen(
             if (duplicates > 0) {
                 SettingsGroup(
                     title = "Counted twice?",
-                    footer =
-                        "A receipt for the same amount within a day was saved separately (for example on the other phone). Merge keeps the receipt and marks it paid with Google Wallet.",
+                    footer = "A matching receipt was saved separately. Merge keeps the receipt and links Wallet.",
                 ) {
                     SettingsRow(
                         icon = "content_copy",
@@ -200,7 +194,7 @@ fun WalletSettingsScreen(
                 title = "Needs receipt",
                 footer =
                     if (needs.isNotEmpty()) {
-                        "Open one to scan its receipt (Attach receipt), match a receipt you already saved, or mark it No receipt."
+                        "Open one to attach a receipt or mark No receipt."
                     } else {
                         "Every Wallet payment has its receipt."
                     },

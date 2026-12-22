@@ -94,7 +94,7 @@ internal fun CardPhotoReview(
             if (!draft.read) {
                 Banner(
                     tone = BannerTone.WARN,
-                    text = "The phone couldn't read this card, so nothing is covered yet. Cover the number, name and expiry date yourself.",
+                    text = "Couldn't read this card, so nothing is hidden yet. Drag over the number, name and expiry date.",
                 )
             }
             Box(
@@ -148,8 +148,8 @@ internal fun CardPhotoReview(
             }
             SnapText(
                 text =
-                    "Check that the number, name and expiry date can't be read. Drag over the card to cover more; tap a cover " +
-                        "to take it off. Only this covered picture is kept, on this phone.",
+                    "Check that the number, name and expiry date are hidden. Drag to hide more, tap a box to remove it. " +
+                        "Only this picture is kept, on this phone.",
                 color = c.muted,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

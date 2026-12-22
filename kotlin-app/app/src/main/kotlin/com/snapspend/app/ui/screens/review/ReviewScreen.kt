@@ -221,9 +221,8 @@ private fun ReviewForm(
             if (candidates.exact.size == 1) {
                 val w = candidates.exact[0]
                 Dialogs.showAlert(
-                    title = "Attach to the Google Wallet payment?",
-                    message =
-                        "${line(w)} was paid with Google Wallet. Attach this receipt to it so it isn't counted twice?",
+                    title = "Attach to Wallet payment?",
+                    message = "${line(w)}. Attach this receipt so it isn't counted twice?",
                     buttons =
                         listOf(
                             AlertButton("Save as separate", AlertButtonStyle.SECONDARY) { separate() },
@@ -248,11 +247,11 @@ private fun ReviewForm(
                         AlertButton("$day, ${w.store}") { attach(w.id) }
                     } + AlertButton("Save as separate", AlertButtonStyle.SECONDARY) { separate() }
                 Dialogs.showAlert(
-                    title = "Which Google Wallet payment is this?",
+                    title = "Which Wallet payment?",
                     message =
                         "${candidates.exact.size} payments of ${formatFt(
                             input.printedTotal,
-                        )} are waiting for a receipt. Attach this receipt to:",
+                        )} match. Pick one to attach.",
                     buttons = buttons,
                     cancelable = true,
                 )
@@ -261,8 +260,8 @@ private fun ReviewForm(
                 Dialogs.showAlert(
                     title = "Possible match",
                     message =
-                        "Google Wallet paid ${formatFt(w.total)} at ${w.store} that day; this receipt says " +
-                            "${formatFt(input.printedTotal)}. Attach the receipt to that payment?",
+                        "Wallet paid ${formatFt(w.total)} at ${w.store}. Receipt says " +
+                            "${formatFt(input.printedTotal)}. Attach anyway?",
                     buttons =
                         listOf(
                             AlertButton("Save as separate", AlertButtonStyle.SECONDARY) { separate() },
@@ -308,7 +307,7 @@ private fun ReviewForm(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (job.attachTo != null) {
-            Banner(tone = BannerTone.OK, text = "Saving attaches this receipt to its Google Wallet payment.")
+            Banner(tone = BannerTone.OK, text = "Will attach to the Google Wallet payment.")
         }
         if (job.pages.isNotEmpty()) {
             Row(
@@ -343,7 +342,7 @@ private fun ReviewForm(
         if (receipt != null && receipt.notes.isNotEmpty()) {
             Banner(
                 tone = BannerTone.WARN,
-                text = "Notes from the AI. ${receipt.notes.joinToString(". ")}",
+                text = "AI notes. ${receipt.notes.joinToString(". ")}",
             )
         }
         ReceiptForm(
