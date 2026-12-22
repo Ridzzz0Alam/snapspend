@@ -1,6 +1,7 @@
 package com.snapspend.core.balance
 
 import com.snapspend.core.money.Currency
+import com.snapspend.core.money.MAX_SAFE_INTEGER
 import com.snapspend.core.text.JS_SPACE_CHARS
 import java.time.Instant
 import java.time.LocalDateTime
@@ -123,7 +124,6 @@ fun computeBalance(
 private val TRAILING_FT = Regex("[$JS_SPACE_CHARS]*Ft$", RegexOption.IGNORE_CASE)
 private val FORINTS = Regex("^-?\\d{1,3}([ ,.]?\\d{3})*$|^-?\\d+$")
 private val GROUP_SEPARATORS = Regex("[ ,.]")
-private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
 
 /**
  * Parses a forint amount typed by the owner: digits with optional spaces, commas or dots as

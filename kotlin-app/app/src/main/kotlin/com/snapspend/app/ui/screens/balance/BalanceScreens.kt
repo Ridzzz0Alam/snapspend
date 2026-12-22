@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -193,7 +195,7 @@ fun BalanceCardScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val current = state
     if (current == null) {
-        Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+        Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
             TopBar(title = "", onBack = onBack)
             Loading()
         }
@@ -206,7 +208,7 @@ fun BalanceCardScreen(
     // One card fewer after removing the last one, until the screen closes.
     val balance = current.cards[pager.currentPage.coerceAtMost(current.cards.lastIndex)]
     val card = balance.card
-    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+    Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
         TopBar(title = card.title, onBack = onBack)
         val summary = balance.summary
         val entries = current.entries.filter { it.card == card.id }
@@ -437,7 +439,13 @@ private fun askCurrency(
 ) {
     Dialogs.showAlert(
         title = "${balance.card.title} currency",
-        message = "Now ${currencyName(balance.currency)}. Nothing is converted: you enter the balance in the new currency next.",
+        message =
+            "Now ${currencyName(balance.currency)}. Nothing is converted: you enter the balance in the new currency next." +
+                if (balance.isDefault) {
+                    " This is your default card: in EUR or USD, expenses and transfers in Ft are not taken off it."
+                } else {
+                    ""
+                },
         buttons =
             CURRENCIES.filter { it != balance.currency }.map { currency ->
                 AlertButton(currencyName(currency)) { onCurrency(currency) }
@@ -528,7 +536,9 @@ fun BalanceEntryScreen(
     val c = LocalSnapPalette.current
     val db = container.database
     val scope = rememberCoroutineScope()
-    val kind = if (kindParam == "add") "add" else "set"
+    // Money can only be added to a balance that is set, so without one this sets it.
+    var hasBalance by remember { mutableStateOf(true) }
+    val kind = if (kindParam == "add" && hasBalance) "add" else "set"
     // Add money from the + button names no card: it goes to the default one.
     var loaded by remember { mutableStateOf<BalanceCard?>(null) }
     var currency by remember { mutableStateOf(Currency.HUF) }
@@ -536,6 +546,7 @@ fun BalanceEntryScreen(
         val balances = withContext(Dispatchers.IO) { getCardBalances(db) }
         val balance = balances.firstOrNull { it.card.id == cardParam } ?: balances.first { it.isDefault }
         currency = currencyParam?.let(::currencyOf) ?: balance.currency
+        hasBalance = balance.summary != null
         loaded = balance.card
     }
     val now = remember { LocalTime.now() }
@@ -546,8 +557,10 @@ fun BalanceEntryScreen(
     var hour by remember { mutableStateOf(now.hour) }
     var minute by remember { mutableStateOf(now.minute) }
     var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
 
     fun save(card: BalanceCard) {
+        if (saving) return
         val value = parseAmount(amount, currency)
         if (value == null) {
             error = amountProblem(currency)
@@ -562,6 +575,7 @@ fun BalanceEntryScreen(
             error = "The time can’t be in the future."
             return
         }
+        saving = true
         scope.launch {
             withContext(Dispatchers.IO) {
                 addBalanceEntry(
@@ -578,13 +592,14 @@ fun BalanceEntryScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+    Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
         TopBar(title = (if (kind == "add") "Add money" else "Set balance") + (loaded?.let { ", ${it.title}" } ?: ""), onBack = onBack)
         val card = loaded ?: return@Column
         Column(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
                     .padding(bottom = 32.dp),
@@ -592,7 +607,9 @@ fun BalanceEntryScreen(
         ) {
             SnapText(
                 text =
-                    if (kind == "add") {
+                    if (kindParam == "add" && !hasBalance) {
+                        "Set the balance of ${card.title} first: the amount on it right now, with the new money. After that you can add money."
+                    } else if (kind == "add") {
                         "Salary, a transfer or a top-up. It raises this card's balance."
                     } else {
                         "The amount on your ${card.title} card right now. Expenses paid with it after this moment lower it."
@@ -676,6 +693,7 @@ fun BalanceEntryScreen(
             SnapButton(
                 label = "Save",
                 onClick = { save(card) },
+                disabled = saving,
                 height = 52.dp,
                 modifier = Modifier.fillMaxWidth(),
             )

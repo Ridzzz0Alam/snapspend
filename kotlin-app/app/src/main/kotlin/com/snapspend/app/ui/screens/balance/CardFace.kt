@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,9 @@ internal const val CARD_STRIP = 234f
 
 /** Where the logos end and the balance may start. */
 private const val LOGO_BOTTOM = 80f
+
+/** Height of the label and the balance under it, at the normal font size. */
+private val BALANCE_LINES = 54.dp
 
 private const val SKRILL = "skrill"
 private const val WISE = "wise"
@@ -155,6 +159,9 @@ internal fun CardFace(
                     )
             }
             val shown = visible ?: (u * CARD_STRIP)
+            // With a large font setting the two lines grow only as far as the card has room for them.
+            val fontScale = LocalDensity.current.fontScale
+            val fit = ((shown - u * LOGO_BOTTOM) / (BALANCE_LINES * fontScale)).coerceAtMost(1f)
             Box(
                 modifier =
                     Modifier
@@ -169,14 +176,14 @@ internal fun CardFace(
                         // Any card can lie in front (D133), so the one Home shows is named as on Home.
                         text = if (balance.isDefault) "Main balance" else "Available balance",
                         color = ink(card),
-                        fontSize = 12f,
+                        fontSize = 12f * fit,
                         fontWeight = 500,
                         maxLines = 1,
                     )
                     SnapText(
                         text = balanceText(balance),
                         color = ink(card),
-                        fontSize = 26f,
+                        fontSize = 26f * fit,
                         fontWeight = 700,
                         maxLines = 1,
                         autoShrink = true,
@@ -217,7 +224,7 @@ private fun Mark(
     size: Float,
     alpha: Float = 1f,
 ) {
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val fontScale = LocalDensity.current.fontScale
     Box(modifier = Modifier.fillMaxWidth().padding(top = u * y, end = u * right)) {
         SnapText(
             text = text,

@@ -14,9 +14,11 @@ data class BalanceCard(
     val color: String? = null,
     /** Last 4 digits this card pays with. */
     val numbers: List<String> = emptyList(),
-    /** Hidden by the owner; its balance and past expenses are kept. */
-    val removed: Boolean = false,
-)
+    /** When the owner hid the card; its balance and past expenses are kept. */
+    val removedAt: Long? = null,
+) {
+    val removed: Boolean get() = removedAt != null
+}
 
 const val ERSTE_ID = "erste"
 
@@ -58,7 +60,7 @@ fun balanceCards(saved: List<SavedCard>): List<BalanceCard> {
             title = name ?: base.title,
             color = color,
             numbers = if (numbers == null) base.numbers else parseCardNumbers(numbers) ?: emptyList(),
-            removed = removedAt != null,
+            removedAt = removedAt,
         )
     val all =
         BUILT_IN_CARDS.map { byId[it.id]?.over(it) ?: it } +
@@ -67,7 +69,7 @@ fun balanceCards(saved: List<SavedCard>): List<BalanceCard> {
                 .sortedWith(compareBy({ it.createdAt }, { it.id }))
                 .map { it.over(BalanceCard(it.id, "Card")) }
     // Two phones can each remove what the other kept; there is always a card to pay with.
-    return if (all.all { it.removed }) all.map { if (it.id == FIRST_DEFAULT_CARD) it.copy(removed = false) else it } else all
+    return if (all.all { it.removed }) all.map { if (it.id == FIRST_DEFAULT_CARD) it.copy(removedAt = null) else it } else all
 }
 
 /** Changes of the default card, newest first. */
@@ -203,7 +205,12 @@ fun computeCardBalances(
         val last4 = e.cardLast4
         if (last4 != null && !e.transfer) cardWithNumber(last4, cards)?.let { return it.id }
         val change = changes.firstOrNull { expenseAfter(e, it.at) }
-        return if (change === changes.firstOrNull()) default.id else change?.card ?: FIRST_DEFAULT_CARD
+        val picked = change?.card ?: FIRST_DEFAULT_CARD
+        // A later default took over from this one.
+        if (change !== changes.firstOrNull()) return picked
+        // The current default may be gone (removed on another phone): it keeps what it paid until then.
+        val removedAt = cards.firstOrNull { it.id == picked }?.removedAt
+        return if (removedAt != null && !expenseAfter(e, removedAt)) picked else default.id
     }
     val paidBy = expenses.groupBy(::payingCard)
     return cards.filter { !it.removed }.map { card ->

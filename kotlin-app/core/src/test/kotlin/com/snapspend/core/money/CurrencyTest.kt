@@ -43,6 +43,7 @@ class CurrencyTest {
         assertEquals(399L, parseMoney("€3.99", Currency.EUR))
         assertEquals(123456L, parseMoney("\$1,234.56", Currency.USD))
         assertNull(parseMoney("abc", Currency.USD))
+        assertNull(parseMoney("99999999999999999", Currency.EUR), "more than the database takes")
         assertEquals("3,894.00 Ft", formatMoney(3894, Currency.HUF))
         assertEquals("12.50 EUR", formatMoney(1250, Currency.EUR))
         assertEquals("1,234.56 USD", formatMoney(123456, Currency.USD))

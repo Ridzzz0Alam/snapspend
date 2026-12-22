@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -111,7 +112,7 @@ fun CardEditScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+    Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
         TopBar(title = if (isNew) "Add card" else "Edit card", onBack = onBack)
         val all = cards ?: return@Column
         Column(

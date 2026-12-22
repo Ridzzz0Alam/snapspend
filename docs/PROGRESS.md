@@ -5,17 +5,29 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-22, 2.4.0 not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11) is written, tested and committed on local `main`, **not pushed and not released**. It is on the OnePlus only as the **preview** app (`com.snapspend.app.preview`, fake data); the real app on both phones is still 2.3.2. It adds:
+**Where we stopped:** version **2.4.0** (versionCode 11) is **pushed to GitHub `main` but not released**, and more changes are coming before it is. The real app on both phones is still 2.3.2. The preview on the OnePlus (`com.snapspend.app.preview`, fake data) has everything up to "add, edit and remove cards" (`5905426`), **not** the fixes below. It adds:
 - a balance per card in a Google Wallet style stack: Skrill, Wise, Revolut, Erste (D130)
 - the stack starts closed; a tap or **Show all** opens it (D131). The owner liked the open view and asked for this; they haven't commented on the closed one yet.
 - a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
 - the owner's own card order: **Rotate** on the closed stack, hold and drag in the open one (D133). Tried on the OnePlus through adb (rotate, drag, still there after a restart); the owner hasn't seen it, and how the animations look wasn't checked.
 
-**On hold (owner, 2026-12-22):** don't install over the real app yet. That comes after all the fixes and changes are done. The Worker deploy waits too; ask before doing it.
+**On hold (owner, 2026-12-22):** don't install anything on the OnePlus for now, and not over the real app until all fixes and changes are done. The Worker deploy waits too; ask before doing it.
 
-**Cards, in three steps (D134, D135); the owner tries each in the preview:**
+**Fixed after a review (2026-12-22), covered by tests only where noted, none tried on a phone yet.** Check these at the next preview install:
+- Card stack: a card held while the stack closes no longer stays stuck; a dropped card no longer jumps back. Try Back while holding a card, and two quick drags.
+- Card screens stay clear of the system navigation bar (also try 3-button navigation), and Set balance clear of the keyboard.
+- Balance text on a card fits at the largest font size.
+- Too large EUR or USD amounts show the form error instead of a crash (unit test).
+- Save on Set balance / Add money can't be tapped twice.
+- Add money from + without a balance asks for the balance first.
+- Changing the default card to EUR or USD warns that Ft expenses aren't taken off.
+- A default card removed on another phone keeps what it paid until then (unit test).
+- The 23:30 notification reads balance entries in the same order as the app.
+
+**Next:** the owner has more changes in mind; ask what comes first. Agreed so far: the card photo below. The **Cash wallet** is planned for later, see the owner's ideas list.
+
+**Cards (D134, D135); the owner tries each step in the preview:**
 - [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back. Done on the OnePlus through adb, with fake data.
-- [ ] Cash wallet, **Paid with** on Add expense, **Move money**.
 - [ ] Card photo. Try the scanner on a real card first.
 
 **After that, in this order:**
@@ -340,6 +352,7 @@ _(empty — write blockers here)_
 ### Owner's ideas for later (added 2026-11-29, not started)
 - [x] **In-app popups, calendar and time picker** (owner's request 2026-12-01, D97): every Android `Alert` (13 places) is now a centered card (`showAlert`, `src/components/dialogs`), the Android date picker (Home, Daily Log, Items) is an in-app calendar (Monday first, dots on days with expenses on Home, month grid from the title), plus a time picker. `@react-native-community/datetimepicker` removed. Checked on the OnePlus: popup (Import backup, Back closes it), calendar on Home (Nov dots, picking 24/11 opened that day), time picker.
 Work on these one at a time, in any order the owner picks. Each needs a short design agreed with the owner before building, then a DECISIONS entry.
+- [ ] **Cash wallet** (planned 2026-12-22, D135; the owner likes it, not now). A card named "Cash wallet" in the stack, one per currency, for cash in the pocket. Expenses marked as cash lower it instead of the default card. Comes with **Paid with** on Add expense and **Move money** (for example an ATM withdrawal: lowers the bank card, raises the wallet, isn't spending). Scanned receipts already store `paymentMethod`.
 - [ ] **"Payment without a receipt" notification.** When a Google Wallet payment is saved and no receipt is attached (forgotten or not scanned), Snap Spend posts its own Android notification, e.g. "958 Ft at Tesco was paid but has no receipt yet". Tapping it opens the app straight on that payment (the Wallet expense with **Attach receipt** / **From gallery**). To decide: how long to wait before notifying (straight away, or after an hour / end of day), one notification per payment or one summary, and a Settings switch. Needs a notifications library (e.g. `expo-notifications`, native rebuild) and a deep link to the expense; works best together with "Wallet listener writes straight to the database" (handoff idea 4), so it fires without opening the app.
 - [ ] **Daily total at 23:30.** Every day at 23:30 a notification with that day's total spend, also when it is 0 Ft (e.g. "Today: 3,000 Ft on 2 receipts" / "Today: 0 Ft"). Tapping it opens Home on today (or the Daily Log). To decide: the exact wording, whether to list stores, and a Settings switch and time. Needs a daily scheduled job that reads the database at 23:30 (a scheduled local notification can't hold the total in advance), e.g. a background task or an exact alarm (Android 12+ exact-alarm permission on the OnePlus).
   - Built 2026-12-01 (D98): native module `modules/daily-total` (exact alarm in steps, because OxygenOS delays exact alarms by up to 1 h; receiver reads the database and posts "Today's total expense is 3,540 Ft"; re-set after reboot/update), sound "ka-ching" (`res/raw/snapspend_ka_ching.wav`, made by `modules/daily-total/tools/make_tone.py`), Settings → Notifications → Daily total (switch, time, Send a test now), tap opens Home on that day (`?day=`). The balance line waits for the Main balance idea.

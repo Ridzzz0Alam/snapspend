@@ -84,7 +84,7 @@ val MIGRATION_2_3 =
                 "INSERT INTO cards (id, numbers, created_at, updated_at) " +
                     "SELECT card, card_numbers, created_at, updated_at FROM balance_entries AS e " +
                     "WHERE card_numbers IS NOT NULL AND id = (SELECT id FROM balance_entries " +
-                    "WHERE card = e.card AND kind = 'set' AND deleted_at IS NULL ORDER BY at DESC, id LIMIT 1)",
+                    "WHERE card = e.card AND kind = 'set' AND deleted_at IS NULL ORDER BY at DESC, created_at DESC LIMIT 1)",
             )
             // SQLite on older phones can't drop a column, so the table is made again without it.
             db.execSQL(

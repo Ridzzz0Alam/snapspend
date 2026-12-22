@@ -53,6 +53,9 @@ fun formatLogMoney(
     currency: Currency,
 ): String = if (currency == Currency.HUF) formatAmount(amount) else centsText(amount)
 
+/** The largest amount the database and sync take. */
+internal const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
+
 fun parseMoney(
     input: String,
     currency: Currency,
@@ -63,7 +66,8 @@ fun parseMoney(
             .replace(Regex("eur$|usd$|€|\\$", RegexOption.IGNORE_CASE), "")
             .replace(Regex("^(eur|usd)", RegexOption.IGNORE_CASE), "")
     val value = parseDecimal(cleaned) ?: return null
-    return Math.round(value * 100)
+    // Null for more than the database takes, as for forints.
+    return Math.round(value * 100).takeIf { it in -MAX_SAFE_INTEGER..MAX_SAFE_INTEGER }
 }
 
 fun moneyInputText(

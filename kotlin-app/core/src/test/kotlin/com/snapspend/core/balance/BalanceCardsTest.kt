@@ -202,6 +202,15 @@ class BalanceCardsTest {
     }
 
     @Test
+    fun aRemovedDefaultCardKeepsWhatItPaidUntilThen() {
+        val entries =
+            listOf(entry(ERSTE_ID, 100_000), entry(REVOLUT, 50_000), entry(REVOLUT, 0, day = 3, kind = BalanceKind.DEFAULT))
+        val gone = balanceCards(listOf(SavedCard(REVOLUT, null, null, null, at(6), 1)))
+        val all = computeCardBalances(entries, listOf(paid(1_000), paid(200, day = 7)), gone)
+        assertEquals(99_800L, all.of(ERSTE_ID).summary!!.balance)
+    }
+
+    @Test
     fun aCardDocumentIsChecked() {
         val doc = CardDoc("a", "OTP", "#15803D", "1234,5678", 1, 2, null)
         assertEquals(doc, SyncJson.decodeFromString(CardDoc.serializer(), SyncJson.encodeToString(doc)))

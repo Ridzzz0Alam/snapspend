@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,7 +83,7 @@ fun BalanceScreen(
     // Saved, so the stack is still open after coming back from a card.
     var open by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = open) { open = false }
-    Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
+    Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
         TopBar(title = "Cards", onBack = { if (open) open = false else onBack() })
         if (current == null) {
             Loading()
@@ -116,12 +118,18 @@ private fun CardStack(
         label = "stack",
     )
     // Changed here first, so the cards move at once; the saved order then says the same.
-    var order by remember(state.order) { mutableStateOf(state.order) }
+    var order by remember { mutableStateOf(state.order) }
+    var saved by remember { mutableStateOf(state.order) }
     var held by remember { mutableStateOf<String?>(null) }
     var heldBy by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
     var leaving by remember { mutableStateOf<String?>(null) }
     val aside = remember { Animatable(0f) }
+    if (saved != state.order) {
+        saved = state.order
+        // A save that arrives while a card is held doesn't move it; dropping it saves the new order.
+        if (held == null || order.toSet() != saved.toSet()) order = saved
+    }
 
     fun rotate() {
         if (leaving != null) return
@@ -161,12 +169,14 @@ private fun CardStack(
                 order.forEachIndexed { index, card ->
                     key(card) {
                         val balance = state.cards.first { it.card.id == card }
+                        val isHeld = held == card
                         val place by animateFloatAsState(
                             targetValue = index.toFloat(),
-                            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                            // A held card follows the finger, so its own place must not lag behind.
+                            animationSpec =
+                                if (isHeld) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
                             label = "place",
                         )
-                        val isHeld = held == card
                         val tap = { if (open) onOpenCard(card) else onOpen() }
                         val label = "${balance.card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
                         CardFace(
@@ -184,10 +194,12 @@ private fun CardStack(
                                         scaleY = if (isHeld) HELD_SCALE else 1f
                                     }.clip(RoundedCornerShape(u * 26f))
                                     .clickable(role = Role.Button, onClick = tap)
-                                    .pointerInput(open, openStripPx, state.order) {
+                                    .pointerInput(open, openStripPx) {
                                         if (!open) return@pointerInput
+                                        var dragging = false
 
                                         fun drop() {
+                                            dragging = false
                                             onOrder(order)
                                             settling =
                                                 scope.launch {
@@ -195,27 +207,37 @@ private fun CardStack(
                                                     held = null
                                                 }
                                         }
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = {
-                                                settling?.cancel()
-                                                heldBy = 0f
-                                                held = card
-                                                Haptics.tap()
-                                            },
-                                            onDragEnd = { drop() },
-                                            onDragCancel = { drop() },
-                                            onDrag = { change, amount ->
-                                                change.consume()
-                                                val at = order.indexOf(card)
-                                                val top = (at * openStripPx + heldBy + amount.y).coerceIn(0f, covered * openStripPx)
-                                                val to = Math.round(top / openStripPx)
-                                                if (to != at) {
-                                                    order = moveCard(order, card, to)
+                                        try {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    dragging = true
+                                                    settling?.cancel()
+                                                    heldBy = 0f
+                                                    held = card
                                                     Haptics.tap()
-                                                }
-                                                heldBy = top - to * openStripPx
-                                            },
-                                        )
+                                                },
+                                                onDragEnd = { drop() },
+                                                onDragCancel = { drop() },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    val at = order.indexOf(card)
+                                                    val top =
+                                                        (at * openStripPx + heldBy + amount.y).coerceIn(
+                                                            0f,
+                                                            order.lastIndex * openStripPx,
+                                                        )
+                                                    val to = Math.round(top / openStripPx)
+                                                    if (to != at) {
+                                                        order = moveCard(order, card, to)
+                                                        Haptics.tap()
+                                                    }
+                                                    heldBy = top - to * openStripPx
+                                                },
+                                            )
+                                        } finally {
+                                            // Closing the stack ends the gesture without a drop.
+                                            if (dragging) drop()
+                                        }
                                     }.clearAndSetSemantics {
                                         role = Role.Button
                                         contentDescription = label

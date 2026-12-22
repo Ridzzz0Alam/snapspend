@@ -144,7 +144,7 @@ object DailyTotalNotifier {
         val db = openDb(context) ?: return null
         db.use {
             val entries =
-                it.rawQuery("SELECT * FROM balance_entries WHERE deleted_at IS NULL", null).use { c ->
+                it.rawQuery("SELECT * FROM balance_entries WHERE deleted_at IS NULL ORDER BY at DESC, created_at DESC", null).use { c ->
                     buildList {
                         while (c.moveToNext()) {
                             add(
