@@ -2,6 +2,7 @@ package com.snapspend.app.media
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import com.snapspend.core.balance.CropFrame
 import com.snapspend.core.balance.PhotoBox
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -61,6 +62,25 @@ class CardPhotosTest {
         val turned = turnedCardPhoto(CardPhotoDraft(card, listOf(PhotoBox(0f, 0f, 0.25f, 0.25f)), "1111", true))
         assertEquals(Color.GREEN, turned.bitmap.getPixel(CARD_PHOTO_WIDTH - 1, CARD_PHOTO_HEIGHT - 1))
         assertEquals(listOf(PhotoBox(0.75f, 0.75f, 1f, 1f)), turned.covers)
+    }
+
+    @Test
+    fun theTextColourFollowsWhatIsBehindTheBalance() {
+        val card = plain(Color.WHITE)
+        android.graphics.Canvas(card).drawRect(150f, 150f, 880f, 480f, android.graphics.Paint().apply { color = Color.BLACK })
+        assertFalse(cardPhotoOf(card).bright, "a dark stripe on a bright card")
+        assertEquals("#FFFFFF", cardPhotoColor(card))
+    }
+
+    @Test
+    fun aCardIsCutOutOfAScreenshot() {
+        val screen = plain(Color.BLACK, 1080, 2340)
+        val card = android.graphics.Rect(48, 600, 1032, 1218)
+        android.graphics.Canvas(screen).drawRect(card, android.graphics.Paint().apply { color = Color.GREEN })
+        val cut = croppedCard(screen, CropFrame(48f, 600f, 984f))
+        assertEquals(984, cut.width)
+        for (x in listOf(0, cut.width - 1)) for (y in listOf(0, cut.height - 1)) assertEquals(Color.GREEN, cut.getPixel(x, y))
+        assertEquals(1, croppedCard(plain(Color.RED, 1, 1), CropFrame(0f, 0f, 1f)).width)
     }
 
     @Test

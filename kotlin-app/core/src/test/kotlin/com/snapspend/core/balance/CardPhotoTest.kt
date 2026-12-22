@@ -82,4 +82,49 @@ class CardPhotoTest {
         // Erste's card prints 3588 where receipts say 8061 (D121).
         assertEquals("8061", addCardNumber("8061", "3588"))
     }
+
+    @Test
+    fun aCoverReachesHalfALinePastTheText() {
+        val box = privateBoxes(listOf(line("4111 1111 1111 1111", left = 0.2f, height = 0.1f))).single()
+        assertEquals(0.2f - 0.05f / CropFrame.RATIO, box.left, 0.001f)
+        assertEquals(0.4f + 0.05f / CropFrame.RATIO, box.right, 0.001f)
+    }
+
+    @Test
+    fun theCropStartsAsWideAsItFits() {
+        assertEquals(CropFrame(0f, (3088 - 1440 / CropFrame.RATIO) / 2, 1440f), firstCrop(1440, 3088))
+        val wide = firstCrop(4000, 324)
+        assertEquals(516f, wide.width, 0.01f)
+        assertEquals(1742f, wide.left, 0.01f)
+    }
+
+    @Test
+    fun thePointBetweenTheFingersStaysWhileZooming() {
+        val start = firstCrop(1440, 3088)
+        val near = start.moved(0.25f, 0.75f, 0f, 0f, zoom = 2f, imageWidth = 1440, imageHeight = 3088)
+        assertEquals(720f, near.width, 0.01f)
+        assertEquals(start.left + 0.25f * start.width, near.left + 0.25f * near.width, 0.01f)
+        assertEquals(start.top + 0.75f * start.height, near.top + 0.75f * near.height, 0.01f)
+        // Dragging the picture down shows what is above it.
+        assertEquals(near.top - near.height / 2, near.moved(0.5f, 0.5f, 0f, 0.5f, 1f, 1440, 3088).top, 0.01f)
+    }
+
+    @Test
+    fun theCropNeverLeavesThePicture() {
+        for ((w, h) in listOf(1440 to 3088, 3000 to 700, 90 to 60)) {
+            var crop = firstCrop(w, h)
+            for ((x, y, zoom) in listOf(Triple(9f, 9f, 3f), Triple(-9f, -9f, 100f), Triple(5f, -5f, 0.01f))) {
+                crop = crop.moved(0.5f, 0.5f, x, y, zoom, w, h)
+                assertTrue(crop.left >= 0 && crop.top >= 0, "$crop")
+                assertTrue(crop.left + crop.width <= w + 0.01f && crop.top + crop.height <= h + 0.01f, "$crop in $w x $h")
+            }
+        }
+    }
+
+    @Test
+    fun theMainColorIgnoresLogosAndText() {
+        val teal = 0xFF00B7B7.toInt()
+        assertEquals("#00B7B7", mainColor(IntArray(100) { if (it < 40) -1 else teal }))
+        assertEquals("#000000", mainColor(intArrayOf(0xFF000000.toInt())))
+    }
 }

@@ -54,6 +54,7 @@ private const val MIN_COVER = 0.02f
 @Composable
 internal fun CardPhotoReview(
     draft: CardPhotoDraft,
+    busy: Boolean,
     onCovers: (List<PhotoBox>) -> Unit,
     onTurn: () -> Unit,
     onCancel: () -> Unit,
@@ -155,11 +156,13 @@ internal fun CardPhotoReview(
                 SnapButton(
                     label = "Turn around",
                     kind = ButtonKind.SECONDARY,
+                    disabled = busy,
                     onClick = onTurn,
                     modifier = Modifier.weight(1f),
                 )
                 SnapButton(
                     label = "Use photo",
+                    disabled = busy,
                     onClick = onUse,
                     modifier = Modifier.weight(1f),
                 )

@@ -524,3 +524,9 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
 - **D145. Balance details and money records instead of Adjust main balance** (owner's request 2026-12-22, changes D142). The adjust screen is gone; a balance is set per card, and the main balance follows. The Cards screen, while the stack is closed, has **Add money** (default card, as from the + button) beside **Add card**, and below that:
   - **Main balance:** the total, the balances set, money added since, spent and sent since, and when money was last added and a balance last set. Only cards in the main currency; the others stand below the total.
   - **Money records:** money added and balances set on all cards, newest first, six until "Show all". Money added shows that card's new balance, a set balance what it was before. A tap deletes one after asking. Changes of the default card stay in the card's own History; records of a removed card are hidden with it.
+- **D146. A card's photo from the gallery, and safer card photos** (owner's choice 2026-12-22, changes D136).
+  - **From gallery**, beside Take photo, opens the photo picker, then **Fit the card**: drag and zoom the picture until the card fills the frame. Good for screenshots of Google Wallet or a bank app. The framed part is read and covered as a scan is; the owner's own picture is only read, never changed or deleted.
+  - **Colour:** a new card takes the main colour of its photo until the owner picks a colour, so a phone without the photo shows a matching card. Existing cards keep their colour.
+  - **Text on a photo:** light or dark by the part behind the balance, not by the whole card.
+  - **Saving** the card and its photo goes on when the owner leaves the screen meanwhile.
+  - Not done: softer covers (a blur can sometimes be undone) and syncing photos (drawn cards look the same on every phone).

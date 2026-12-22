@@ -36,6 +36,9 @@ private val CARD_WORDS =
 private const val PAD_X = 0.012f
 private const val PAD_Y = 0.2f
 
+/** Sideways, as a part of the line's height: the phone can miss part of the first or last digit (D146). */
+private const val PAD_ENDS = 0.5f
+
 private fun isPrivate(text: String): Boolean {
     // A card number, a part of one, an expiry date or a security code.
     if (text.count { it.isDigit() } >= 3) return true
@@ -51,11 +54,13 @@ private fun isPrivate(text: String): Boolean {
  */
 fun privateBoxes(lines: List<PhotoLine>): List<PhotoBox> =
     lines.filter { isPrivate(it.text) }.map { (_, box) ->
-        val padY = (box.bottom - box.top) * PAD_Y
+        val height = box.bottom - box.top
+        val padY = height * PAD_Y
+        val padX = maxOf(PAD_X, height * PAD_ENDS / CropFrame.RATIO)
         PhotoBox(
-            left = (box.left - PAD_X).coerceAtLeast(0f),
+            left = (box.left - padX).coerceAtLeast(0f),
             top = (box.top - padY).coerceAtLeast(0f),
-            right = (box.right + PAD_X).coerceAtMost(1f),
+            right = (box.right + padX).coerceAtMost(1f),
             bottom = (box.bottom + padY).coerceAtMost(1f),
         )
     }
@@ -108,4 +113,71 @@ fun addCardNumber(
     val known = parseCardNumbers(numbers).orEmpty()
     if (known.any { realCard(it) == realCard(last4) }) return numbers
     return listOf(numbers.trim().trimEnd(','), last4).filter { it.isNotEmpty() }.joinToString(", ")
+}
+
+/** The part of a picture inside the card frame, in pixels of the picture (D146). Its height is [width] / [RATIO]. */
+data class CropFrame(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+) {
+    val height: Float get() = width / RATIO
+
+    companion object {
+        /** A card as `CardFace` draws it. */
+        const val RATIO = 516f / 324f
+    }
+}
+
+/** Smaller than this, a card is too blurred to use. */
+private const val MIN_CROP_WIDTH = 200f
+
+private fun widestCrop(
+    imageWidth: Int,
+    imageHeight: Int,
+): Float = minOf(imageWidth.toFloat(), imageHeight * CropFrame.RATIO)
+
+/** The widest frame that fits, in the middle of the picture. */
+fun firstCrop(
+    imageWidth: Int,
+    imageHeight: Int,
+): CropFrame {
+    val width = widestCrop(imageWidth, imageHeight)
+    return CropFrame((imageWidth - width) / 2, (imageHeight - width / CropFrame.RATIO) / 2, width)
+}
+
+/**
+ * The frame after a gesture. [atX] and [atY] are where the fingers are and [panX] and [panY] how far
+ * they moved, all in widths and heights of the frame. The picture always fills the frame.
+ */
+fun CropFrame.moved(
+    atX: Float,
+    atY: Float,
+    panX: Float,
+    panY: Float,
+    zoom: Float,
+    imageWidth: Int,
+    imageHeight: Int,
+): CropFrame {
+    val widest = widestCrop(imageWidth, imageHeight)
+    val next = (width / zoom).coerceIn(minOf(MIN_CROP_WIDTH, widest), widest)
+    val nextHeight = next / CropFrame.RATIO
+    return CropFrame(
+        left = (left + atX * width - (atX + panX) * next).coerceIn(0f, (imageWidth - next).coerceAtLeast(0f)),
+        top = (top + atY * height - (atY + panY) * nextHeight).coerceIn(0f, (imageHeight - nextHeight).coerceAtLeast(0f)),
+        width = next,
+    )
+}
+
+/** The colour most of the picture has, as `#RRGGBB`: the average of the largest group of alike pixels. */
+fun mainColor(pixels: IntArray): String {
+    val group =
+        pixels
+            .toList()
+            .groupBy { ((it shr 21) and 7 shl 6) or ((it shr 13) and 7 shl 3) or ((it shr 5) and 7) }
+            .values
+            .maxBy { it.size }
+
+    fun mean(shift: Int) = (group.sumOf { it shr shift and 255 } + group.size / 2) / group.size
+    return "#%02X%02X%02X".format(mean(16), mean(8), mean(0))
 }

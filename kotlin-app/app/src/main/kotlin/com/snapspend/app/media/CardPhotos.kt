@@ -15,9 +15,11 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.snapspend.app.ui.components.loadBitmap
+import com.snapspend.core.balance.CropFrame
 import com.snapspend.core.balance.PhotoBox
 import com.snapspend.core.balance.PhotoLine
 import com.snapspend.core.balance.cardLast4
+import com.snapspend.core.balance.mainColor
 import com.snapspend.core.balance.privateBoxes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +41,9 @@ const val CARD_PHOTO_WIDTH = 1032
 const val CARD_PHOTO_HEIGHT = 648
 
 private const val READ_EDGE = 2000
+
+/** A card is only a part of a screenshot, so more of it is read. */
+private const val PICK_EDGE = 4096
 private const val PHOTO_QUALITY = 90
 
 /** A card's own picture. [bright] says whether dark text reads best on it. */
@@ -56,12 +61,24 @@ data class CardPhotoDraft(
     val read: Boolean,
 )
 
-fun cardPhotoOf(bitmap: Bitmap): CardPhoto {
-    val small = Bitmap.createScaledBitmap(bitmap, 16, 16, true)
-    var light = 0.0
-    for (x in 0 until 16) for (y in 0 until 16) light += brightness(small.getPixel(x, y))
-    return CardPhoto(bitmap.asImageBitmap(), light / 256 > 0.55)
+/** Where `CardFace` writes the balance: only what is behind it says which text reads best (D146). */
+private val BALANCE_AREA = PhotoBox(left = 0.19f, top = 0.25f, right = 0.81f, bottom = 0.72f)
+
+/** Every 8th pixel in both directions. */
+private fun samples(
+    bitmap: Bitmap,
+    area: PhotoBox = PhotoBox(0f, 0f, 1f, 1f),
+): IntArray {
+    val xs = (area.left * bitmap.width).toInt() until (area.right * bitmap.width).toInt().coerceAtLeast(1) step 8
+    val ys = (area.top * bitmap.height).toInt() until (area.bottom * bitmap.height).toInt().coerceAtLeast(1) step 8
+    return ys.flatMap { y -> xs.map { x -> bitmap.getPixel(x, y) } }.toIntArray()
 }
+
+fun cardPhotoOf(bitmap: Bitmap): CardPhoto =
+    CardPhoto(bitmap.asImageBitmap(), samples(bitmap, BALANCE_AREA).map(::brightness).average() > 0.55)
+
+/** The card's own colour, for the phone that doesn't have the photo (D146). */
+fun cardPhotoColor(bitmap: Bitmap): String = mainColor(samples(bitmap))
 
 private fun brightness(pixel: Int): Double =
     (0.299 * (pixel shr 16 and 255) + 0.587 * (pixel shr 8 and 255) + 0.114 * (pixel and 255)) / 255
@@ -178,23 +195,53 @@ suspend fun readCardPhoto(
     try {
         withContext(Dispatchers.Default) {
             val scan = loadBitmap(context, uri, READ_EDGE) ?: throw IOException("Could not open the photo")
-            val card = cardShaped(scan)
-            val lines =
-                try {
-                    readText(card)
-                } catch (_: com.google.mlkit.common.MlKitException) {
-                    emptyList()
-                }
-            CardPhotoDraft(
-                bitmap = Bitmap.createScaledBitmap(card, CARD_PHOTO_WIDTH, CARD_PHOTO_HEIGHT, true),
-                covers = privateBoxes(lines),
-                last4 = cardLast4(lines),
-                read = lines.isNotEmpty(),
-            )
+            draftOf(cardShaped(scan))
         }
     } finally {
         deleteTempFiles(listOf(uri))
     }
+
+private suspend fun draftOf(card: Bitmap): CardPhotoDraft {
+    val lines =
+        try {
+            readText(card)
+        } catch (_: com.google.mlkit.common.MlKitException) {
+            emptyList()
+        }
+    return CardPhotoDraft(
+        bitmap = Bitmap.createScaledBitmap(card, CARD_PHOTO_WIDTH, CARD_PHOTO_HEIGHT, true),
+        covers = privateBoxes(lines),
+        last4 = cardLast4(lines),
+        read = lines.isNotEmpty(),
+    )
+}
+
+/** A picture from the gallery, the right way up. The owner's own file is only read, never changed or deleted. */
+suspend fun loadPickedPicture(
+    context: Context,
+    uri: String,
+): Bitmap =
+    withContext(Dispatchers.IO) {
+        val picture = loadBitmap(context, uri, PICK_EDGE) ?: throw IOException("Could not open the picture")
+        applyOrientation(picture, readExifOrientation(context, Uri.parse(uri)))
+    }
+
+internal fun croppedCard(
+    picture: Bitmap,
+    frame: CropFrame,
+): Bitmap {
+    val width = frame.width.roundToInt().coerceIn(1, picture.width)
+    val height = frame.height.roundToInt().coerceIn(1, picture.height)
+    val left = frame.left.roundToInt().coerceIn(0, picture.width - width)
+    val top = frame.top.roundToInt().coerceIn(0, picture.height - height)
+    return Bitmap.createBitmap(picture, left, top, width, height)
+}
+
+/** The framed part of a picture from the gallery, read and covered like a scan (D146). */
+suspend fun readPickedCard(
+    picture: Bitmap,
+    frame: CropFrame,
+): CardPhotoDraft = withContext(Dispatchers.Default) { draftOf(croppedCard(picture, frame)) }
 
 fun turnedCardPhoto(draft: CardPhotoDraft): CardPhotoDraft =
     draft.copy(

@@ -35,7 +35,7 @@ private fun openStream(
         else -> uri.path?.let { File(it).inputStream() }
     }
 
-private fun readExifOrientation(
+internal fun readExifOrientation(
     context: Context,
     uri: Uri,
 ): Int =
@@ -51,7 +51,7 @@ private fun readExifOrientation(
         android.media.ExifInterface.ORIENTATION_NORMAL
     }
 
-private fun applyOrientation(
+internal fun applyOrientation(
     bitmap: Bitmap,
     orientation: Int,
 ): Bitmap {

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -37,12 +38,15 @@ import com.snapspend.app.data.listCards
 import com.snapspend.app.data.saveCard
 import com.snapspend.app.media.CardPhoto
 import com.snapspend.app.media.CardPhotoDraft
+import com.snapspend.app.media.cardPhotoColor
 import com.snapspend.app.media.cardPhotoOf
 import com.snapspend.app.media.cardScannerOptions
 import com.snapspend.app.media.coveredCardPhoto
 import com.snapspend.app.media.findActivity
+import com.snapspend.app.media.loadPickedPicture
 import com.snapspend.app.media.parseScannerResult
 import com.snapspend.app.media.readCardPhoto
+import com.snapspend.app.media.readPickedCard
 import com.snapspend.app.media.startDocumentScanIntent
 import com.snapspend.app.media.turnedCardPhoto
 import com.snapspend.app.ui.appViewModel
@@ -62,17 +66,20 @@ import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.BalanceSummary
 import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.CropFrame
 import com.snapspend.core.balance.INK_DARK
 import com.snapspend.core.balance.INK_LIGHT
 import com.snapspend.core.balance.MAX_CARD_NAME
 import com.snapspend.core.balance.addCardNumber
 import com.snapspend.core.balance.cardProblem
+import com.snapspend.core.balance.firstCrop
 import com.snapspend.core.balance.isBuiltInCard
 import com.snapspend.core.money.CURRENCIES
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -86,7 +93,6 @@ fun CardEditScreen(
 ) {
     val c = LocalSnapPalette.current
     val db = container.database
-    val scope = rememberCoroutineScope()
     val vm: CardEditViewModel = appViewModel { CardEditViewModel(container, cardParam) }
     val isNew = cardParam == null
     var cards by remember { mutableStateOf<List<BalanceCard>?>(null) }
@@ -100,7 +106,8 @@ fun CardEditScreen(
     var amount by rememberSaveable { mutableStateOf("") }
     var filled by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
+    // Until the owner picks a colour for a new card, it takes the photo's (D146).
+    var colorPicked by rememberSaveable { mutableStateOf(!isNew) }
     LaunchedEffect(cardParam) {
         val (all, own) =
             withContext(Dispatchers.IO) { listCards(db) to getCardBalances(db).firstOrNull { it.card.id == cardParam } }
@@ -121,37 +128,48 @@ fun CardEditScreen(
     }
 
     fun save(all: List<BalanceCard>) {
-        if (saving) return
         val value = if (isNew) parseAmount(amount, currency) else 0L
         error = cardProblem(cardParam, name, numbers, all) ?: if (value == null) amountProblem(currency) else null
         if (error != null || value == null) return
-        saving = true
-        scope.launch {
-            val id =
-                withContext(Dispatchers.IO) {
-                    db.inTx {
-                        val id = saveCard(db, cardParam, name, color, numbers, color2 = color2, ink = ink)
-                        if (isNew) addBalanceEntry(db, BalanceKind.SET, value, card = id, currency = currency)
-                        id
-                    }
-                }
-            vm.savePhoto(id)
-            onBack()
-        }
+        vm.save(name, color, numbers, color2, ink, firstBalance = if (isNew) value else null, currency = currency)
     }
+    // Only while this screen is open: when the owner already left, there is nothing to close.
+    LaunchedEffect(vm.saved) { if (vm.saved) onBack() }
 
     val scan = rememberCardScan(onScanned = vm::read, onError = { vm.problem = it })
+    val gallery =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) vm.pick(uri.toString())
+        }
     val draft = vm.draft
     if (draft != null) {
         CardPhotoReview(
             draft = draft,
+            busy = vm.reading,
             onCovers = { vm.draft = draft.copy(covers = it) },
-            onTurn = { vm.draft = turnedCardPhoto(draft) },
+            onTurn = vm::turnDraft,
             onCancel = { vm.draft = null },
             onUse = {
-                draft.last4?.let { numbers = addCardNumber(numbers, it) }
-                vm.useDraft()
+                vm.useDraft { photoColor ->
+                    draft.last4?.let { numbers = addCardNumber(numbers, it) }
+                    if (!colorPicked) {
+                        color = photoColor
+                        color2 = null
+                    }
+                }
             },
+        )
+        return
+    }
+    val picked = vm.picked
+    if (picked != null) {
+        CardCropScreen(
+            picture = picked,
+            frame = vm.frame,
+            busy = vm.reading,
+            onFrame = { vm.frame = it },
+            onCancel = vm::dropPicked,
+            onUse = vm::cropPicked,
         )
         return
     }
@@ -177,14 +195,9 @@ fun CardEditScreen(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SnapButton(
-                    label =
-                        when {
-                            vm.reading -> "Reading the card"
-                            vm.photo != null -> "New photo"
-                            else -> "Take photo"
-                        },
+                    label = if (vm.reading) "Reading" else "Take photo",
                     kind = ButtonKind.SECONDARY,
-                    disabled = vm.reading || saving,
+                    disabled = vm.reading || vm.saving,
                     onClick = {
                         vm.problem = null
                         scan()
@@ -192,16 +205,27 @@ fun CardEditScreen(
                     height = 44.dp,
                     modifier = Modifier.weight(1f),
                 )
-                if (vm.photo != null) {
-                    SnapButton(
-                        label = "Remove photo",
-                        kind = ButtonKind.SECONDARY,
-                        disabled = vm.reading || saving,
-                        onClick = vm::removePhoto,
-                        height = 44.dp,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                SnapButton(
+                    label = "From gallery",
+                    kind = ButtonKind.SECONDARY,
+                    disabled = vm.reading || vm.saving,
+                    onClick = {
+                        vm.problem = null
+                        gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    height = 44.dp,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (vm.photo != null) {
+                SnapButton(
+                    label = "Remove photo",
+                    kind = ButtonKind.SECONDARY,
+                    disabled = vm.reading || vm.saving,
+                    onClick = vm::removePhoto,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             vm.problem?.let { Banner(text = it, tone = BannerTone.ERROR) }
             vm.photo?.let {
@@ -226,6 +250,7 @@ fun CardEditScreen(
                     withWiseGreen = true,
                     onSelect = {
                         color = it
+                        colorPicked = true
                         if (it == null || it == WISE_GREEN_COLOR) color2 = null
                     },
                 )
@@ -233,7 +258,10 @@ fun CardEditScreen(
                     Segmented(
                         options = listOf(false, true),
                         value = color2 != null,
-                        onChange = { two -> color2 = if (two) color2 ?: CARD_COLORS.first { it != color } else null },
+                        onChange = { two ->
+                            colorPicked = true
+                            color2 = if (two) color2 ?: CARD_COLORS.first { it != color } else null
+                        },
                         label = { if (it) "Two colours" else "One colour" },
                     )
                 }
@@ -301,7 +329,7 @@ fun CardEditScreen(
             SnapButton(
                 label = if (isNew) "Add card" else "Save",
                 onClick = { save(all) },
-                disabled = saving || vm.reading,
+                disabled = vm.saving || vm.reading,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -332,12 +360,21 @@ private fun Label(text: String) {
 /** The photo of the card being edited. It survives turning the phone, and is written only on Save. */
 class CardEditViewModel(
     private val container: AppContainer,
-    cardId: String?,
+    private val cardId: String?,
 ) : ViewModel() {
     /** What the card shows now. */
     var photo by mutableStateOf<CardPhoto?>(null)
         private set
     var draft by mutableStateOf<CardPhotoDraft?>(null)
+
+    /** A picture from the gallery, until its photo is used; [frame] is the card in it. */
+    var picked by mutableStateOf<Bitmap?>(null)
+        private set
+    var frame by mutableStateOf(CropFrame(0f, 0f, 1f))
+    var saving by mutableStateOf(false)
+        private set
+    var saved by mutableStateOf(false)
+        private set
     var reading by mutableStateOf(false)
         private set
     var problem by mutableStateOf<String?>(null)
@@ -357,30 +394,66 @@ class CardEditViewModel(
         }
     }
 
-    fun read(uri: String) {
+    fun read(uri: String) =
+        whileReading {
+            picked = null
+            draft = readCardPhoto(container.appContext, uri)
+        }
+
+    fun pick(uri: String) =
+        whileReading {
+            val picture = loadPickedPicture(container.appContext, uri)
+            frame = firstCrop(picture.width, picture.height)
+            picked = picture
+        }
+
+    fun cropPicked() {
+        val picture = picked ?: return
+        whileReading { draft = readPickedCard(picture, frame) }
+    }
+
+    fun dropPicked() {
+        picked = null
+    }
+
+    fun turnDraft() {
+        val now = draft ?: return
+        whileReading { draft = withContext(Dispatchers.Default) { turnedCardPhoto(now) } }
+    }
+
+    private fun whileReading(work: suspend () -> Unit) {
+        if (reading) return
         reading = true
         viewModelScope.launch {
             try {
-                draft = readCardPhoto(container.appContext, uri)
+                work()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                problem = "The photo couldn't be opened. Try again."
+                // Back to the form, which shows the problem.
+                picked = null
+                problem = "That didn't work with this picture. Try again or use another one."
             } finally {
                 reading = false
             }
         }
     }
 
-    fun useDraft() {
+    /** Takes the checked photo; [onUsed] gets the colour most of it has. */
+    fun useDraft(onUsed: (String) -> Unit) {
         val used = draft ?: return
-        val covered = coveredCardPhoto(used.bitmap, used.covers)
-        toSave = covered
-        changed = true
-        photo = cardPhotoOf(covered)
-        readLast4 = used.last4
-        numberMissed = used.last4 == null
-        draft = null
+        whileReading {
+            val covered = withContext(Dispatchers.Default) { coveredCardPhoto(used.bitmap, used.covers) }
+            val (shown, color) = withContext(Dispatchers.Default) { cardPhotoOf(covered) to cardPhotoColor(covered) }
+            toSave = covered
+            changed = true
+            photo = shown
+            readLast4 = used.last4
+            numberMissed = used.last4 == null
+            onUsed(color)
+            draft = null
+            picked = null
+        }
     }
 
     fun removePhoto() {
@@ -391,7 +464,38 @@ class CardEditViewModel(
         numberMissed = false
     }
 
-    suspend fun savePhoto(card: String) {
+    /** Saves the card and its photo, also when the owner leaves the screen meanwhile (D146). */
+    fun save(
+        name: String,
+        color: String?,
+        numbers: String,
+        color2: String?,
+        ink: String?,
+        firstBalance: Long?,
+        currency: Currency,
+    ) {
+        if (saving) return
+        saving = true
+        val db = container.database
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                val id =
+                    withContext(Dispatchers.IO) {
+                        db.inTx {
+                            val id = saveCard(db, cardId, name, color, numbers, color2 = color2, ink = ink)
+                            if (firstBalance != null) {
+                                addBalanceEntry(db, BalanceKind.SET, firstBalance, card = id, currency = currency)
+                            }
+                            id
+                        }
+                    }
+                savePhoto(id)
+            }
+            saved = true
+        }
+    }
+
+    private suspend fun savePhoto(card: String) {
         if (!changed) return
         try {
             toSave?.let { container.cardPhotos.save(card, it) } ?: container.cardPhotos.remove(card)
