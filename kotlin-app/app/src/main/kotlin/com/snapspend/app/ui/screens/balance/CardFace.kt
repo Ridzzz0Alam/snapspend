@@ -136,6 +136,8 @@ internal fun CardFace(
     val ink = ink(card, photo)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val u = maxWidth / CARD_WIDTH
+        val shown = visible ?: (u * CARD_STRIP)
+        val hasBalance = shown >= u * BALANCE_STRIP
         Box(
             modifier =
                 Modifier
@@ -153,7 +155,8 @@ internal fun CardFace(
                 )
             }
             when (if (photo != null) PHOTO else design(card)) {
-                PHOTO -> Unit
+                // Lined up to be arranged (D137) there is no balance to tell a photo by, so it says its name.
+                PHOTO -> if (!hasBalance) PhotoName(card.title, ink, u)
                 SKRILL -> {
                     Logo(R.drawable.card_logo_skrill, u, x = 28f, y = 25f, height = 33f, ratio = 4.49f)
                     MaterialSymbol(
@@ -195,9 +198,8 @@ internal fun CardFace(
                         autoShrink = true,
                     )
             }
-            val shown = visible ?: (u * CARD_STRIP)
             // Many cards lined up to be arranged (D137): the logo or name only, not half a balance.
-            if (shown < u * BALANCE_STRIP) return@Box
+            if (!hasBalance) return@Box
             // With a large font setting the two lines grow only as far as the card has room for them.
             val fontScale = LocalDensity.current.fontScale
             val fit = ((shown - u * LOGO_BOTTOM) / (BALANCE_LINES * fontScale)).coerceAtMost(1f)
@@ -215,12 +217,9 @@ internal fun CardFace(
                         if (photo == null) {
                             Modifier
                         } else {
-                            // A picture can have any pattern behind the text.
                             Modifier
-                                .background(
-                                    (if (ink.luminance() > 0.5f) Color.Black else Color.White).copy(alpha = 0.45f),
-                                    RoundedCornerShape(u * 20f),
-                                ).padding(horizontal = u * 22f, vertical = u * 6f)
+                                .background(plate(ink), RoundedCornerShape(u * 20f))
+                                .padding(horizontal = u * 22f, vertical = u * 6f)
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -243,6 +242,31 @@ internal fun CardFace(
                 }
             }
         }
+    }
+}
+
+/** Behind text on a picture, which can have any pattern. */
+private fun plate(ink: Color): Color = (if (ink.luminance() > 0.5f) Color.Black else Color.White).copy(alpha = 0.45f)
+
+@Composable
+private fun PhotoName(
+    title: String,
+    ink: Color,
+    u: Dp,
+) {
+    Box(modifier = Modifier.fillMaxWidth().padding(start = u * 14f, top = u * 14f, end = u * 14f)) {
+        SnapText(
+            text = title,
+            modifier =
+                Modifier
+                    .background(plate(ink), RoundedCornerShape(u * 16f))
+                    .padding(horizontal = u * 14f, vertical = u * 4f),
+            color = ink,
+            fontSize = 20f,
+            fontWeight = 700,
+            maxLines = 1,
+            autoShrink = true,
+        )
     }
 }
 

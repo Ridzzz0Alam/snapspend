@@ -4,12 +4,18 @@ import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
+import com.snapspend.app.media.CardPhoto
 import com.snapspend.app.ui.screens.balance.BalanceUiState
 import com.snapspend.app.ui.screens.balance.CardStack
 import com.snapspend.app.ui.theme.SnapSpendTheme
@@ -38,12 +44,15 @@ import kotlin.test.assertTrue
 class CardStackTest {
     private val saved = mutableListOf<List<String>>()
     private val opened = mutableListOf<String>()
+    private val holdFirst = mutableListOf<Boolean>()
+    private var stackOpen by mutableStateOf(true)
 
     private fun idle(ms: Long = 1_500) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     private fun show(
         cards: List<BalanceCard>,
         arranging: Boolean,
+        photos: Map<String, CardPhoto> = emptyMap(),
     ): View {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
@@ -54,13 +63,13 @@ class CardStackTest {
                 entries = emptyList(),
                 order = cards.map { it.id },
                 removed = emptyList(),
-                photos = emptyMap(),
+                photos = photos,
             )
         activity.setContent {
             SnapSpendTheme(ColorMode.LIGHT) {
                 CardStack(
                     state = state,
-                    open = true,
+                    open = stackOpen,
                     arranging = arranging,
                     onOpen = {},
                     onArrange = {},
@@ -68,6 +77,7 @@ class CardStackTest {
                     onOrder = { saved += it },
                     onAddCard = {},
                     onBringBack = {},
+                    onHoldFirst = { holdFirst += it },
                 )
             }
         }
@@ -126,6 +136,45 @@ class CardStackTest {
         view.snapshot("seven")
         view.drag(from = 30f, to = 700f)
         assertEquals(cards.drop(1).map { it.id } + "c1", saved.last())
+    }
+
+    @Test
+    fun aPhotoCardShowsItsNameWhenLinedUp() {
+        val cards = (1..3).map { BalanceCard("c$it", "Card $it", "#1D4ED8") } + BUILT_IN_CARDS
+
+        fun plain() = Bitmap.createBitmap(516, 324, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(0, 90, 60)) }
+        val view = show(cards, arranging = true, photos = mapOf("c1" to CardPhoto(plain().asImageBitmap(), bright = false)))
+        view.snapshot("photo-name")
+        val drawn = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(drawn))
+        val density = view.resources.displayMetrics.density
+        // The back card's strip, below the stack's padding: white letters on a plain green picture.
+        val white =
+            (0 until view.width).any { x ->
+                ((20 * density).toInt() until (60 * density).toInt()).any { y -> drawn.getPixel(x, y) == Color.WHITE }
+            }
+        assertTrue(white, "the name is on the picture")
+    }
+
+    @Test
+    fun theHintKnowsWhetherACardIsHeldFirst() {
+        show(BUILT_IN_CARDS, arranging = true)
+        assertEquals(false, holdFirst.last())
+        val many = (1..12).map { BalanceCard("c$it", "Card $it", "#1D4ED8") }
+        val view = show(many, arranging = true)
+        assertEquals(true, holdFirst.last(), "twelve cards don't fit one screen")
+        view.drag(from = 30f, to = 400f)
+        assertTrue(saved.isEmpty(), "a plain drag scrolls")
+    }
+
+    @Test
+    fun aCardPickedUpWhileTheStackOpensStillGoesToTheFront() {
+        stackOpen = false
+        val view = show(BUILT_IN_CARDS, arranging = true)
+        stackOpen = true
+        idle(48)
+        view.drag(from = 20f, to = 700f)
+        assertEquals(BUILT_IN_CARDS.drop(1).map { it.id } + BUILT_IN_CARDS.first().id, saved.last())
     }
 
     @Test

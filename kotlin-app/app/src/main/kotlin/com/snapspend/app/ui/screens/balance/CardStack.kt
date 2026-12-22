@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -85,6 +86,7 @@ fun BalanceScreen(
     // Saved, so the stack is still open after coming back from a card.
     var open by rememberSaveable { mutableStateOf(false) }
     var arranging by rememberSaveable { mutableStateOf(false) }
+    var holdFirst by remember { mutableStateOf(false) }
 
     fun close() {
         if (arranging) arranging = false else open = false
@@ -108,22 +110,28 @@ fun BalanceScreen(
                 onOrder = vm::saveOrder,
                 onAddCard = onAddCard,
                 onBringBack = { vm.setRemoved(it, false) },
+                onHoldFirst = { holdFirst = it },
                 modifier = Modifier.weight(1f),
             )
-            if (arranging) ArrangeFooter(onDone = { arranging = false })
+            if (arranging) ArrangeFooter(holdFirst = holdFirst, onDone = { arranging = false })
         }
     }
 }
 
 /** Below the stack and not in it, so the cards are fitted into the room above it. */
 @Composable
-private fun ArrangeFooter(onDone: () -> Unit) {
+private fun ArrangeFooter(
+    holdFirst: Boolean,
+    onDone: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = STACK_PADDING).padding(bottom = STACK_PADDING),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SnapText(
-            text = "Drag a card up or down. The card at the bottom lies in front.",
+            text =
+                (if (holdFirst) "Hold a card, then drag it up or down." else "Drag a card up or down.") +
+                    " The card at the bottom lies in front.",
             color = LocalSnapPalette.current.muted,
             fontSize = 13f,
             lineHeight = 19f,
@@ -144,6 +152,8 @@ internal fun CardStack(
     onAddCard: () -> Unit,
     onBringBack: (BalanceCard) -> Unit,
     modifier: Modifier = Modifier,
+    /** While arranging: whether a card has to be held before it can be dragged. */
+    onHoldFirst: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val opened by animateFloatAsState(
@@ -155,6 +165,7 @@ internal fun CardStack(
     var order by remember { mutableStateOf(state.order) }
     var saved by remember { mutableStateOf(state.order) }
     var held by remember { mutableStateOf<String?>(null) }
+    // How far the held card is from its place, in places and not pixels: the strips may still be opening.
     var heldBy by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
     if (saved != state.order) {
@@ -185,6 +196,7 @@ internal fun CardStack(
         val openStrip = room.coerceIn(leastStrip, u * CARD_STRIP)
         // Too many cards for one screen: a plain drag has to scroll, so a card is held first.
         val dragAtOnce = arranging && room >= leastStrip
+        LaunchedEffect(arranging, dragAtOnce) { if (arranging) onHoldFirst(!dragAtOnce) }
         val strip = lerp(u * CLOSED_STRIP, openStrip, opened)
         val stripPx = with(LocalDensity.current) { strip.toPx() }
         val openStripPx = with(LocalDensity.current) { openStrip.toPx() }
@@ -230,7 +242,7 @@ internal fun CardStack(
                                 Modifier
                                     .zIndex(if (isHeld) 1f else 0f)
                                     .graphicsLayer {
-                                        translationY = if (isHeld) index * stripPx + heldBy else place * stripPx
+                                        translationY = (if (isHeld) index + heldBy else place) * stripPx
                                         // Closed, the cards further back are a little narrower.
                                         val narrower = 1f - (covered - place) * CLOSED_NARROWER * (1f - opened)
                                         scaleX = if (isHeld) HELD_SCALE else narrower
@@ -262,13 +274,13 @@ internal fun CardStack(
                                         fun drag(by: Float) {
                                             val at = order.indexOf(card)
                                             val top =
-                                                (at * openStripPx + heldBy + by).coerceIn(0f, order.lastIndex * openStripPx)
-                                            val to = Math.round(top / openStripPx)
+                                                (at + heldBy + by / openStripPx).coerceIn(0f, order.lastIndex.toFloat())
+                                            val to = Math.round(top)
                                             if (to != at) {
                                                 order = moveCard(order, card, to)
                                                 Haptics.tap()
                                             }
-                                            heldBy = top - to * openStripPx
+                                            heldBy = top - to
                                         }
                                         val onDrag = { change: PointerInputChange, amount: Offset ->
                                             change.consume()
