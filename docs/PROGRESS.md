@@ -3,9 +3,9 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-22, end of the day, 2.5.0 on the OnePlus)
+## HANDOFF — read this first (2026-12-22, end of the day, 2.5.0 released)
 
-**Where we stopped:** version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is on `main` and on the OnePlus, **not released yet**. The latest GitHub Release is 2.4.0, `v2026.12.22` (D130 to D147). How to verify: Settings, tap the version at the top or under About; each version opens and closes.
+**Where we stopped:** version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is on `main` and released as `v2026.12.22.2`, the same APK as on the OnePlus. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 
 | Where | State |
 |---|---|
@@ -22,7 +22,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 **Next, in this order:**
 1. **2.4.0 on the S23: on hold.** The owner plans a rework of that version (2026-12-22); leave it until they bring it up. Then: Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
 2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
-3. Publish 2.5.0 as a GitHub Release when the owner says so. Every new version needs its entry in `core/misc/ReleaseNotes.kt` (a test checks it).
+3. 2.5.0 is released. Every new version needs its entry in `core/misc/ReleaseNotes.kt` (a test checks it).
 4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
 **The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Installing on the OnePlus needs no question: new work goes in the preview app first, and once the owner tests in the real app, every further change goes in the real app (cards and calendar are there already). Look at Home for waiting scans before each update. Ask before installing on the S23, deploying, committing, pushing or releasing.
