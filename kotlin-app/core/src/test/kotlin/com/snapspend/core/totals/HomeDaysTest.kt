@@ -53,6 +53,21 @@ class HomeDaysTest {
         )
 
     @Test
+    fun calendarShowsWhatEachDayCost() {
+        val coffee = yettel.copy(store = "Cafe", printedTotal = 1250, currency = "EUR")
+        val abroad = coffee.copy(date = "2026-10-14")
+        val amounts = calendarAmounts(groupDays(listOf(tesco, bazaar, yettel, coffee, abroad)))
+        assertEquals(
+            mapOf(
+                "2026-10-01" to CalendarAmount("7,238 Ft", "7,238 Ft"),
+                "2026-10-13" to CalendarAmount("3,000 Ft +", "3,000 Ft and 12.50 EUR"),
+                "2026-10-14" to CalendarAmount("12.50 EUR", "12.50 EUR"),
+            ),
+            amounts,
+        )
+    }
+
+    @Test
     fun groupsNewestDayFirstWithTotals() {
         val days = groupDays(listOf(tesco, yettel, bazaar))
         assertEquals(

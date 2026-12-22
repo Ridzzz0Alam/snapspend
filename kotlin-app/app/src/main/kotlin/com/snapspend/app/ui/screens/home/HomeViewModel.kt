@@ -22,9 +22,11 @@ import com.snapspend.core.money.CURRENCIES
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.HOME_CURRENCY
 import com.snapspend.core.money.currencyOf
+import com.snapspend.core.totals.CalendarAmount
 import com.snapspend.core.totals.HomeDay
 import com.snapspend.core.totals.LabelTotal
 import com.snapspend.core.totals.OtherTotal
+import com.snapspend.core.totals.calendarAmounts
 import com.snapspend.core.totals.groupDays
 import com.snapspend.core.totals.shiftMonth
 import com.snapspend.core.totals.sumTotals
@@ -246,9 +248,10 @@ class HomeViewModel(
         fresh.value = FreshDay(id, date, ++freshSeq)
     }
 
-    fun markedDays(monthKey: String): Set<String> =
+    fun dayAmounts(monthKey: String): Map<String, CalendarAmount> =
         runBlocking(Dispatchers.IO) {
-            listByDateRange(db, "$monthKey-01", "$monthKey-31").map { it.date }.toSet()
+            val month = listByDateRange(db, "$monthKey-01", "$monthKey-31", currencies = CurrencyFilter.ALL)
+            calendarAmounts(groupDays(month) { it.toReceiptData() })
         }
 
     fun setHideBalance(hidden: Boolean) {

@@ -79,6 +79,9 @@ data class SnapPalette(
 
     /** Hero card crisp rim border (gold rim on dark smoked card; null on light honey card). */
     val heroBorder: Color? get() = if (dark) Color(0x96F5B800) else null
+
+    /** Line around each date in Home's calendar: the hero card's gold rim, or its dark gold on white. */
+    val dateLine: Color get() = heroBorder ?: heroGradient.last()
 }
 
 fun snapPalette(palette: ThemePalette): SnapPalette =

@@ -1,6 +1,7 @@
 package com.snapspend.app.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,13 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapPalette
+import com.snapspend.core.totals.CalendarAmount
+import com.snapspend.core.totals.CalendarCell
 import com.snapspend.core.totals.MONTH_NAMES
 import com.snapspend.core.totals.WEEKDAY_INITIALS
 import com.snapspend.core.totals.addMonths
@@ -76,7 +83,8 @@ data class DatePickerOptions(
     val max: String? = null,
     val min: String? = null,
     val title: String? = null,
-    val markedDays: ((String) -> Set<String>)? = null,
+    /** Month (`2026-12`) to what was spent on each of its days, shown below the dates (D138). */
+    val dayAmounts: ((String) -> Map<String, CalendarAmount>)? = null,
     val onPick: (String) -> Unit,
 )
 
@@ -366,7 +374,8 @@ private fun CalendarBody(
     var choosingMonth by remember(key) { mutableStateOf(false) }
     var year by remember(key) { mutableIntStateOf(options.value.take(4).toIntOrNull() ?: 2026) }
     val grid = remember(month) { monthGrid(month) }
-    val marked = remember(month) { options.markedDays?.invoke(month) ?: emptySet() }
+    val withAmounts = options.dayAmounts != null
+    val amounts = remember(month) { options.dayAmounts?.invoke(month).orEmpty() }
     val prevDisabled = monthBefore(addMonths(month, -1), options.min)
     val nextDisabled = monthAfter(addMonths(month, 1), options.max)
     val todayAllowed = isSelectable(today, options.min, options.max)
@@ -375,7 +384,7 @@ private fun CalendarBody(
         close()
         options.onPick(iso)
     }
-    Column(modifier = Modifier.padding(20.dp)) {
+    Column(modifier = Modifier.padding(horizontal = if (withAmounts) 14.dp else 20.dp, vertical = 20.dp)) {
         if (!options.title.isNullOrEmpty()) {
             SnapText(
                 text = options.title,
@@ -498,9 +507,10 @@ private fun CalendarBody(
         } else {
             BoxWithConstraints {
                 val available = maxWidth
-                val cell = minOf(44.dp, (available - 32.dp) / 7)
+                // With amounts every date is a square, as wide as the dialog has room for.
+                val cell = if (withAmounts) (available - 24.dp) / 7 else minOf(44.dp, (available - 32.dp) / 7)
                 val gap = (available - cell * 7) / 6
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(if (withAmounts) gap else 0.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(gap),
@@ -522,62 +532,17 @@ private fun CalendarBody(
                             horizontalArrangement = Arrangement.spacedBy(gap),
                         ) {
                             for (d in week) {
-                                val enabled = isSelectable(d.iso, options.min, options.max)
-                                val selected = d.iso == options.value
-                                val isToday = d.iso == today
-                                val dot = d.iso in marked
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .size(cell)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (selected) c.primary else Color.Transparent,
-                                            ).let { base ->
-                                                if (!selected && isToday) {
-                                                    base.border(1.5.dp, c.primary, CircleShape)
-                                                } else {
-                                                    base
-                                                }
-                                            }.alpha(if (!enabled) 0.3f else 1f)
-                                            .clickable(
-                                                enabled = enabled,
-                                                role = Role.Button,
-                                                onClick = { pick(d.iso) },
-                                            ).semantics {
-                                                contentDescription =
-                                                    "${d.day} ${monthTitle(d.iso.take(7))}" +
-                                                    (if (isToday) ", today" else "") +
-                                                    (if (dot) ", has expenses" else "")
-                                            },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    SnapText(
-                                        text = d.day.toString(),
-                                        color =
-                                            when {
-                                                selected -> c.onPrimary
-                                                !d.inMonth -> c.muted
-                                                isToday -> c.primary
-                                                else -> c.text
-                                            },
-                                        fontSize = 15f,
-                                        fontWeight = if (selected || isToday) 600 else 400,
-                                    )
-                                    if (dot) {
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .padding(bottom = 5.dp)
-                                                    .size(4.dp)
-                                                    .background(
-                                                        if (selected) c.onPrimary else c.primary,
-                                                        CircleShape,
-                                                    ),
-                                        )
-                                    }
-                                }
+                                DayCell(
+                                    day = d,
+                                    size = cell,
+                                    enabled = isSelectable(d.iso, options.min, options.max),
+                                    selected = d.iso == options.value,
+                                    isToday = d.iso == today,
+                                    square = withAmounts,
+                                    amount = amounts[d.iso],
+                                    c = c,
+                                    onPick = { pick(d.iso) },
+                                )
                             }
                         }
                     }
@@ -585,7 +550,7 @@ private fun CalendarBody(
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = if (withAmounts) 16.dp else 8.dp),
             horizontalArrangement = Arrangement.Start,
         ) {
             DialogButton(
@@ -605,6 +570,89 @@ private fun CalendarBody(
         }
     }
 }
+
+/** A date in the calendar: a circle, or a square with what was spent that day in it (D138, D139). */
+@Composable
+private fun DayCell(
+    day: CalendarCell,
+    size: Dp,
+    enabled: Boolean,
+    selected: Boolean,
+    isToday: Boolean,
+    square: Boolean,
+    amount: CalendarAmount?,
+    c: SnapPalette,
+    onPick: () -> Unit,
+) {
+    val shape = if (square) RoundedCornerShape(10.dp) else CircleShape
+    val line =
+        when {
+            selected -> null
+            isToday -> BorderStroke(if (square) 2.dp else 1.5.dp, c.primary)
+            square -> BorderStroke(1.dp, c.dateLine)
+            else -> null
+        }
+    val density = LocalDensity.current
+    // The square doesn't grow with a large font setting, so its text only grows as far as it fits.
+    val fitted = if (square) Density(density.density, minOf(density.fontScale, MAX_SQUARE_FONT_SCALE)) else density
+    CompositionLocalProvider(LocalDensity provides fitted) {
+        Column(
+            modifier =
+                Modifier
+                    .size(size)
+                    .alpha(if (!enabled) 0.3f else 1f)
+                    .clip(shape)
+                    .background(if (selected) c.primary else Color.Transparent)
+                    .let { base -> if (line != null) base.border(line, shape) else base }
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onPick)
+                    .semantics {
+                        contentDescription =
+                            "${day.day} ${monthTitle(day.iso.take(7))}" +
+                            (if (isToday) ", today" else "") +
+                            (if (amount != null) ", spent ${amount.spoken}" else "")
+                    },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            SnapText(
+                text = day.day.toString(),
+                color =
+                    when {
+                        selected -> c.onPrimary
+                        !day.inMonth -> c.muted
+                        isToday -> c.primary
+                        else -> c.text
+                    },
+                fontSize = 15f,
+                lineHeight = if (square) 19f else null,
+                fontWeight = if (selected || isToday) 600 else 400,
+            )
+            if (square) {
+                // Also without an amount, so all dates are at the same height.
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(15.dp).padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (amount != null) {
+                        SnapText(
+                            text = amount.text,
+                            color = if (selected) c.onPrimary else c.muted,
+                            fontSize = 10f,
+                            fontWeight = 500,
+                            letterSpacing = 0f,
+                            lineHeight = 12f,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            autoShrink = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val MAX_SQUARE_FONT_SCALE = 1.15f
 
 @Composable
 private fun ArrowButton(

@@ -231,7 +231,7 @@ fun HomeScreen(
                 value = value,
                 max = current.today,
                 title = "Go to a day",
-                markedDays = { month -> vm.markedDays(month) },
+                dayAmounts = { month -> vm.dayAmounts(month) },
                 onPick = { iso ->
                     entriesMode = HomeEntriesMode.DATES
                     vm.openDay(iso)

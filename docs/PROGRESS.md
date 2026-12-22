@@ -3,14 +3,14 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-22, 15:45, 2.4.0 on the OnePlus, not released)
+## HANDOFF — read this first (2026-12-22, 16:25, 2.4.0 on the OnePlus, not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D137) is **pushed to `main`**; there is no GitHub Release yet.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D140) is **pushed to `main`**; there is no GitHub Release yet.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.4.0 with Arrange (D137) since 15:56, installed in place; balance and totals the same as before, sync works |
-| OnePlus, preview (`com.snapspend.app.preview`, fake data) | the same code; use it to try things |
+| OnePlus, real app | 2.4.0 with Arrange (D137) and the calendar (D138 to D140) since 16:21, installed in place; balance and totals the same as before, sync works |
+| OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.4.0 with Arrange, without the calendar changes; use it to try things |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
 | Worker | deployed, version `69104dc7-8f80-4868-9510-3c22e99ebbf6` |
@@ -23,7 +23,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 3. Once the owner confirms: the GitHub Release.
 4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
-**The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Ask before installing on a phone or deploying.
+**The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Installing on the OnePlus needs no question: new work goes in the preview app first, and once the owner tests in the real app, every further change goes in the real app (cards and calendar are there already). Look at Home for waiting scans before each update. Ask before installing on the S23, deploying, committing, pushing or releasing.
 
 **What 2.4.0 adds:** a balance and currency per card in a stack that starts closed (D130, D131), default card (D132), own order by dragging (D133, D137), add, edit and remove cards (D134), any colour, two colours and text colour, and a card photo (D136).
 
@@ -34,6 +34,8 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 - [x] Arrange instead of Rotate (D137): in the real app and the preview on the OnePlus since 22/12. How to verify: Cards, **Arrange**, drag a card up or down, **Done**; the bottom card is in front, also after a restart.
 
+- [x] Spending per day in Home's calendar, each date in a gold line (D138 to D140): in the real app on the OnePlus, approved by the owner. How to verify: Home, tap the month; each date shows its total, the same as that day's card on Home.
+
 **Tested only by unit tests or not at all; check on a phone:**
 - Card stack: Back while holding a card, and two quick drags; how the animations feel.
 - Card screens and Set balance stay clear of the navigation bar (also 3-button) and the keyboard; balance text at the largest font size.
@@ -41,7 +43,9 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Card entries through the live Worker between two phones; light mode; the S23.
 
 **For the next agent:**
-- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 392 core, 158 app and 28 server tests, all passing.
+- After `adb install -r`, wait a few seconds before opening the app: Android may still be finishing the update and closes it (looks like a crash, isn't one).
+- If a test build suddenly can't find top-level functions that exist, the class jar is stale: `./gradlew :app:bundleDebugClassesToCompileJar --rerun :app:bundleDebugClassesToRuntimeJar --rerun`.
+- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 393 core, 158 app and 28 server tests, all passing.
 - `DATABASE_URL` is only a Worker secret and can't be read. SQL goes through the Neon console (project `snapspend`, branch `production`, SQL Editor) in the owner's Chrome.
 - The Sync screen lists the S23 three times. The entries last synced 17/12 and 18/12 look like old sign-ins; the owner can sign them out there.
 

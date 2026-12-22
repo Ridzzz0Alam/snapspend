@@ -158,6 +158,30 @@ fun lineTotalText(
     currency: Currency,
 ): String = "${formatLogMoney(total, currency)} ${if (currency == HOME_CURRENCY) "Ft" else currency.name}"
 
+/** What a day in the calendar shows below its date (D138), and what a screen reader says. */
+data class CalendarAmount(
+    val text: String,
+    val spoken: String,
+)
+
+/**
+ * The spending of each day, by date. Nothing is converted (D117) and there is room for one amount:
+ * forints first, with a `+` when the day also has expenses in another currency.
+ */
+fun calendarAmounts(days: List<HomeDay<*>>): Map<String, CalendarAmount> =
+    days.associate { day ->
+        val totals =
+            buildList {
+                if (day.hasHuf) add(lineTotalText(day.total, HOME_CURRENCY))
+                for (other in day.others) add(lineTotalText(other.total, other.currency))
+            }
+        day.date to
+            CalendarAmount(
+                text = totals.first() + if (totals.size > 1) " +" else "",
+                spoken = totals.joinToString(" and "),
+            )
+    }
+
 fun dayTotalLines(day: HomeDay<*>): List<String> =
     buildList {
         if (day.hasHuf) add("TOTAL - ${lineTotalText(day.total, HOME_CURRENCY)}")
