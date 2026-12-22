@@ -41,6 +41,8 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - [x] Main balance of all cards together, and Adjust main balance (D142): in the real app on the OnePlus. How to verify: Home shows the sum of the cards; Cards, **Adjust main balance**, enter a total: only the default card changes.
 - [x] Paid with on expenses added by hand (D143): the field was seen on the OnePlus, no expense saved with it yet. How to verify: +, **Add expense**, pick a card under **Paid with**, save; that card and the main balance go down, the others stay. A card needs its last 4 digits first.
 
+- [x] Drawn green Wise card (D144): in the real app on the OnePlus. The owner's cards are now "Wise card" (green, 5713) and "Wise Virtual" (the yellow built-in one). How to verify: Cards, **Show all**; the green card is drawn, without a photo.
+
 **Tested only by unit tests or not at all; check on a phone:**
 - Review fixes (D141): dragging a card while the stack opens, the name on a photo card and the "Hold a card" hint in Arrange, the calendar in landscape. The spending of 30/11 on December's page was seen on the OnePlus.
 - Card stack: Back while holding a card, and two quick drags; how the animations feel.

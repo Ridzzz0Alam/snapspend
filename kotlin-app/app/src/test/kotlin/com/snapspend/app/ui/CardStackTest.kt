@@ -157,6 +157,23 @@ class CardStackTest {
     }
 
     @Test
+    fun theGreenWiseCardIsDrawnWithItsLogo() {
+        val view = show(listOf(BalanceCard("c1", "Wise card", "#9FE870")), arranging = false)
+        view.snapshot("wise-green")
+        val drawn = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(drawn))
+        val pixels = IntArray(view.width * view.height)
+        drawn.getPixels(pixels, 0, view.width, 0, 0, view.width, view.height)
+        assertTrue(pixels.count { it == Color.parseColor("#9FE870") } > pixels.size / 10, "the card is green")
+        // The logo is on the right; a plain green card has its name on the left only.
+        val logo =
+            (0 until view.height / 2).any { y ->
+                (view.width * 3 / 4 until view.width).any { x -> drawn.getPixel(x, y) == Color.parseColor("#163300") }
+            }
+        assertTrue(logo, "the Wise logo is on it")
+    }
+
+    @Test
     fun theHintKnowsWhetherACardIsHeldFirst() {
         show(BUILT_IN_CARDS, arranging = true)
         assertEquals(false, holdFirst.last())

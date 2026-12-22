@@ -223,12 +223,13 @@ fun CardEditScreen(
                 ColorChoice(
                     selected = color,
                     withDesign = cardParam != null && isBuiltInCard(cardParam),
+                    withWiseGreen = true,
                     onSelect = {
                         color = it
-                        if (it == null) color2 = null
+                        if (it == null || it == WISE_GREEN_COLOR) color2 = null
                     },
                 )
-                if (color != null) {
+                if (color != null && (color != WISE_GREEN_COLOR || color2 != null)) {
                     Segmented(
                         options = listOf(false, true),
                         value = color2 != null,
@@ -240,7 +241,7 @@ fun CardEditScreen(
             color2?.let { second ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Label("Second colour")
-                    ColorChoice(selected = second, withDesign = false, onSelect = { color2 = it })
+                    ColorChoice(selected = second, withDesign = false, withWiseGreen = false, onSelect = { color2 = it })
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

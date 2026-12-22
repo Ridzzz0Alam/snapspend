@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -58,6 +59,14 @@ private const val SKRILL = "skrill"
 private const val WISE = "wise"
 private const val REVOLUT = "revolut"
 private const val PHOTO = "photo"
+private const val WISE_GREEN = "wise-green"
+
+/**
+ * The green Wise card (D144). It is saved as this colour, so it needs no database or sync change,
+ * and an older version shows a green card with the name.
+ */
+internal const val WISE_GREEN_COLOR = "#9FE870"
+private val WISE_FOREST = Color(0xFF163300)
 
 /** Colours for a card without its bank's design (D134). */
 internal val CARD_COLORS =
@@ -81,7 +90,12 @@ internal fun cardColor(hex: String): Color = Color(("FF" + hex.drop(1)).toLong(1
 internal fun inkOn(color: Color): Color = if (color.luminance() > 0.4f) DARK_INK else Color.White
 
 /** The built-in design to draw, or null for a plain colour with the card's name. */
-private fun design(card: BalanceCard): String? = card.id.takeIf { card.color == null && isBuiltInCard(it) }
+private fun design(card: BalanceCard): String? =
+    if (card.color == WISE_GREEN_COLOR && card.color2 == null) {
+        WISE_GREEN
+    } else {
+        card.id.takeIf { card.color == null && isBuiltInCard(it) }
+    }
 
 private fun background(card: BalanceCard): Brush =
     when (design(card)) {
@@ -94,6 +108,7 @@ private fun background(card: BalanceCard): Brush =
                 1f to Color(0xFF00C8C8),
             )
         ERSTE_ID -> SolidColor(Color(0xFF017DC7))
+        WISE_GREEN -> SolidColor(cardColor(WISE_GREEN_COLOR))
         else -> {
             val color = cardColor(card.color ?: CARD_COLORS.first())
             card.color2?.let { Brush.linearGradient(listOf(color, cardColor(it))) } ?: SolidColor(color)
@@ -113,6 +128,7 @@ private fun ink(
             when (design(card)) {
                 WISE -> Color(0xFF2B1D00)
                 REVOLUT -> Color(0xFF00302F)
+                WISE_GREEN -> WISE_FOREST
                 null -> {
                     val color = cardColor(card.color ?: CARD_COLORS.first())
                     inkOn(card.color2?.let { lerp(color, cardColor(it), 0.5f) } ?: color)
@@ -186,6 +202,12 @@ internal fun CardFace(
                     Mark("Debit", u, y = 44f, right = 18f, size = 20f)
                     Logo(R.drawable.card_tap_to_pay, u, x = 421f, y = 143f, height = 28f, ratio = 2.75f)
                     Logo(R.drawable.card_logo_visa, u, x = 383f, y = 271f, height = 37f, ratio = 3.1f)
+                }
+                WISE_GREEN -> {
+                    Logo(R.drawable.card_logo_wise, u, x = 275f, y = 31f, height = 47f, ratio = 4.4f, tint = WISE_FOREST)
+                    Logo(R.drawable.card_tap_to_pay, u, x = 421f, y = 143f, height = 28f, ratio = 2.75f, tint = WISE_FOREST)
+                    Logo(R.drawable.card_logo_visa, u, x = 383f, y = 249f, height = 37f, ratio = 3.1f)
+                    Mark("Infinite", u, y = 288f, right = 18f, size = 16f)
                 }
                 else ->
                     SnapText(
@@ -278,6 +300,7 @@ private fun Logo(
     y: Float,
     height: Float,
     ratio: Float,
+    tint: Color? = null,
 ) {
     Image(
         painter = painterResource(drawable),
@@ -287,6 +310,7 @@ private fun Logo(
                 .offset(x = u * x, y = u * y)
                 .width(u * (height * ratio))
                 .height(u * height),
+        colorFilter = tint?.let { ColorFilter.tint(it) },
     )
 }
 

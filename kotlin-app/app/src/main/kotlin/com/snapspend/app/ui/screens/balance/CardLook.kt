@@ -42,11 +42,13 @@ import com.snapspend.core.balance.parseCardColor
 internal fun ColorChoice(
     selected: String?,
     withDesign: Boolean,
+    /** Offers the drawn green Wise card (D144); not for a second colour. */
+    withWiseGreen: Boolean,
     onSelect: (String?) -> Unit,
 ) {
     val c = LocalSnapPalette.current
     var picking by rememberSaveable { mutableStateOf(false) }
-    val own = selected != null && (picking || selected !in CARD_COLORS)
+    val own = selected != null && (picking || (selected !in CARD_COLORS && selected != WISE_GREEN_COLOR))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -76,6 +78,20 @@ internal fun ColorChoice(
                     onSelect = {
                         picking = false
                         onSelect(look)
+                    },
+                )
+            }
+            if (withWiseGreen) {
+                val isSelected = selected == WISE_GREEN_COLOR && !own
+                Swatch(
+                    fill = cardColor(WISE_GREEN_COLOR),
+                    icon = if (isSelected) "check" else "credit_card",
+                    tint = inkOn(cardColor(WISE_GREEN_COLOR)),
+                    label = "Green Wise card",
+                    isSelected = isSelected,
+                    onSelect = {
+                        picking = false
+                        onSelect(WISE_GREEN_COLOR)
                     },
                 )
             }
