@@ -29,13 +29,6 @@ class CardOrderTest {
     }
 
     @Test
-    fun `rotating sends the front card to the back and four turns are a full round`() {
-        val start = listOf(SKRILL, WISE, REVOLUT, ERSTE)
-        assertEquals(listOf(ERSTE, SKRILL, WISE, REVOLUT), rotateCards(start))
-        assertEquals(start, (1..4).fold(start) { order, _ -> rotateCards(order) })
-    }
-
-    @Test
     fun `a card can be moved to any place`() {
         val start = listOf(SKRILL, WISE, REVOLUT, ERSTE)
         assertEquals(listOf(WISE, REVOLUT, SKRILL, ERSTE), moveCard(start, SKRILL, 2))

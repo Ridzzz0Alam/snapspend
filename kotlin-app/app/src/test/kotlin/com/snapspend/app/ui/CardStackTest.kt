@@ -1,0 +1,136 @@
+package com.snapspend.app.ui
+
+import android.app.Application
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import com.snapspend.app.ui.screens.balance.BalanceUiState
+import com.snapspend.app.ui.screens.balance.CardStack
+import com.snapspend.app.ui.theme.SnapSpendTheme
+import com.snapspend.core.balance.BUILT_IN_CARDS
+import com.snapspend.core.balance.BalanceCard
+import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.misc.ColorMode
+import com.snapspend.core.money.Currency
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Arranging the card stack (D137) with real touches. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, qualifiers = "w412dp-h720dp-xhdpi")
+class CardStackTest {
+    private val saved = mutableListOf<List<String>>()
+    private val opened = mutableListOf<String>()
+
+    private fun idle(ms: Long = 1_500) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun show(
+        cards: List<BalanceCard>,
+        arranging: Boolean,
+    ): View {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val state =
+            BalanceUiState(
+                cards = cards.map { CardBalance(it, Currency.HUF, null, emptyMap(), it == cards.last()) },
+                entries = emptyList(),
+                order = cards.map { it.id },
+                removed = emptyList(),
+                photos = emptyMap(),
+            )
+        activity.setContent {
+            SnapSpendTheme(ColorMode.LIGHT) {
+                CardStack(
+                    state = state,
+                    open = true,
+                    arranging = arranging,
+                    onOpen = {},
+                    onArrange = {},
+                    onOpenCard = { opened += it },
+                    onOrder = { saved += it },
+                    onAddCard = {},
+                    onBringBack = {},
+                )
+            }
+        }
+        idle()
+        return activity.window.decorView
+    }
+
+    /** From and to in dp from the top. */
+    private fun View.drag(
+        from: Float,
+        to: Float,
+    ) {
+        val density = resources.displayMetrics.density
+        val start = SystemClock.uptimeMillis()
+
+        fun send(
+            action: Int,
+            y: Float,
+        ) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, width / 2f, y * density, 0)
+            dispatchTouchEvent(event)
+            event.recycle()
+            idle(16)
+        }
+        send(MotionEvent.ACTION_DOWN, from)
+        for (step in 1..20) send(MotionEvent.ACTION_MOVE, from + (to - from) * step / 20)
+        if (saved.isEmpty()) snapshot("held")
+        send(MotionEvent.ACTION_UP, to)
+        idle()
+    }
+
+    private fun View.snapshot(name: String) {
+        val folder = System.getenv("CARD_SNAPSHOTS") ?: return
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bitmap))
+        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun aCardIsDraggedDownAndUpWithoutHoldingItFirst() {
+        val ids = BUILT_IN_CARDS.map { it.id }
+        val view = show(BUILT_IN_CARDS, arranging = true)
+        view.snapshot("start")
+        view.drag(from = 60f, to = 700f)
+        assertEquals(ids.drop(1) + ids.first(), saved.last(), "the back card is in front")
+        view.snapshot("dropped")
+        view.drag(from = 600f, to = 5f)
+        assertEquals(ids, saved.last(), "and at the back again")
+        assertTrue(opened.isEmpty(), "arranging opens no card")
+    }
+
+    @Test
+    fun sevenCardsAreLinedUpOnOneScreen() {
+        val cards = (1..3).map { BalanceCard("c$it", "Card $it", "#1D4ED8") } + BUILT_IN_CARDS
+        val view = show(cards, arranging = true)
+        view.snapshot("seven")
+        view.drag(from = 30f, to = 700f)
+        assertEquals(cards.drop(1).map { it.id } + "c1", saved.last())
+    }
+
+    @Test
+    fun inTheOpenStackAPlainDragMovesNothing() {
+        show(BUILT_IN_CARDS, arranging = false).drag(from = 60f, to = 400f)
+        assertTrue(saved.isEmpty())
+    }
+}

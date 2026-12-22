@@ -48,6 +48,9 @@ internal const val CARD_STRIP = 234f
 /** Where the logos end and the balance may start. */
 private const val LOGO_BOTTOM = 80f
 
+/** The least of a covered card that has room for its balance. */
+private const val BALANCE_STRIP = 150f
+
 /** Height of the label and the balance under it, at the normal font size. */
 private val BALANCE_LINES = 54.dp
 
@@ -193,6 +196,8 @@ internal fun CardFace(
                     )
             }
             val shown = visible ?: (u * CARD_STRIP)
+            // Many cards lined up to be arranged (D137): the logo or name only, not half a balance.
+            if (shown < u * BALANCE_STRIP) return@Box
             // With a large font setting the two lines grow only as far as the card has room for them.
             val fontScale = LocalDensity.current.fontScale
             val fit = ((shown - u * LOGO_BOTTOM) / (BALANCE_LINES * fontScale)).coerceAtMost(1f)

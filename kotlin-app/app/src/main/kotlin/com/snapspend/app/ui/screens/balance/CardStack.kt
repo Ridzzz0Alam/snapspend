@@ -1,15 +1,14 @@
 package com.snapspend.app.ui.screens.balance
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,12 +34,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
@@ -60,14 +63,13 @@ import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.balance.BalanceCard
 import com.snapspend.core.balance.moveCard
-import com.snapspend.core.balance.rotateCards
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
  * The cards as in Google Wallet (D130, D131): closed at first, with only the edges of the cards
- * behind the front one. A tap or "Show all" opens the stack; then a tap opens a card. "Rotate"
- * sends the front card to the back, and holding a card in the open stack moves it (D133).
+ * behind the front one. A tap or "Show all" opens the stack; then a tap opens a card, and
+ * holding one moves it (D133). "Arrange" lines all cards up to be dragged at once (D137).
  */
 @Composable
 fun BalanceScreen(
@@ -82,34 +84,66 @@ fun BalanceScreen(
     val current = state
     // Saved, so the stack is still open after coming back from a card.
     var open by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = open) { open = false }
+    var arranging by rememberSaveable { mutableStateOf(false) }
+
+    fun close() {
+        if (arranging) arranging = false else open = false
+    }
+    BackHandler(enabled = open || arranging) { close() }
     Column(modifier = Modifier.fillMaxSize().background(c.canvas).navigationBarsPadding()) {
-        TopBar(title = "Cards", onBack = { if (open) open = false else onBack() })
+        TopBar(
+            title = if (arranging) "Arrange cards" else "Cards",
+            onBack = { if (open || arranging) close() else onBack() },
+        )
         if (current == null) {
             Loading()
         } else {
             CardStack(
                 state = current,
-                open = open,
+                open = open || arranging,
+                arranging = arranging,
                 onOpen = { open = true },
+                onArrange = { arranging = true },
                 onOpenCard = onOpenCard,
                 onOrder = vm::saveOrder,
                 onAddCard = onAddCard,
                 onBringBack = { vm.setRemoved(it, false) },
+                modifier = Modifier.weight(1f),
             )
+            if (arranging) ArrangeFooter(onDone = { arranging = false })
         }
     }
 }
 
+/** Below the stack and not in it, so the cards are fitted into the room above it. */
 @Composable
-private fun CardStack(
+private fun ArrangeFooter(onDone: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = STACK_PADDING).padding(bottom = STACK_PADDING),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SnapText(
+            text = "Drag a card up or down. The card at the bottom lies in front.",
+            color = LocalSnapPalette.current.muted,
+            fontSize = 13f,
+            lineHeight = 19f,
+        )
+        SnapButton(label = "Done", onClick = onDone, height = 44.dp, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+internal fun CardStack(
     state: BalanceUiState,
     open: Boolean,
+    arranging: Boolean,
     onOpen: () -> Unit,
+    onArrange: () -> Unit,
     onOpenCard: (String) -> Unit,
     onOrder: (List<String>) -> Unit,
     onAddCard: () -> Unit,
     onBringBack: (BalanceCard) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val opened by animateFloatAsState(
@@ -123,37 +157,34 @@ private fun CardStack(
     var held by remember { mutableStateOf<String?>(null) }
     var heldBy by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf<Job?>(null) }
-    var leaving by remember { mutableStateOf<String?>(null) }
-    val aside = remember { Animatable(0f) }
     if (saved != state.order) {
         saved = state.order
         // A save that arrives while a card is held doesn't move it; dropping it saves the new order.
         if (held == null || order.toSet() != saved.toSet()) order = saved
     }
 
-    fun rotate() {
-        if (leaving != null) return
-        leaving = order.last()
-        Haptics.tap()
-        scope.launch {
-            try {
-                // Out to the side, then back in behind the others.
-                aside.animateTo(1f, tween(ROTATE_OUT_MS))
-                order = rotateCards(order)
-                onOrder(order)
-                aside.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
-            } finally {
-                leaving = null
-            }
-        }
+    /** For screen readers, which can't drag. */
+    fun step(
+        card: String,
+        by: Int,
+    ): Boolean {
+        val to = order.indexOf(card) + by
+        if (to !in order.indices) return false
+        order = moveCard(order, card, to)
+        onOrder(order)
+        return true
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val u = (maxWidth - STACK_PADDING * 2) / CARD_WIDTH
         val covered = order.size - 1
         // As in the picture, or a little tighter when that lets the whole stack fit the screen.
         val room = (maxHeight - STACK_PADDING * 2 - u * CARD_HEIGHT) / covered.coerceAtLeast(1)
-        val openStrip = room.coerceIn(u * MIN_STRIP, u * CARD_STRIP)
+        // Lined up to be arranged, a name is enough: all cards on one screen matter more.
+        val leastStrip = u * (if (arranging) MIN_ARRANGE_STRIP else MIN_STRIP)
+        val openStrip = room.coerceIn(leastStrip, u * CARD_STRIP)
+        // Too many cards for one screen: a plain drag has to scroll, so a card is held first.
+        val dragAtOnce = arranging && room >= leastStrip
         val strip = lerp(u * CLOSED_STRIP, openStrip, opened)
         val stripPx = with(LocalDensity.current) { strip.toPx() }
         val openStripPx = with(LocalDensity.current) { openStrip.toPx() }
@@ -177,8 +208,20 @@ private fun CardStack(
                                 if (isHeld) snap() else spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
                             label = "place",
                         )
-                        val tap = { if (open) onOpenCard(card) else onOpen() }
-                        val label = "${balance.card.title}, ${balanceText(balance)}. ${if (open) "Open" else "Show all cards"}"
+                        val tap = {
+                            when {
+                                arranging -> Unit
+                                open -> onOpenCard(card)
+                                else -> onOpen()
+                            }
+                        }
+                        val hint =
+                            when {
+                                arranging -> "Place ${index + 1} of ${order.size}"
+                                open -> "Open"
+                                else -> "Show all cards"
+                            }
+                        val label = "${balance.card.title}, ${balanceText(balance)}. $hint"
                         CardFace(
                             balance = balance,
                             photo = state.photos[card],
@@ -188,14 +231,13 @@ private fun CardStack(
                                     .zIndex(if (isHeld) 1f else 0f)
                                     .graphicsLayer {
                                         translationY = if (isHeld) index * stripPx + heldBy else place * stripPx
-                                        if (leaving == card) translationX = aside.value * size.width * 1.1f
                                         // Closed, the cards further back are a little narrower.
                                         val narrower = 1f - (covered - place) * CLOSED_NARROWER * (1f - opened)
                                         scaleX = if (isHeld) HELD_SCALE else narrower
                                         scaleY = if (isHeld) HELD_SCALE else 1f
                                     }.clip(RoundedCornerShape(u * 26f))
-                                    .clickable(role = Role.Button, onClick = tap)
-                                    .pointerInput(open, openStripPx) {
+                                    .clickable(enabled = !arranging, role = Role.Button, onClick = tap)
+                                    .pointerInput(open, dragAtOnce, openStripPx) {
                                         if (!open) return@pointerInput
                                         var dragging = false
 
@@ -208,43 +250,64 @@ private fun CardStack(
                                                     held = null
                                                 }
                                         }
+
+                                        fun pickUp() {
+                                            dragging = true
+                                            settling?.cancel()
+                                            heldBy = 0f
+                                            held = card
+                                            Haptics.tap()
+                                        }
+
+                                        fun drag(by: Float) {
+                                            val at = order.indexOf(card)
+                                            val top =
+                                                (at * openStripPx + heldBy + by).coerceIn(0f, order.lastIndex * openStripPx)
+                                            val to = Math.round(top / openStripPx)
+                                            if (to != at) {
+                                                order = moveCard(order, card, to)
+                                                Haptics.tap()
+                                            }
+                                            heldBy = top - to * openStripPx
+                                        }
+                                        val onDrag = { change: PointerInputChange, amount: Offset ->
+                                            change.consume()
+                                            drag(amount.y)
+                                        }
                                         try {
-                                            detectDragGesturesAfterLongPress(
-                                                onDragStart = {
-                                                    dragging = true
-                                                    settling?.cancel()
-                                                    heldBy = 0f
-                                                    held = card
-                                                    Haptics.tap()
-                                                },
-                                                onDragEnd = { drop() },
-                                                onDragCancel = { drop() },
-                                                onDrag = { change, amount ->
-                                                    change.consume()
-                                                    val at = order.indexOf(card)
-                                                    val top =
-                                                        (at * openStripPx + heldBy + amount.y).coerceIn(
-                                                            0f,
-                                                            order.lastIndex * openStripPx,
-                                                        )
-                                                    val to = Math.round(top / openStripPx)
-                                                    if (to != at) {
-                                                        order = moveCard(order, card, to)
-                                                        Haptics.tap()
-                                                    }
-                                                    heldBy = top - to * openStripPx
-                                                },
-                                            )
+                                            if (dragAtOnce) {
+                                                detectDragGestures(
+                                                    onDragStart = { pickUp() },
+                                                    onDragEnd = { drop() },
+                                                    onDragCancel = { drop() },
+                                                    onDrag = onDrag,
+                                                )
+                                            } else {
+                                                detectDragGesturesAfterLongPress(
+                                                    onDragStart = { pickUp() },
+                                                    onDragEnd = { drop() },
+                                                    onDragCancel = { drop() },
+                                                    onDrag = onDrag,
+                                                )
+                                            }
                                         } finally {
                                             // Closing the stack ends the gesture without a drop.
                                             if (dragging) drop()
                                         }
                                     }.clearAndSetSemantics {
-                                        role = Role.Button
                                         contentDescription = label
-                                        onClick {
-                                            tap()
-                                            true
+                                        if (arranging) {
+                                            customActions =
+                                                listOf(
+                                                    CustomAccessibilityAction("Move up") { step(card, -1) },
+                                                    CustomAccessibilityAction("Move down") { step(card, 1) },
+                                                )
+                                        } else {
+                                            role = Role.Button
+                                            onClick {
+                                                tap()
+                                                true
+                                            }
                                         }
                                     },
                         )
@@ -254,10 +317,10 @@ private fun CardStack(
             if (!open) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SnapButton(
-                        label = "Rotate",
+                        label = "Arrange",
                         kind = ButtonKind.SECONDARY,
                         disabled = covered == 0,
-                        onClick = { rotate() },
+                        onClick = onArrange,
                         height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
@@ -269,12 +332,6 @@ private fun CardStack(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                SnapText(
-                    text = "To make your own order, show all cards, then hold one and drag it.",
-                    color = LocalSnapPalette.current.muted,
-                    fontSize = 13f,
-                    lineHeight = 19f,
-                )
                 SnapButton(
                     label = "Add card",
                     onClick = onAddCard,
@@ -303,10 +360,12 @@ private fun CardStack(
 private const val CLOSED_STRIP = 18f
 private const val CLOSED_NARROWER = 0.035f
 
-private const val ROTATE_OUT_MS = 220
 private const val HELD_SCALE = 1.03f
 
 private val STACK_PADDING = 16.dp
 
 /** The least of a covered card that still has room for its logo and balance. */
 private const val MIN_STRIP = 180f
+
+/** The least of a card while arranging: its logo or name. */
+private const val MIN_ARRANGE_STRIP = 80f

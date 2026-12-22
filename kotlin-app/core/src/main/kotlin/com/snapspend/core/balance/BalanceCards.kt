@@ -124,9 +124,6 @@ fun cardOrder(
 
 fun cardOrderText(order: List<String>): String = order.joinToString(",")
 
-/** The front card goes to the back. */
-fun rotateCards(order: List<String>): List<String> = order.takeLast(1) + order.dropLast(1)
-
 fun moveCard(
     order: List<String>,
     card: String,

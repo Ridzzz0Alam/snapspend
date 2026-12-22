@@ -5,11 +5,11 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-22, 15:45, 2.4.0 on the OnePlus, not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D136) is **pushed to `main`**; there is no GitHub Release yet.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D137) is **pushed to `main`**; there is no GitHub Release yet.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.4.0 since 15:31, installed in place; balance and totals the same as before, sync works |
+| OnePlus, real app | 2.4.0 with Arrange (D137) since 15:56, installed in place; balance and totals the same as before, sync works |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | the same code; use it to try things |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
@@ -25,12 +25,14 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Ask before installing on a phone or deploying.
 
-**What 2.4.0 adds:** a balance and currency per card in a stack that starts closed (D130, D131), default card (D132), own order by Rotate or dragging (D133), add, edit and remove cards (D134), any colour, two colours and text colour, and a card photo (D136).
+**What 2.4.0 adds:** a balance and currency per card in a stack that starts closed (D130, D131), default card (D132), own order by dragging (D133, D137), add, edit and remove cards (D134), any colour, two colours and text colour, and a card photo (D136).
 
 **Cards (D134 to D136):**
 - [x] Add, edit and remove cards. How to verify: Cards, **Add card**, fill it in; open it, **Edit card**, **Remove card**; it is listed under Removed cards, tap to bring it back.
 - [x] Own colours. How to verify: **Edit card**, tap the pipette, move the sliders, **Two colours**, Save; the stack shows it. Checked in rendered images, not by the owner.
 - [ ] Card photo: built, with unit tests; **not tried with a real card**. How to verify: step 2 above; after Save the photo is on the card in the stack, also after a restart.
+
+- [x] Arrange instead of Rotate (D137): in the real app and the preview on the OnePlus since 22/12. How to verify: Cards, **Arrange**, drag a card up or down, **Done**; the bottom card is in front, also after a restart.
 
 **Tested only by unit tests or not at all; check on a phone:**
 - Card stack: Back while holding a card, and two quick drags; how the animations feel.
@@ -39,7 +41,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - Card entries through the live Worker between two phones; light mode; the S23.
 
 **For the next agent:**
-- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 393 core, 155 app and 28 server tests, all passing.
+- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 392 core, 158 app and 28 server tests, all passing.
 - `DATABASE_URL` is only a Worker secret and can't be read. SQL goes through the Neon console (project `snapspend`, branch `production`, SQL Editor) in the owner's Chrome.
 - The Sync screen lists the S23 three times. The entries last synced 17/12 and 18/12 look like old sign-ins; the owner can sign them out there.
 
