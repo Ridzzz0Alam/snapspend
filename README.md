@@ -6,6 +6,21 @@ The app keeps every expense, item and receipt photo on the phone and makes a pla
 Android only, sideloaded as an APK (not on the Play Store). Built and tested on a OnePlus 7 (Android 12);
 the Samsung Galaxy S23 Ultra is the second target phone.
 
+## What it does
+
+- **Expenses:** scan a receipt or add one from the gallery, or enter an expense, pass or transfer by hand. Google Wallet
+  payments can come in by themselves.
+- **Cards:** every card has its own balance and currency (Ft, EUR or USD). An expense lowers the card it was paid with,
+  found by its last 4 digits or picked under **Paid with**; cash and unknown cards lower the default card.
+- **Main balance:** all cards together, on Home. Tap it for the cards, how the balance came about and the **Money records**:
+  every time money was added or a balance was set, with the balance after or before it.
+- **Look of a card:** the bank's design, one or two colours, or a photo. Take the photo or pick a screenshot from the gallery and
+  fit it in the frame; the app covers the number, name and date before it keeps the picture, on this phone only.
+- **Calendar:** tap the month on Home to see what was spent each day.
+- **Daily Log, Insights, Items, Excel export, backup and sync** between your phones.
+
+## Documents
+
 - What the app does, the data model, the Gemini prompt and the exact Daily Log format: [`docs/SPEC.md`](docs/SPEC.md)
 - Build checklist and how each phase was verified: [`docs/PROGRESS.md`](docs/PROGRESS.md)
 - Why things are the way they are (numbered D1, D2, …): [`docs/DECISIONS.md`](docs/DECISIONS.md)
@@ -153,7 +168,8 @@ Phone-specific settings, like the photo retention choice, aren't in the APK.
 Everything lives only on the phone, so back up regularly, and always before uninstalling or switching phones.
 
 **Back up:** Settings → **Backup & export** → **Back up now** → save or send it somewhere off the phone (Drive, email to yourself…).
-The file has all receipts, items, adjustments, categories and store names. **Receipt photos are not included.**
+The file has all receipts, items, adjustments, categories, store names, cards and balances. **Receipt photos and card photos
+are not included.**
 
 **Restore:** Settings → **Backup & export** → **Import backup** → pick the JSON file. Import **merges** instead of
 replacing (D44, D72): receipts that aren't on the phone are added, a receipt that exists on both is kept in whichever

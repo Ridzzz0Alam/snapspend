@@ -3,13 +3,13 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-22, 17:00, 2.4.0 on the OnePlus, not released)
+## HANDOFF — read this first (2026-12-22, evening, 2.4.0 released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D143) is **pushed to `main`**; there is no GitHub Release yet.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D147) is on `main` and released as `v2026.12.22`. The APK is the one tested on the OnePlus.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.4.0 with Arrange (D137), the calendar (D138 to D140) the review fixes (D141), the main balance of all cards (D142) and Paid with (D143) since 16:55, installed in place; balance and totals the same as before, sync works |
+| OnePlus, real app | 2.4.0 with everything up to D147, the same APK as the release; balance and totals the same as before |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.4.0 with Arrange, without the calendar changes and D141 to D143; update it before trying those to try things |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
@@ -17,12 +17,12 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Cards are used in the real app now** (the owner's choice, 2026-12-22), while the S23 stays on 2.3.2. That version shows the newest "set" entry of any card as the main balance, so its balance can be wrong until its rework.
 
-**No release yet:** Adjust main balance is replaced by balance details and money records (D145); the owner still has to confirm that on the phone. Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't pick them yet.
+Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't pick them yet.
 
 **Next, in this order:**
 1. **2.4.0 on the S23: on hold.** The owner plans a rework of that version (2026-12-22); leave it until they bring it up. Then: Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
 2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
-3. Once the owner confirms: the GitHub Release.
+3. Shorter app texts (D147): made by another agent, reviewed and released.
 4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
 **The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Installing on the OnePlus needs no question: new work goes in the preview app first, and once the owner tests in the real app, every further change goes in the real app (cards and calendar are there already). Look at Home for waiting scans before each update. Ask before installing on the S23, deploying, committing, pushing or releasing.
