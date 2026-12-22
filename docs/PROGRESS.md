@@ -5,7 +5,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-22, 15:45, 2.4.0 on the OnePlus, not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D136) is committed on local `main` but **not pushed**, and there is no GitHub Release.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D136) is **pushed to `main`**; there is no GitHub Release yet.
 
 | Where | State |
 |---|---|
@@ -20,7 +20,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Next, in this order:**
 1. **2.4.0 on the S23.** Asked, not answered yet; the phone must be connected first. Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
 2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
-3. Once the owner confirms: push, then the GitHub Release.
+3. Once the owner confirms: the GitHub Release.
 4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
 **The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Ask before installing on a phone or deploying.
