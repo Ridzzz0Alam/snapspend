@@ -1,0 +1,106 @@
+package com.snapspend.core.misc
+
+/** What changed in one version, for Settings, What's new (D148). [date] is YYYY-MM-DD. */
+data class ReleaseNote(
+    val version: String,
+    val date: String,
+    val changes: List<String>,
+)
+
+/**
+ * Every version, newest first. The first entry must be the version in `app/build.gradle.kts` (a test checks it).
+ * Before the Kotlin app every build was called 1.0.0, so those are listed per day.
+ */
+val RELEASE_NOTES: List<ReleaseNote> =
+    listOf(
+        ReleaseNote(
+            "2.5.0",
+            "2026-12-22",
+            listOf(
+                "Settings shows the version of the app and what changed in each version.",
+            ),
+        ),
+        ReleaseNote(
+            "2.4.0",
+            "2026-12-22",
+            listOf(
+                "Every card has its own balance and currency. The main balance is all cards together.",
+                "Tap the main balance for your cards, how the balance came about and the money records.",
+                "Add, edit, remove and arrange cards, and pick a default card.",
+                "Choose which card paid for a manual expense.",
+                "Customise cards with bank designs, colours or a photo with private details covered.",
+                "The calendar on Home shows what was spent each day.",
+                "Shorter texts in the whole app.",
+            ),
+        ),
+        ReleaseNote(
+            "2.3.2",
+            "2026-12-18",
+            listOf(
+                "Screens slide in from the right, and the back gesture follows your finger.",
+                "Insights shows a pie chart or bar graph by category.",
+            ),
+        ),
+        ReleaseNote(
+            "2.3.1",
+            "2026-12-18",
+            listOf(
+                "The daily total notification makes a sound again.",
+                "New cash register bell and coins sound.",
+            ),
+        ),
+        ReleaseNote(
+            "2.3.0",
+            "2026-12-17",
+            listOf(
+                "New honey and black look, in light and dark mode, with one main card on Home.",
+                "Top Categories on Home shows the three biggest of the month.",
+                "Home shows expenses by date or the latest entries first.",
+                "After you save an expense, Home opens its day.",
+            ),
+        ),
+        ReleaseNote(
+            "2.1.1",
+            "2026-12-17",
+            listOf(
+                "The app was rebuilt as a native Android app.",
+                "Retake photo when you review a receipt.",
+                "A backup model reads the receipt when the chosen Gemini model is slow or busy.",
+                "Expenses show the real card number instead of the Google Wallet one.",
+                "New app icon.",
+            ),
+        ),
+        ReleaseNote(
+            "1.0.0",
+            "2026-12-11",
+            listOf(
+                "New look for the whole app, with a bottom bar and a raised + button.",
+                "Add expense asks for the item first, then the category and store.",
+                "Expenses in EUR and USD, kept apart from the forint totals.",
+                "Smaller buttons on notifications.",
+            ),
+        ),
+        ReleaseNote(
+            "1.0.0",
+            "2026-12-09",
+            listOf(
+                "A bell on Home for Google Wallet payments that need a receipt or may be counted twice.",
+                "Google Wallet payments wait 3 minutes, so a receipt scanned right away is linked to them.",
+                "Match a payment with a receipt photo from either phone via From Cloud.",
+                "Transfers and passes, with a reminder before a pass ends.",
+                "Eight new categories.",
+                "System, light and dark mode.",
+            ),
+        ),
+        ReleaseNote(
+            "1.0.0",
+            "2026-12-01",
+            listOf(
+                "Main balance with Set balance and Add money.",
+                "Daily total notification at 23:30.",
+                "Scan receipt, From gallery and Add expense on Home.",
+                "Match a Google Wallet payment with a saved expense, and a check for duplicates.",
+                "Keep receipt photos for 1 month or 3 months.",
+            ),
+        ),
+    )

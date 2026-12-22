@@ -98,6 +98,9 @@ data object SettingsStoresRoute
 data object SettingsPhotosRoute
 
 @Serializable
+data object SettingsWhatsNewRoute
+
+@Serializable
 data object SettingsBackupRoute
 
 @Serializable

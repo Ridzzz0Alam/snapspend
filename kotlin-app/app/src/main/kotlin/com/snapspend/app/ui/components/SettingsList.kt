@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,10 +52,14 @@ fun SettingsGroup(
                 letterSpacing = 0.6f,
             )
         }
-        Column(
+        Box(
             modifier = Modifier.fillMaxWidth().cardSurface(c, RoundedCornerShape(16.dp)),
         ) {
-            content()
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)),
+            ) {
+                content()
+            }
         }
         if (footer != null) {
             SnapText(

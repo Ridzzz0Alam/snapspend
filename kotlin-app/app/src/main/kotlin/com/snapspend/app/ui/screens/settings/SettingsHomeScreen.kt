@@ -87,6 +87,7 @@ fun SettingsHomeScreen(
     onOpenStores: () -> Unit,
     onOpenPhotos: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenWhatsNew: () -> Unit,
     onOpenDeveloper: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
@@ -175,18 +176,27 @@ fun SettingsHomeScreen(
         TopBar(
             title = "Settings",
             right = {
-                Box(
+                ScalePressable(
+                    onClick = onOpenWhatsNew,
+                    haptic = true,
                     modifier =
-                        Modifier
-                            .background(c.field, RoundedCornerShape(999.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                        Modifier.semantics {
+                            contentDescription = "Version ${BuildConfig.VERSION_NAME}. See what's new"
+                        },
                 ) {
-                    SnapText(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        color = c.muted,
-                        fontSize = 12f,
-                        fontWeight = 600,
-                    )
+                    Box(
+                        modifier =
+                            Modifier
+                                .background(c.field, RoundedCornerShape(999.dp))
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        SnapText(
+                            text = "v${BuildConfig.VERSION_NAME}",
+                            color = c.muted,
+                            fontSize = 12f,
+                            fontWeight = 600,
+                        )
+                    }
                 }
             },
         )
@@ -319,6 +329,15 @@ fun SettingsHomeScreen(
                     title = "Backup & export",
                     subtitle = "Excel export, backup and import",
                     onPress = onOpenBackup,
+                )
+            }
+
+            SettingsGroup(title = "About") {
+                SettingsRow(
+                    icon = "info",
+                    title = "Version ${BuildConfig.VERSION_NAME}",
+                    subtitle = "See what's new",
+                    onPress = onOpenWhatsNew,
                 )
             }
 

@@ -77,6 +77,7 @@ import com.snapspend.app.ui.screens.settings.PhotosSettingsScreen
 import com.snapspend.app.ui.screens.settings.SettingsHomeScreen
 import com.snapspend.app.ui.screens.settings.StoresScreen
 import com.snapspend.app.ui.screens.settings.SyncSettingsScreen
+import com.snapspend.app.ui.screens.settings.WhatsNewScreen
 import com.snapspend.app.ui.screens.transfers.TransfersScreen
 import com.snapspend.app.ui.screens.wallet.WalletCloudScreen
 import com.snapspend.app.ui.screens.wallet.WalletMatchScreen
@@ -227,6 +228,7 @@ fun SnapSpendRoot(
                                 onOpenStores = { navController.navigate(SettingsStoresRoute) },
                                 onOpenPhotos = { navController.navigate(SettingsPhotosRoute) },
                                 onOpenBackup = { navController.navigate(SettingsBackupRoute) },
+                                onOpenWhatsNew = { navController.navigate(SettingsWhatsNewRoute) },
                                 onOpenDeveloper = { navController.navigate(DeveloperRoute) },
                             )
                         }
@@ -351,6 +353,9 @@ fun SnapSpendRoot(
                         }
                         screen<SettingsPhotosRoute> {
                             PhotosSettingsScreen(container = container, onBack = { backOrHome() })
+                        }
+                        screen<SettingsWhatsNewRoute> {
+                            WhatsNewScreen(onBack = { backOrHome() })
                         }
                         screen<SettingsBackupRoute> {
                             BackupSettingsScreen(container = container, onBack = { backOrHome() })
