@@ -17,7 +17,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Cards are used in the real app now** (the owner's choice, 2026-12-22), while the S23 stays on 2.3.2. That version shows the newest "set" entry of any card as the main balance, so its balance can be wrong until its rework.
 
-**Paused by the owner, 2026-12-22. Don't publish a release yet:** Adjust main balance (D142) needs more work first. The owner hasn't said what should change; ask that first. Now it sets the total, puts the difference on the default card and refuses a total below what the other cards hold (`adjustMainBalance` in `BalanceCards.kt`, `MainBalanceScreen.kt`). Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't pick them yet.
+**No release yet:** Adjust main balance is replaced by balance details and money records (D145); the owner still has to confirm that on the phone. Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't pick them yet.
 
 **Next, in this order:**
 1. **2.4.0 on the S23: on hold.** The owner plans a rework of that version (2026-12-22); leave it until they bring it up. Then: Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
@@ -38,7 +38,8 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 - [x] Spending per day in Home's calendar, each date in a gold line (D138 to D140): in the real app on the OnePlus, approved by the owner. How to verify: Home, tap the month; each date shows its total, the same as that day's card on Home.
 
-- [x] Main balance of all cards together, and Adjust main balance (D142): in the real app on the OnePlus. How to verify: Home shows the sum of the cards; Cards, **Adjust main balance**, enter a total: only the default card changes.
+- [x] Main balance of all cards together (D142): in the real app on the OnePlus. How to verify: Home shows the sum of the cards.
+- [x] Balance details and money records instead of Adjust main balance (D145). How to verify: Home, tap the main balance; below the closed cards are the breakdown and the records of all cards. **Add money** adds a record with the new balance.
 - [x] Paid with on expenses added by hand (D143): the field was seen on the OnePlus, no expense saved with it yet. How to verify: +, **Add expense**, pick a card under **Paid with**, save; that card and the main balance go down, the others stay. A card needs its last 4 digits first.
 
 - [x] Drawn green Wise card (D144): in the real app on the OnePlus. The owner's cards are now "Wise card" (green, 5713) and "Wise Virtual" (the yellow built-in one). How to verify: Cards, **Show all**; the green card is drawn, without a photo.

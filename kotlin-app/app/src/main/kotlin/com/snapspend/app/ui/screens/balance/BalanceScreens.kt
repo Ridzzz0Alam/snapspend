@@ -37,6 +37,7 @@ import com.snapspend.app.data.addBalanceEntry
 import com.snapspend.app.data.db.BalanceEntryEntity
 import com.snapspend.app.data.deleteBalanceEntry
 import com.snapspend.app.data.getCardBalances
+import com.snapspend.app.data.getMoneyRecords
 import com.snapspend.app.data.listBalanceEntries
 import com.snapspend.app.data.listCards
 import com.snapspend.app.data.prefs.PrefKeys
@@ -63,6 +64,7 @@ import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.balance.BalanceCard
 import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.MoneyRecord
 import com.snapspend.core.balance.cardOrder
 import com.snapspend.core.balance.cardOrderText
 import com.snapspend.core.balance.cardProblem
@@ -98,6 +100,8 @@ data class BalanceUiState(
     val removed: List<BalanceCard>,
     /** The cards' own pictures on this phone (D135). */
     val photos: Map<String, CardPhoto>,
+    /** Money added and balances set on all cards, newest first (D145). */
+    val records: List<MoneyRecord> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -114,18 +118,27 @@ class BalanceViewModel(
 
     val state: StateFlow<BalanceUiState?> =
         combine(
-            trigger.mapLatest { withContext(Dispatchers.IO) { Triple(getCardBalances(db), listBalanceEntries(db), listCards(db)) } },
+            trigger.mapLatest { withContext(Dispatchers.IO) { load() } },
             container.preferences.stringFlow(PrefKeys.CARD_ORDER),
             container.cardPhotos.photos,
-        ) { (balances, entries, cards), saved, photos ->
-            BalanceUiState(
-                cards = balances,
-                entries = entries,
+        ) { loaded, saved, photos ->
+            val balances = loaded.cards
+            loaded.copy(
                 order = cardOrder(saved, balances.map { it.card.id }, balances.first { it.isDefault }.card.id),
-                removed = cards.filter { it.removed },
                 photos = photos,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** What the database holds; the order and the photos come from elsewhere. */
+    private fun load() =
+        BalanceUiState(
+            cards = getCardBalances(db),
+            entries = listBalanceEntries(db),
+            order = emptyList(),
+            removed = listCards(db).filter { it.removed },
+            photos = emptyMap(),
+            records = getMoneyRecords(db),
+        )
 
     fun saveOrder(order: List<String>) {
         viewModelScope.launch { container.preferences.setString(PrefKeys.CARD_ORDER, cardOrderText(order)) }
@@ -173,7 +186,7 @@ class BalanceViewModel(
 
 private fun pad(n: Int): String = n.toString().padStart(2, '0')
 
-private fun whenText(at: Long): String {
+internal fun whenText(at: Long): String {
     val dateTime = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDateTime()
     return "${formatLogDate(dateTime.toLocalDate().toString())} at ${pad(dateTime.hour)}:${pad(dateTime.minute)}"
 }
@@ -460,6 +473,21 @@ private fun askCurrency(
     )
 }
 
+internal fun askDelete(
+    message: String,
+    onDelete: () -> Unit,
+) {
+    Dialogs.showAlert(
+        title = "Delete this entry?",
+        message = message,
+        buttons =
+            listOf(
+                AlertButton("Cancel", AlertButtonStyle.CANCEL),
+                AlertButton("Delete", AlertButtonStyle.DESTRUCTIVE, onDelete),
+            ),
+    )
+}
+
 @Composable
 private fun History(
     entries: List<BalanceEntryEntity>,
@@ -486,19 +514,14 @@ private fun History(
                 subtitle = whenText(entry.at),
                 chevron = false,
                 onPress = {
-                    Dialogs.showAlert(
-                        title = "Delete this entry?",
+                    askDelete(
                         message =
                             if (entry.kind == "default") {
                                 "The card that was the default before is used again."
                             } else {
                                 "$title. The balance is worked out again without it."
                             },
-                        buttons =
-                            listOf(
-                                AlertButton("Cancel", AlertButtonStyle.CANCEL),
-                                AlertButton("Delete", AlertButtonStyle.DESTRUCTIVE) { onDelete(entry.id) },
-                            ),
+                        onDelete = { onDelete(entry.id) },
                     )
                 },
             )
@@ -507,7 +530,7 @@ private fun History(
 }
 
 @Composable
-private fun BreakdownLine(
+internal fun BreakdownLine(
     label: String,
     value: String,
 ) {

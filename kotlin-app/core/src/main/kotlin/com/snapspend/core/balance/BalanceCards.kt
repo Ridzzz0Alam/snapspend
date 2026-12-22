@@ -3,7 +3,6 @@ package com.snapspend.core.balance
 import com.snapspend.core.money.CURRENCIES
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.HOME_CURRENCY
-import com.snapspend.core.money.formatMoney
 import com.snapspend.core.money.realCard
 import com.snapspend.core.totals.OtherTotal
 
@@ -207,18 +206,17 @@ data class CardBalance(
     val isDefault: Boolean = false,
 )
 
-/** The balance of every card that isn't removed; exactly one is the default. */
-fun computeCardBalances(
+/** Finds the id of the card that an expense was paid with. */
+private fun payingCard(
     entries: List<BalanceEntry>,
-    expenses: List<BalanceExpense>,
     cards: List<BalanceCard>,
-): List<CardBalance> {
+): (BalanceExpense) -> String {
     val changes = defaultChanges(entries)
     val default = defaultCard(entries, cards)
 
     // Cash and unknown numbers belong to the card that was the default at that time, so
     // picking another default doesn't move what was already paid.
-    fun payingCard(e: BalanceExpense): String {
+    fun find(e: BalanceExpense): String {
         e.cardLast4?.let { cardWithNumber(it, cards) }?.let { return it.id }
         val change = changes.firstOrNull { expenseAfter(e, it.at) }
         val picked = change?.card ?: FIRST_DEFAULT_CARD
@@ -228,7 +226,17 @@ fun computeCardBalances(
         val removedAt = cards.firstOrNull { it.id == picked }?.removedAt
         return if (removedAt != null && !expenseAfter(e, removedAt)) picked else default.id
     }
-    val paidBy = expenses.groupBy(::payingCard)
+    return ::find
+}
+
+/** The balance of every card that isn't removed; exactly one is the default. */
+fun computeCardBalances(
+    entries: List<BalanceEntry>,
+    expenses: List<BalanceExpense>,
+    cards: List<BalanceCard>,
+): List<CardBalance> {
+    val default = defaultCard(entries, cards)
+    val paidBy = expenses.groupBy(payingCard(entries, cards))
     return cards.filter { !it.removed }.map { card ->
         val own = entries.filter { it.card == card.id }
         val since = latestSet(own)
@@ -277,38 +285,56 @@ fun mainBalance(cards: List<CardBalance>): MainBalance? {
     )
 }
 
-/** What the default card must hold for all cards together to be [total]; the others stay as they are (D142). */
-sealed interface MainBalanceChange {
-    data class Set(
-        val card: String,
-        val amount: Long,
-        val currency: Currency,
-    ) : MainBalanceChange
-
-    /** Why it can't be done, for the owner. */
-    data class Problem(
-        val text: String,
-    ) : MainBalanceChange
+/** How the main balance came about: [set] plus [added] minus [spent], in its own currency (D145). */
+data class MainBreakdown(
+    val currency: Currency,
+    val set: Long,
+    val added: Long,
+    val spent: Long,
+) {
+    val total: Long get() = set + added - spent
 }
 
-fun adjustMainBalance(
-    cards: List<CardBalance>,
-    total: Long,
-): MainBalanceChange {
-    val default = cards.first { it.isDefault }
-    val currency = mainBalance(cards)?.currency ?: default.currency
-    if (default.summary != null && default.currency != currency) {
-        return MainBalanceChange.Problem(
-            "Your default card, ${default.card.title}, is in another currency. Set the balance of the other cards one by one.",
-        )
-    }
-    val others = cards.filter { !it.isDefault && it.currency == currency }.sumOf { it.summary?.balance ?: 0L }
-    if (total < others) {
-        return MainBalanceChange.Problem(
-            "Your other cards already hold ${formatMoney(others, currency)}. Enter at least that, or lower one of them first.",
-        )
-    }
-    return MainBalanceChange.Set(default.card.id, total - others, currency)
+fun mainBreakdown(cards: List<CardBalance>): MainBreakdown? {
+    val currency = mainBalance(cards)?.currency ?: return null
+    val own = cards.filter { it.currency == currency }.mapNotNull { it.summary }
+    return MainBreakdown(currency, own.sumOf { it.since.amount }, own.sumOf { it.added }, own.sumOf { it.spent })
+}
+
+/** Money added to a card, or a balance that was set, with what the card held around it (D145). */
+data class MoneyRecord(
+    val entry: BalanceEntry,
+    val card: BalanceCard,
+    /** The card's balance just before; null when it had none in this currency. */
+    val before: Long?,
+    /** The card's balance just after; null for money added before any balance was set. */
+    val after: Long?,
+)
+
+/** The money records of every card that isn't removed, newest first. */
+fun moneyRecords(
+    entries: List<BalanceEntry>,
+    expenses: List<BalanceExpense>,
+    cards: List<BalanceCard>,
+): List<MoneyRecord> {
+    val payer = payingCard(entries, cards)
+    val paidBy = expenses.groupBy(payer)
+    val live = entries.filter { it.deletedAt == null && it.kind != BalanceKind.DEFAULT }.groupBy { it.card }
+    return cards
+        .filter { !it.removed }
+        .flatMap { card ->
+            val own = live[card.id].orEmpty()
+            own.map { entry ->
+                val earlier = own.filter { it.at < entry.at }
+                val paid = paidBy[card.id].orEmpty().filter { it.currency == entry.currency && !expenseAfter(it, entry.at) }
+                val before =
+                    latestSet(earlier)
+                        ?.takeIf { it.currency == entry.currency }
+                        ?.let { computeBalance(earlier.filter { e -> e.currency == entry.currency }, paid)?.balance }
+                val after = if (entry.kind == BalanceKind.SET) entry.amount else before?.plus(entry.amount)
+                MoneyRecord(entry, card, before, after)
+            }
+        }.sortedByDescending { it.entry.at }
 }
 
 /** A choice for "Paid with" on an expense added by hand (D143). */

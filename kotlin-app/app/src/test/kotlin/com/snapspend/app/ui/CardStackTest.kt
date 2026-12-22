@@ -9,19 +9,28 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import com.snapspend.app.media.CardPhoto
 import com.snapspend.app.ui.screens.balance.BalanceUiState
 import com.snapspend.app.ui.screens.balance.CardStack
 import com.snapspend.app.ui.theme.SnapSpendTheme
 import com.snapspend.core.balance.BUILT_IN_CARDS
 import com.snapspend.core.balance.BalanceCard
+import com.snapspend.core.balance.BalanceEntry
+import com.snapspend.core.balance.BalanceKind
 import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.computeCardBalances
+import com.snapspend.core.balance.moneyRecords
 import com.snapspend.core.misc.ColorMode
 import com.snapspend.core.money.Currency
 import org.junit.Test
@@ -53,17 +62,24 @@ class CardStackTest {
         cards: List<BalanceCard>,
         arranging: Boolean,
         photos: Map<String, CardPhoto> = emptyMap(),
+        entries: List<BalanceEntry> = emptyList(),
     ): View {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val state =
             BalanceUiState(
-                cards = cards.map { CardBalance(it, Currency.HUF, null, emptyMap(), it == cards.last()) },
+                cards =
+                    if (entries.isEmpty()) {
+                        cards.map { CardBalance(it, Currency.HUF, null, emptyMap(), it == cards.last()) }
+                    } else {
+                        computeCardBalances(entries, emptyList(), cards)
+                    },
                 entries = emptyList(),
                 order = cards.map { it.id },
                 removed = emptyList(),
                 photos = photos,
+                records = moneyRecords(entries, emptyList(), cards),
             )
         activity.setContent {
             SnapSpendTheme(ColorMode.LIGHT) {
@@ -171,6 +187,46 @@ class CardStackTest {
                 (view.width * 3 / 4 until view.width).any { x -> drawn.getPixel(x, y) == Color.parseColor("#163300") }
             }
         assertTrue(logo, "the Wise logo is on it")
+    }
+
+    @Test
+    fun theClosedStackHasTheBalanceDetailsBelowIt() {
+        stackOpen = false
+
+        fun entry(
+            card: String,
+            amount: Long,
+            hour: Long,
+            kind: BalanceKind = BalanceKind.SET,
+            note: String? = null,
+        ) = BalanceEntry("$card$hour", kind, amount, note, 1_782_000_000_000 + hour * 3_600_000, null, card)
+        val view =
+            show(
+                BUILT_IN_CARDS,
+                arranging = false,
+                entries =
+                    listOf(
+                        entry("erste", 78_000, 1),
+                        entry("revolut", 3_867, 2),
+                        entry("erste", 1_150_000, 30, BalanceKind.ADD, "Salary"),
+                        entry("erste", 1_210_500, 50),
+                    ),
+            )
+        view.snapshot("records")
+        val texts = mutableListOf<String>()
+
+        fun walk(node: SemanticsNode) {
+            node.config.getOrNull(SemanticsProperties.Text)?.forEach { texts += it.text }
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.let { texts += it }
+            node.children.forEach(::walk)
+        }
+
+        fun find(v: View): RootForTest? =
+            v as? RootForTest ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        walk(find(view)!!.semanticsOwner.unmergedRootSemanticsNode)
+        assertTrue("1,214,367.00 Ft" in texts, "the main balance: $texts")
+        assertTrue(texts.any { "Salary" in it && "New balance 1,228,000.00 Ft" in it }, "money added: $texts")
+        assertTrue(texts.any { "Was 1,228,000.00 Ft" in it }, "a corrected balance: $texts")
     }
 
     @Test

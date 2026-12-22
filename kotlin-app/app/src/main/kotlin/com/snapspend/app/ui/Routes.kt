@@ -40,9 +40,6 @@ data class CardEditRoute(
 )
 
 @Serializable
-data object MainBalanceRoute
-
-@Serializable
 data class BalanceEntryRoute(
     val kind: String? = null,
     val card: String? = null,

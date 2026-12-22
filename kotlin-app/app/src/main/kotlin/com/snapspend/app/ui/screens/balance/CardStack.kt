@@ -78,7 +78,7 @@ fun BalanceScreen(
     onBack: () -> Unit,
     onOpenCard: (String) -> Unit,
     onAddCard: () -> Unit,
-    onAdjustMain: () -> Unit,
+    onAddMoney: () -> Unit,
 ) {
     val c = LocalSnapPalette.current
     val vm: BalanceViewModel = appViewModel { BalanceViewModel(container) }
@@ -112,7 +112,8 @@ fun BalanceScreen(
                 onAddCard = onAddCard,
                 onBringBack = { vm.setRemoved(it, false) },
                 onHoldFirst = { holdFirst = it },
-                onAdjustMain = onAdjustMain,
+                onAddMoney = onAddMoney,
+                onDeleteRecord = vm::deleteEntry,
                 modifier = Modifier.weight(1f),
             )
             if (arranging) ArrangeFooter(holdFirst = holdFirst, onDone = { arranging = false })
@@ -156,7 +157,8 @@ internal fun CardStack(
     modifier: Modifier = Modifier,
     /** While arranging: whether a card has to be held before it can be dragged. */
     onHoldFirst: (Boolean) -> Unit = {},
-    onAdjustMain: () -> Unit = {},
+    onAddMoney: () -> Unit = {},
+    onDeleteRecord: (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val opened by animateFloatAsState(
@@ -347,19 +349,23 @@ internal fun CardStack(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                SnapButton(
-                    label = "Add card",
-                    onClick = onAddCard,
-                    height = 44.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SnapButton(
-                    label = "Adjust main balance",
-                    kind = ButtonKind.SECONDARY,
-                    onClick = onAdjustMain,
-                    height = 44.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SnapButton(
+                        label = "Add card",
+                        kind = ButtonKind.SECONDARY,
+                        onClick = onAddCard,
+                        height = 44.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SnapButton(
+                        label = "Add money",
+                        onClick = onAddMoney,
+                        height = 44.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                MainBalanceDetails(cards = state.cards, records = state.records)
+                MoneyRecords(records = state.records, onDelete = onDeleteRecord)
                 if (state.removed.isNotEmpty()) {
                     SettingsGroup(title = "Removed cards", footer = "Tap a card to bring it back.") {
                         state.removed.forEachIndexed { index, card ->

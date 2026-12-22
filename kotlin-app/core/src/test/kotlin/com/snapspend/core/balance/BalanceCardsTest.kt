@@ -13,7 +13,6 @@ import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -247,15 +246,50 @@ class BalanceCardsTest {
     }
 
     @Test
-    fun adjustingTheMainBalanceOnlyChangesTheDefaultCard() {
-        val entries = listOf(entry(ERSTE_ID, 12_072), entry(REVOLUT, 3_867), entry(WISE, 1_250, currency = Currency.EUR))
-        val all = computeCardBalances(entries, emptyList(), cards())
-        assertEquals(MainBalanceChange.Set(ERSTE_ID, 16_133, Currency.HUF), adjustMainBalance(all, 20_000))
-        assertIs<MainBalanceChange.Problem>(adjustMainBalance(all, 3_000), "Revolut alone holds more")
-        val none = computeCardBalances(emptyList(), emptyList(), cards())
-        assertEquals(MainBalanceChange.Set(ERSTE_ID, 500, Currency.HUF), adjustMainBalance(none, 500))
-        val euroDefault = entries + entry(WISE, 0, day = 2, kind = BalanceKind.DEFAULT)
-        assertIs<MainBalanceChange.Problem>(adjustMainBalance(computeCardBalances(euroDefault, emptyList(), cards()), 20_000))
+    fun theBreakdownAddsUpToTheMainBalance() {
+        assertNull(mainBreakdown(computeCardBalances(emptyList(), emptyList(), cards())))
+        val entries =
+            listOf(
+                entry(ERSTE_ID, 12_000),
+                entry(REVOLUT, 4_000),
+                entry(REVOLUT, 1_000, day = 2, kind = BalanceKind.ADD),
+                entry(WISE, 1_250, currency = Currency.EUR),
+            )
+        val all = computeCardBalances(entries, listOf(paid(500)), cards())
+        val breakdown = mainBreakdown(all)!!
+        assertEquals(MainBreakdown(Currency.HUF, 16_000, 1_000, 500), breakdown)
+        assertEquals(mainBalance(all)!!.total, breakdown.total)
+    }
+
+    @Test
+    fun moneyRecordsSayWhatTheCardHeldBeforeAndAfter() {
+        val entries =
+            listOf(
+                entry(ERSTE_ID, 700, kind = BalanceKind.ADD),
+                entry(ERSTE_ID, 10_000, day = 2),
+                entry(ERSTE_ID, 5_000, day = 6, kind = BalanceKind.ADD),
+                entry(ERSTE_ID, 13_500, day = 8),
+                entry(REVOLUT, 4_000, day = 7),
+                entry(REVOLUT, 20, day = 9, currency = Currency.EUR),
+                entry(REVOLUT, 0, day = 10, kind = BalanceKind.DEFAULT),
+                entry(WISE, 900, day = 3),
+            )
+        // 1,000 before the money came in, 200 after it, and Revolut's own expense.
+        val expenses = listOf(paid(1_000, day = 5), paid(200, day = 7), paid(300, "4321", day = 8))
+        val own =
+            cards(REVOLUT to "4321").map { if (it.id == WISE) it.copy(removedAt = 1) else it }
+        val records = moneyRecords(entries, expenses, own).map { listOf(it.card.id, it.entry.amount, it.before, it.after) }
+        assertEquals(
+            listOf(
+                listOf(REVOLUT, 20L, null, 20L),
+                listOf(ERSTE_ID, 13_500L, 13_800L, 13_500L),
+                listOf(REVOLUT, 4_000L, null, 4_000L),
+                listOf(ERSTE_ID, 5_000L, 9_000L, 14_000L),
+                listOf(ERSTE_ID, 10_000L, null, 10_000L),
+                listOf(ERSTE_ID, 700L, null, null),
+            ),
+            records,
+        )
     }
 
     @Test

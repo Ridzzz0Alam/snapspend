@@ -9,10 +9,12 @@ import com.snapspend.core.balance.BalanceSummary
 import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
 import com.snapspend.core.balance.MainBalance
+import com.snapspend.core.balance.MoneyRecord
 import com.snapspend.core.balance.balanceKindOf
 import com.snapspend.core.balance.computeCardBalances
 import com.snapspend.core.balance.latestSet
 import com.snapspend.core.balance.mainBalance
+import com.snapspend.core.balance.moneyRecords
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.text.jsTrim
@@ -84,38 +86,50 @@ fun BalanceEntryEntity.toCore(): BalanceEntry =
 /** The balance of every card that isn't removed (D130). */
 fun getCardBalances(db: SnapSpendDatabase): List<CardBalance> {
     val entries = listBalanceEntries(db).map { it.toCore() }
-    val cards = listCards(db)
-    val sinceDate =
+    val since =
         entries
             .groupBy { it.card }
             .mapNotNull { (_, own) -> latestSet(own)?.at }
             .minOrNull()
-            ?.let {
-                Instant
-                    .ofEpochMilli(it)
-                    .atZone(ZoneId.systemDefault())
-                    .toLocalDate()
-                    .toString()
-            } ?: return computeCardBalances(entries, emptyList(), cards)
-    val expenses =
-        listByDateRange(
-            db,
-            sinceDate,
-            "9999-12-31",
-            transfers = TransferFilter.INCLUDE,
-            currencies = CurrencyFilter.ALL,
-        ).map { r ->
-            BalanceExpense(
-                date = r.date,
-                time = r.time,
-                createdAt = r.createdAt,
-                total = receiptTotal(r.toReceiptData()),
-                cardLast4 = r.cardLast4,
-                currency = currencyOf(r.currency),
-                transfer = r.kind == "transfer",
-            )
-        }
-    return computeCardBalances(entries, expenses, cards)
+    return computeCardBalances(entries, expensesSince(db, since), listCards(db))
+}
+
+/** Every time money was added or a balance was set, newest first (D145). */
+fun getMoneyRecords(db: SnapSpendDatabase): List<MoneyRecord> {
+    val entries = listBalanceEntries(db).map { it.toCore() }
+    val since = entries.filter { it.kind == BalanceKind.SET }.minOfOrNull { it.at }
+    return moneyRecords(entries, expensesSince(db, since), listCards(db))
+}
+
+/** What was paid from the day of [since] on; nothing when no balance was set. */
+private fun expensesSince(
+    db: SnapSpendDatabase,
+    since: Long?,
+): List<BalanceExpense> {
+    if (since == null) return emptyList()
+    val from =
+        Instant
+            .ofEpochMilli(since)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+            .toString()
+    return listByDateRange(
+        db,
+        from,
+        "9999-12-31",
+        transfers = TransferFilter.INCLUDE,
+        currencies = CurrencyFilter.ALL,
+    ).map { r ->
+        BalanceExpense(
+            date = r.date,
+            time = r.time,
+            createdAt = r.createdAt,
+            total = receiptTotal(r.toReceiptData()),
+            cardLast4 = r.cardLast4,
+            currency = currencyOf(r.currency),
+            transfer = r.kind == "transfer",
+        )
+    }
 }
 
 /** The main balance: all cards together (D142). */
