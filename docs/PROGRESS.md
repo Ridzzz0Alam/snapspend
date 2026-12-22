@@ -11,7 +11,9 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
 - the owner's own card order: **Rotate** on the closed stack, hold and drag in the open one (D133). Tried on the OnePlus through adb (rotate, drag, still there after a restart); the owner hasn't seen it, and how the animations look wasn't checked.
 
-**On hold (owner, 2026-12-22):** don't install anything on the OnePlus for now, and not over the real app until all fixes and changes are done. The Worker deploy waits too; ask before doing it.
+**Update (2026-12-22, 15:31):** at the owner's request 2.4.0 is on the OnePlus as the real app (Room 1 to 4 worked, same balance and totals) and as the preview. **The Neon SQL and the Worker deploy are not done**, so until then no card should be added, edited or given a balance in the real app. Not pushed, no GitHub Release.
+
+**On hold before that (owner, 2026-12-22):** don't install anything on the OnePlus for now, and not over the real app until all fixes and changes are done. The Worker deploy waits too; ask before doing it.
 
 **Fixed after a review (2026-12-22), covered by tests only where noted, none tried on a phone yet.** Check these at the next preview install:
 - Card stack: a card held while the stack closes no longer stays stuck; a dropped card no longer jumps back. Try Back while holding a card, and two quick drags.
