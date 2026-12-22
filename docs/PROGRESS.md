@@ -5,12 +5,12 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-22, 16:25, 2.4.0 on the OnePlus, not released)
 
-**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D140) is **pushed to `main`**; there is no GitHub Release yet.
+**Where we stopped:** version **2.4.0** (versionCode 11, D130 to D141) is **pushed to `main`**; there is no GitHub Release yet.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.4.0 with Arrange (D137) and the calendar (D138 to D140) since 16:21, installed in place; balance and totals the same as before, sync works |
-| OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.4.0 with Arrange, without the calendar changes; use it to try things |
+| OnePlus, real app | 2.4.0 with Arrange (D137), the calendar (D138 to D140) and the review fixes (D141) since 16:35, installed in place; balance and totals the same as before, sync works |
+| OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.4.0 with Arrange, without the calendar changes and the review fixes (D141); update it before trying those to try things |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
 | Worker | deployed, version `69104dc7-8f80-4868-9510-3c22e99ebbf6` |
@@ -37,6 +37,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - [x] Spending per day in Home's calendar, each date in a gold line (D138 to D140): in the real app on the OnePlus, approved by the owner. How to verify: Home, tap the month; each date shows its total, the same as that day's card on Home.
 
 **Tested only by unit tests or not at all; check on a phone:**
+- Review fixes (D141): dragging a card while the stack opens, the name on a photo card and the "Hold a card" hint in Arrange, the calendar in landscape. The spending of 30/11 on December's page was seen on the OnePlus.
 - Card stack: Back while holding a card, and two quick drags; how the animations feel.
 - Card screens and Set balance stay clear of the navigation bar (also 3-button) and the keyboard; balance text at the largest font size.
 - Add money from + without a balance asks for the balance first; the default card in EUR or USD warns that Ft expenses aren't taken off.
@@ -45,7 +46,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **For the next agent:**
 - After `adb install -r`, wait a few seconds before opening the app: Android may still be finishing the update and closes it (looks like a crash, isn't one).
 - If a test build suddenly can't find top-level functions that exist, the class jar is stale: `./gradlew :app:bundleDebugClassesToCompileJar --rerun :app:bundleDebugClassesToRuntimeJar --rerun`.
-- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 393 core, 158 app and 28 server tests, all passing.
+- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 394 core and 163 app tests (1 skipped), none failing; 28 server tests before that.
 - `DATABASE_URL` is only a Worker secret and can't be read. SQL goes through the Neon console (project `snapspend`, branch `production`, SQL Editor) in the owner's Chrome.
 - The Sync screen lists the S23 three times. The entries last synced 17/12 and 18/12 look like old sign-ins; the owner can sign them out there.
 
