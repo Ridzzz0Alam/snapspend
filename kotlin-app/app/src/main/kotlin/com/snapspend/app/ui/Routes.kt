@@ -29,8 +29,15 @@ data object NotificationsRoute
 data object BalanceRoute
 
 @Serializable
+data class BalanceCardRoute(
+    val card: String? = null,
+)
+
+@Serializable
 data class BalanceEntryRoute(
     val kind: String? = null,
+    val card: String? = null,
+    val currency: String? = null,
 )
 
 @Serializable

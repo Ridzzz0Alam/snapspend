@@ -125,4 +125,7 @@ data class BalanceEntryEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "deleted_at") val deletedAt: Long?,
+    @ColumnInfo(defaultValue = "'erste'") val card: String = "erste",
+    @ColumnInfo(defaultValue = "'HUF'") val currency: String = "HUF",
+    @ColumnInfo(name = "card_numbers") val cardNumbers: String? = null,
 )

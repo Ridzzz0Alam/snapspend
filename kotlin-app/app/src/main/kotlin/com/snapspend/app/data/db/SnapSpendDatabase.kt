@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.snapspend.core.items.DEFAULT_CATEGORIES
 import com.snapspend.core.items.NON_SHOP_CATEGORIES
@@ -19,7 +20,7 @@ import com.snapspend.core.items.NON_SHOP_CATEGORIES
         PhotoUploadEntity::class,
         BalanceEntryEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class SnapSpendDatabase : RoomDatabase() {
@@ -45,6 +46,7 @@ abstract class SnapSpendDatabase : RoomDatabase() {
         fun build(context: Context): SnapSpendDatabase =
             Room
                 .databaseBuilder(context.applicationContext, SnapSpendDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(SeedCallback)
                 .build()
 
@@ -56,6 +58,16 @@ abstract class SnapSpendDatabase : RoomDatabase() {
                 .build()
     }
 }
+
+/** A balance per card (D130). Everything saved so far belongs to the main card, Erste. */
+val MIGRATION_1_2 =
+    object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE balance_entries ADD COLUMN card TEXT NOT NULL DEFAULT 'erste'")
+            db.execSQL("ALTER TABLE balance_entries ADD COLUMN currency TEXT NOT NULL DEFAULT 'HUF'")
+            db.execSQL("ALTER TABLE balance_entries ADD COLUMN card_numbers TEXT")
+        }
+    }
 
 /** New Room databases get the same initial list and alias as the old app's migrations. */
 object SeedCallback : RoomDatabase.Callback() {

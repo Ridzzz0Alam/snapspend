@@ -143,7 +143,7 @@ class Phase8DataTest {
         assertEquals(2, day.count)
         assertEquals(890L + 500L, day.total)
         assertEquals(listOf("BKV pass"), DailyTotalNotifier.passesEnding(context, "2026-12-17"))
-        assertEquals(108_610L, DailyTotalNotifier.mainBalance(context))
+        assertEquals(108_610L, DailyTotalNotifier.mainBalance(context)?.summary?.balance)
         assertEquals("3,540 Ft", DailyTotalNotifier.formatFt(3540))
         context.deleteDatabase("snapspend-room.db")
     }

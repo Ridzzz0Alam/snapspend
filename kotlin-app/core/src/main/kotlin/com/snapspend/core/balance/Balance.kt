@@ -1,5 +1,6 @@
 package com.snapspend.core.balance
 
+import com.snapspend.core.money.Currency
 import com.snapspend.core.text.JS_SPACE_CHARS
 import java.time.Instant
 import java.time.LocalDateTime
@@ -8,7 +9,16 @@ import java.time.ZoneId
 enum class BalanceKind {
     SET,
     ADD,
+
+    /** The entry's card became the default card at that moment (D132); its amount is 0. */
+    DEFAULT,
+    ;
+
+    /** What the database, sync and backups store. */
+    val id: String get() = name.lowercase()
 }
+
+fun balanceKindOf(id: String?): BalanceKind = BalanceKind.entries.firstOrNull { it.id == id } ?: BalanceKind.SET
 
 data class BalanceEntry(
     val id: String,
@@ -17,6 +27,10 @@ data class BalanceEntry(
     val note: String?,
     val at: Long,
     val deletedAt: Long?,
+    val card: BalanceCard = FIRST_DEFAULT_CARD,
+    val currency: Currency = Currency.HUF,
+    /** Last 4 digits this card pays with, on a "set" entry: `1234,5678`. */
+    val cardNumbers: String? = null,
 )
 
 data class BalanceExpense(
@@ -24,6 +38,9 @@ data class BalanceExpense(
     val time: String?,
     val createdAt: Long,
     val total: Long,
+    val cardLast4: String? = null,
+    val currency: Currency = Currency.HUF,
+    val transfer: Boolean = false,
 )
 
 data class BalanceSummary(

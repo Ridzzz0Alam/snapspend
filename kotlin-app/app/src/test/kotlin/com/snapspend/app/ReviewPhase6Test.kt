@@ -54,6 +54,10 @@ class ReviewPhase6Test {
                 "info",
                 "code",
                 "send_money",
+                "account_balance",
+                "add_card",
+                "credit_card",
+                "currency_exchange",
             )
         val missing = (used + passed).filterNot { it in codes }
         assertTrue(missing.isEmpty(), "missing symbols: $missing")

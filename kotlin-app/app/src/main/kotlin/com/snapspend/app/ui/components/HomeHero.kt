@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.snapspend.app.ui.theme.LocalSnapPalette
-import com.snapspend.core.balance.BalanceSummary
+import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.totals.OtherTotal
 import com.snapspend.core.totals.monthLabel
 import com.snapspend.core.totals.otherTotalsText
@@ -49,7 +51,7 @@ fun HomeHero(
     monthOthers: List<OtherTotal>,
     todayTotal: Long,
     dayCount: Int,
-    balance: BalanceSummary?,
+    balance: CardBalance?,
     hidden: Boolean,
     notifications: Int,
     syncSignedIn: Boolean,
@@ -192,18 +194,19 @@ fun HomeHero(
                     .glowShadow(c, cardShape)
                     .kitGradient(c.heroGradient, cardShape)
             }
+        val amount = balance?.summary?.balance
         val balanceValue =
             when {
-                balance == null -> "Set it"
-                hidden -> "•••••• Ft"
-                else -> formatFt(balance.balance)
+                balance == null || amount == null -> "Set it"
+                hidden -> "•••••• ${if (balance.currency == Currency.HUF) "Ft" else balance.currency.name}"
+                else -> formatMoney(amount, balance.currency)
             }
-        val balanceNegative = balance != null && !hidden && balance.balance < 0
+        val balanceNegative = amount != null && !hidden && amount < 0
         val balanceA11y =
             when {
-                balance == null -> "Set your main balance"
+                balance == null || amount == null -> "Set your main balance"
                 hidden -> "Main balance hidden. Open"
-                else -> "Main balance ${formatFt(balance.balance)}. Open"
+                else -> "Main balance ${formatMoney(amount, balance.currency)}. Open"
             }
 
         Box(
@@ -246,7 +249,7 @@ fun HomeHero(
                                 lineHeight = 18f,
                                 maxLines = 1,
                             )
-                            if (balance != null) {
+                            if (amount != null) {
                                 Box(
                                     modifier =
                                         Modifier

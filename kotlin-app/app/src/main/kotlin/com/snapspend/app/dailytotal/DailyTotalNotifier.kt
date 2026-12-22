@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.media.AudioAttributes
 import android.net.Uri
@@ -13,6 +14,17 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.snapspend.app.R
+import com.snapspend.core.balance.BalanceEntry
+import com.snapspend.core.balance.BalanceExpense
+import com.snapspend.core.balance.CardBalance
+import com.snapspend.core.balance.balanceCardOf
+import com.snapspend.core.balance.balanceKindOf
+import com.snapspend.core.balance.computeCardBalances
+import com.snapspend.core.balance.defaultCard
+import com.snapspend.core.balance.latestSet
+import com.snapspend.core.money.Currency
+import com.snapspend.core.money.currencyOf
+import com.snapspend.core.money.formatMoney
 import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
@@ -92,49 +104,67 @@ object DailyTotalNotifier {
         }
     }
 
+    /** Text of a column that an older database may not have yet, or null. */
+    private fun Cursor.textOrNull(name: String): String? {
+        val index = getColumnIndex(name)
+        return if (index < 0 || isNull(index)) null else getString(index)
+    }
+
     /**
-     * The main balance (D105), same rules as `src/lib/balance.ts`: the latest "set" entry, plus money
-     * added after it, minus expenses after it (a later day; on the same day, a later time, or saved
-     * later when the expense has no time). Null when the balance was never set.
+     * The main balance (D105), the default card's (D132), with the app's own rules
+     * (`computeCardBalances`). Null when it was never set. A database the updated app hasn't opened
+     * yet has no card columns; then everything is Erste's, as it was.
      */
-    fun mainBalance(context: Context): Long? {
+    fun mainBalance(context: Context): CardBalance? {
         val db = openDb(context) ?: return null
         db.use {
-            val (amount, at) =
-                it
-                    .rawQuery(
-                        "SELECT amount, at FROM balance_entries WHERE deleted_at IS NULL AND kind = 'set' " +
-                            "ORDER BY at DESC LIMIT 1",
-                        null,
-                    ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getLong(1) else return null }
-            val added =
-                it
-                    .rawQuery(
-                        "SELECT COALESCE(SUM(amount), 0) FROM balance_entries " +
-                            "WHERE deleted_at IS NULL AND kind = 'add' AND at > ?",
-                        arrayOf(at.toString()),
-                    ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
-            val anchorDay = isoDate(Calendar.getInstance().apply { timeInMillis = at })
-            var spent = 0L
-            it
-                .rawQuery(
-                    "SELECT date, time, created_at, CASE WHEN kind = 'scanned' THEN computed_total " +
-                        "ELSE printed_total END FROM receipts WHERE deleted_at IS NULL AND date >= ?" + hufOnly(it),
-                    arrayOf(anchorDay),
-                ).use { c ->
-                    while (c.moveToNext()) {
-                        val date = c.getString(0)
-                        val time = if (c.isNull(1)) null else c.getString(1)
-                        val after =
-                            when {
-                                date != anchorDay -> date > anchorDay
-                                time != null -> localMoment(date, time) > at
-                                else -> c.getLong(2) > at
-                            }
-                        if (after) spent += c.getLong(3)
+            val entries =
+                it.rawQuery("SELECT * FROM balance_entries WHERE deleted_at IS NULL", null).use { c ->
+                    buildList {
+                        while (c.moveToNext()) {
+                            add(
+                                BalanceEntry(
+                                    id = c.textOrNull("id") ?: "",
+                                    kind = balanceKindOf(c.textOrNull("kind")),
+                                    amount = c.getLong(c.getColumnIndexOrThrow("amount")),
+                                    note = null,
+                                    at = c.getLong(c.getColumnIndexOrThrow("at")),
+                                    deletedAt = null,
+                                    card = balanceCardOf(c.textOrNull("card")),
+                                    currency = currencyOf(c.textOrNull("currency")),
+                                    cardNumbers = c.textOrNull("card_numbers"),
+                                ),
+                            )
+                        }
                     }
                 }
-            return amount + added - spent
+            val card = defaultCard(entries)
+            val since = latestSet(entries.filter { e -> e.card == card }) ?: return null
+            val day = isoDate(Calendar.getInstance().apply { timeInMillis = since.at })
+            val expenses =
+                it
+                    .rawQuery(
+                        "SELECT *, CASE WHEN kind = 'scanned' THEN computed_total ELSE printed_total END " +
+                            "AS counted FROM receipts WHERE deleted_at IS NULL AND date >= ?",
+                        arrayOf(day),
+                    ).use { c ->
+                        buildList {
+                            while (c.moveToNext()) {
+                                add(
+                                    BalanceExpense(
+                                        date = c.textOrNull("date") ?: "",
+                                        time = c.textOrNull("time"),
+                                        createdAt = c.getLong(c.getColumnIndexOrThrow("created_at")),
+                                        total = c.getLong(c.getColumnIndexOrThrow("counted")),
+                                        cardLast4 = c.textOrNull("card_last4"),
+                                        currency = currencyOf(c.textOrNull("currency")),
+                                        transfer = c.textOrNull("kind") == "transfer",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+            return computeCardBalances(entries, expenses).first { b -> b.isDefault }
         }
     }
 
@@ -172,20 +202,6 @@ object DailyTotalNotifier {
             .getInstance()
             .apply {
                 set(d[0], d[1] - 1, d[2], 0, 0, 0)
-                set(Calendar.MILLISECOND, 0)
-            }.timeInMillis
-    }
-
-    private fun localMoment(
-        date: String,
-        time: String,
-    ): Long {
-        val d = date.split("-").map { p -> p.toInt() }
-        val t = time.split(":").map { p -> p.toInt() }
-        return Calendar
-            .getInstance()
-            .apply {
-                set(d[0], d[1] - 1, d[2], t[0], t[1], 0)
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
     }
@@ -241,6 +257,12 @@ object DailyTotalNotifier {
     internal fun soundUri(context: Context): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/snapspend_cash_coins")
 
+    private fun balanceLine(b: CardBalance): String? {
+        val amount = b.summary?.balance ?: return null
+        val text = if (b.currency == Currency.HUF) formatFt(amount) else formatMoney(amount, b.currency)
+        return "Your current balance is $text"
+    }
+
     /** Posts the notification for `iso`; returns the total it showed. */
     fun post(
         context: Context,
@@ -277,7 +299,7 @@ object DailyTotalNotifier {
             }
         val text =
             listOfNotNull(
-                balance?.let { b -> "Your current balance is ${formatFt(b)}" },
+                balance?.let(::balanceLine),
                 walletNote,
                 passNote,
             ).joinToString("\n").ifEmpty { null }

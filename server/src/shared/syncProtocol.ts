@@ -76,16 +76,23 @@ export const receiptDocSchema = z.object({
 
 export const aliasSchema = z.object({ raw: z.string(), canonical: z.string() });
 
-/** A main balance entry (D105): "set" = bank balance at `at`, "add" = money in. Whole forints. */
+/** A balance entry (D105): "set" = the card's balance at `at`, "add" = money in. Minor units. */
 export const balanceDocSchema = z.object({
   id: z.string().min(1),
-  kind: z.enum(['set', 'add']),
+  /** 'default' = the card became the default card at `at` (D132). */
+  kind: z.enum(['set', 'add', 'default']),
   amount: int,
   note: nullableText,
   at: int,
   createdAt: int,
   updatedAt: int,
   deletedAt: int.nullable(),
+  /** The card this balance belongs to (D130). Missing = the main card, Erste, in forints. */
+  card: z.enum(['erste', 'revolut', 'wise', 'skrill']).optional(),
+  /** The card's currency; `amount` is in cents for EUR and USD. */
+  currency: z.enum(['HUF', 'EUR', 'USD']).optional(),
+  /** Last 4 digits the card pays with, on a "set" entry: `1234,5678`. */
+  cardNumbers: nullableText.optional(),
 });
 
 export type BalanceDoc = z.infer<typeof balanceDocSchema>;

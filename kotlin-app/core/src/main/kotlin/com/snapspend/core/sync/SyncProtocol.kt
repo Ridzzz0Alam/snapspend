@@ -1,5 +1,10 @@
 package com.snapspend.core.sync
 
+import com.snapspend.core.balance.BalanceKind
+import com.snapspend.core.balance.FIRST_DEFAULT_CARD
+import com.snapspend.core.balance.isBalanceCard
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -116,6 +121,11 @@ data class AliasDoc(
     val canonical: String,
 )
 
+/**
+ * The card fields (D130) are left out when they have their default value, so a main balance entry
+ * looks the same as before and older documents still parse.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class BalanceDoc(
     val id: String,
@@ -126,6 +136,9 @@ data class BalanceDoc(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val card: String = FIRST_DEFAULT_CARD.id,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val currency: String = "HUF",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val cardNumbers: String? = null,
 )
 
 @Serializable
@@ -191,7 +204,7 @@ private val RECEIPT_KINDS = setOf("scanned", "total_only", "manual", "transfer")
 private val UNITS = setOf("pcs", "kg")
 private val ADJUSTMENT_TYPES = setOf("discount", "charge", "points")
 private val CURRENCIES = setOf("HUF", "EUR", "USD")
-private val BALANCE_KINDS = setOf("set", "add")
+private val BALANCE_KINDS = BalanceKind.entries.map { it.id }
 
 /**
  * The checks zod's `receiptDocSchema` makes beyond JSON types (which the decoder already
@@ -220,6 +233,8 @@ fun receiptDocProblem(doc: ReceiptDoc): String? {
 fun balanceDocProblem(doc: BalanceDoc): String? {
     if (doc.id.isEmpty()) return "id: Too small"
     if (doc.kind !in BALANCE_KINDS) return "kind: Invalid option"
+    if (!isBalanceCard(doc.card)) return "card: Invalid option"
+    if (doc.currency !in CURRENCIES) return "currency: Invalid option"
     return null
 }
 
@@ -254,6 +269,8 @@ private val TEXT_KEYS =
         "date",
         "time",
         "cardLast4",
+        "card",
+        "cardNumbers",
         "paymentMethod",
         "imagePaths",
         "photos",

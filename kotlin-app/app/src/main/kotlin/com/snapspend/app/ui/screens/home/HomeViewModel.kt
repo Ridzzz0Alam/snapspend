@@ -7,12 +7,12 @@ import com.snapspend.app.data.CurrencyFilter
 import com.snapspend.app.data.StoredReceipt
 import com.snapspend.app.data.TransferFilter
 import com.snapspend.app.data.findWalletDuplicates
-import com.snapspend.app.data.getBalance
+import com.snapspend.app.data.getMainBalance
 import com.snapspend.app.data.listByDateRange
 import com.snapspend.app.data.listNeedsReceipt
 import com.snapspend.app.data.prefs.PrefKeys
 import com.snapspend.app.data.toReceiptData
-import com.snapspend.core.balance.BalanceSummary
+import com.snapspend.core.balance.CardBalance
 import com.snapspend.core.balance.TransferLike
 import com.snapspend.core.balance.TransferSummary
 import com.snapspend.core.balance.summarizeTransfers
@@ -67,7 +67,7 @@ data class HomeUiState(
     val count: Int,
     val monthOthers: List<OtherTotal>,
     val transfers: TransferSummary,
-    val balance: BalanceSummary?,
+    val balance: CardBalance?,
     val hideBalance: Boolean,
     val notifications: Int,
 )
@@ -141,7 +141,7 @@ class HomeViewModel(
             )
         val balance =
             try {
-                getBalance(db)
+                getMainBalance(db)
             } catch (_: Exception) {
                 null
             }

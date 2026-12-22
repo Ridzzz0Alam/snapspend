@@ -3,6 +3,29 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
+## HANDOFF — read this first (2026-12-22, 2.4.0 not released)
+
+**Where we stopped:** version **2.4.0** (versionCode 11) is written, tested and committed on local `main`, **not pushed and not released**. It is on the OnePlus only as the **preview** app (`com.snapspend.app.preview`, fake data); the real app on both phones is still 2.3.2. It adds:
+- a balance per card in a Google Wallet style stack: Skrill, Wise, Revolut, Erste (D130)
+- the stack starts closed; a tap or **Show all** opens it (D131). The owner liked the open view and asked for this; they haven't commented on the closed one yet.
+- a **Default card** row and a **Currency** row on each card's screen (D132). Not seen by the owner yet.
+
+**Not approved yet:** the owner was asked twice about updating the live Worker and installing over the real app, and hasn't answered. Ask before doing either.
+
+**Next, in this order:**
+1. The owner tries the preview on the OnePlus.
+2. With their yes, deploy the Worker: `npm run deploy` in `server/` (wrangler was logged in on 2026-12-22). It must come **before** a phone with 2.4.0 sets another card's balance: the old Worker drops the `card` field, so a Wise balance would reach the other phone as Erste's, and it rejects the kind `default`. No Neon SQL is needed.
+3. Install 2.4.0 on the OnePlus over the real app (never uninstall it; look at Home for scans waiting for review first). The database goes from Room version 1 to 2, so it can't go back to 2.3.2. Tested from an empty-built version 1 file, not on a copy of the owner's data.
+4. After the owner confirms: push, GitHub Release. The S23 needs 2.4.0 **before** it signs in to Sync.
+
+**Not checked:** light mode, the S23, how the opening animation feels, sync of card entries against the live Worker.
+
+**How to verify:** Home, tap Main balance: closed stack; Show all: four cards. Open Wise, Set balance, EUR, 250.75, number 4321. Add an expense of 12.50 EUR with card 4321: Wise shows 238.25 EUR, Erste doesn't change. On Wise tap Default card: Wise lies in front and Home shows its balance; deleting "Made the default card" from its history undoes it.
+
+**Leave out of git:** `01.jpg` (the owner's Wallet screenshot) and `.idea/`. Stage files by name.
+
+**Still open from before:** see the handoffs below (S23 AI key and Sync sign-in, slow scans, the Tesco 385 Ft duplicate, a real Google Wallet payment, the read-later Inbox).
+
 ## HANDOFF — read this first (2026-12-18, after v2026.12.18.2)
 
 **Where we stopped:** version **2.3.2** (versionCode 10) is published as GitHub Release **`v2026.12.18.2`** and is on both phones. It adds the iPhone-style slide between screens (D128: full-width slide in, the screen behind moves a third left, back gesture drags it, tabs switch instantly) and Insights with one chart (D129: the 12 months / Month bar charts are gone; Spending mix has a Pie chart / Bar graph switch). No Worker deploy needed.

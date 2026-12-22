@@ -31,6 +31,9 @@ fun BalanceEntryEntity.toDoc(): BalanceDoc =
         createdAt = createdAt,
         updatedAt = updatedAt,
         deletedAt = deletedAt,
+        card = card,
+        currency = currency,
+        cardNumbers = cardNumbers,
     )
 
 fun BalanceDoc.toEntity(): BalanceEntryEntity =
@@ -43,6 +46,9 @@ fun BalanceDoc.toEntity(): BalanceEntryEntity =
         createdAt = createdAt,
         updatedAt = updatedAt,
         deletedAt = deletedAt,
+        card = card,
+        currency = currency,
+        cardNumbers = cardNumbers,
     )
 
 fun receiptDocs(

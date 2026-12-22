@@ -56,6 +56,7 @@ import com.snapspend.app.ui.components.ToastTone
 import com.snapspend.app.ui.components.glowShadow
 import com.snapspend.app.ui.components.kitGradient
 import com.snapspend.app.ui.components.showToast
+import com.snapspend.app.ui.screens.balance.BalanceCardScreen
 import com.snapspend.app.ui.screens.balance.BalanceEntryScreen
 import com.snapspend.app.ui.screens.balance.BalanceScreen
 import com.snapspend.app.ui.screens.expense.ExpenseNewScreen
@@ -254,8 +255,18 @@ fun SnapSpendRoot(
                             BalanceScreen(
                                 container = container,
                                 onBack = { backOrHome() },
-                                onAddMoney = { navController.navigate(BalanceEntryRoute("add")) },
-                                onSetBalance = { navController.navigate(BalanceEntryRoute("set")) },
+                                onOpenCard = { card -> navController.navigate(BalanceCardRoute(card.id)) },
+                            )
+                        }
+                        screen<BalanceCardRoute> { entry ->
+                            BalanceCardScreen(
+                                container = container,
+                                cardParam = entry.toRoute<BalanceCardRoute>().card,
+                                onBack = { backOrHome() },
+                                onAddMoney = { card -> navController.navigate(BalanceEntryRoute("add", card.id)) },
+                                onSetBalance = { card, currency ->
+                                    navController.navigate(BalanceEntryRoute("set", card.id, currency?.name))
+                                },
                             )
                         }
                         screen<BalanceEntryRoute> { entry ->
@@ -263,6 +274,8 @@ fun SnapSpendRoot(
                             BalanceEntryScreen(
                                 container = container,
                                 kindParam = route.kind,
+                                cardParam = route.card,
+                                currencyParam = route.currency,
                                 onBack = { backOrHome() },
                             )
                         }
