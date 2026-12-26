@@ -45,9 +45,9 @@ Scan a receipt, let AI read every item, check it and save it.
 |:---:|:---:|:---:|:---:|
 | <img src="docs/media/home.png" width="200" /> | <img src="docs/media/day.png" width="200" /> | <img src="docs/media/expense.png" width="200" /> | <img src="docs/media/home-light.png" width="200" /> |
 
-| Analytics | By store | Daily Log | Items |
+| Analytics | By category | Daily Log | Items |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/media/analytics.png" width="200" /> | <img src="docs/media/stores.png" width="200" /> | <img src="docs/media/daily-log.png" width="200" /> | <img src="docs/media/items.png" width="200" /> |
+| <img src="docs/media/analytics.png" width="200" /> | <img src="docs/media/categories.png" width="200" /> | <img src="docs/media/daily-log.png" width="200" /> | <img src="docs/media/items.png" width="200" /> |
 
 | Cards | All cards | Missing receipts | Add |
 |:---:|:---:|:---:|:---:|
