@@ -22,6 +22,8 @@ data class SyncResult(
     val pushed: Int,
     val applied: Int,
     val requests: Int,
+    /** The server had more than fits in one run. */
+    val more: Boolean = false,
 )
 
 private const val MAX_REQUESTS = 50
@@ -43,7 +45,8 @@ fun collectOutgoing(db: SnapSpendDatabase): List<SyncDoc> {
             CategoriesSyncDoc(
                 id = LIST_DOC_ID,
                 updatedAt = getSyncNumber(db, SyncStateKey.CATEGORIES_UPDATED_AT),
-                body = listCategories(db),
+                // The server refuses the whole request for one without a name.
+                body = listCategories(db).filter { it.isNotBlank() },
             ),
         )
         add(
@@ -139,13 +142,15 @@ suspend fun runSync(
 ): SyncResult {
     val startedAt = now()
     val markAtStart = getSyncNumber(db, SyncStateKey.PUSH_MARK)
+    val cursorAtStart = getSyncNumber(db, SyncStateKey.CURSOR)
     val outgoing = collectOutgoing(db)
     var pushed = 0
     var applied = 0
     var requests = 0
     var offset = 0
     var more = true
-    while ((offset < outgoing.size || more) && requests < MAX_REQUESTS) {
+    // Pushing always runs to its end: a run that stops half-way starts again at the first document.
+    while (offset < outgoing.size || (more && requests < MAX_REQUESTS)) {
         val end = minOf(offset + MAX_PUSH, outgoing.size)
         val batch = outgoing.subList(offset, end)
         val response = send(SyncRequest(cursor = getSyncNumber(db, SyncStateKey.CURSOR), docs = batch))
@@ -159,5 +164,7 @@ suspend fun runSync(
     if (offset >= outgoing.size && getSyncNumber(db, SyncStateKey.PUSH_MARK) == markAtStart) {
         setSyncNumber(db, SyncStateKey.PUSH_MARK, startedAt)
     }
-    return SyncResult(pushed, applied, requests)
+    // Only when this run got further, so a confused server can't keep the phone syncing for ever.
+    val moved = getSyncNumber(db, SyncStateKey.CURSOR) > cursorAtStart
+    return SyncResult(pushed, applied, requests, more && moved)
 }

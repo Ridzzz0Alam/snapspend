@@ -150,8 +150,8 @@ fun HomeScreen(
         refreshing = true
         scope.launch {
             try {
-                container.syncService.syncNow().await()
-                showToast("Synced", ToastTone.OK)
+                val problem = container.syncService.syncAndWait()
+                if (problem == null) showToast("Synced", ToastTone.OK) else showToast(problem, ToastTone.WARN)
             } finally {
                 refreshing = false
             }

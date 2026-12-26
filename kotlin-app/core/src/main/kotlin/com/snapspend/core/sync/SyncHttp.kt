@@ -38,6 +38,7 @@ interface SyncHttp {
     ): SyncHttpOutcome
 }
 
+private val NEEDS_BODY = setOf("POST", "PUT", "PATCH")
 private const val INVALID_SYNC_REQUEST = "Invalid sync server address."
 
 class OkHttpSyncHttp(
@@ -55,7 +56,9 @@ class OkHttpSyncHttp(
                 val builder = Request.Builder().url(url)
                 val mediaType = headers["content-type"]?.toMediaTypeOrNull()
                 headers.forEach { (name, value) -> if (name != "content-type") builder.header(name, value) }
-                val requestBody = body?.toRequestBody(mediaType)
+                // OkHttp refuses these methods without a body, also when there is nothing to send.
+                val bytes = body ?: ByteArray(0).takeIf { method in NEEDS_BODY }
+                val requestBody = bytes?.toRequestBody(mediaType)
                 builder.method(method, requestBody)
                 builder.build()
             } catch (_: IllegalArgumentException) {

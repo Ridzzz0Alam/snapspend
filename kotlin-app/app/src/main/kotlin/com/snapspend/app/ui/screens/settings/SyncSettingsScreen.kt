@@ -271,9 +271,9 @@ fun SyncSettingsScreen(
                         busy = sync.running,
                         onPress = {
                             scope.launch {
-                                container.syncService.syncNow().await()
+                                val problem = container.syncService.syncAndWait()
                                 refreshDevices()
-                                showToast("Synced", ToastTone.OK)
+                                if (problem == null) showToast("Synced", ToastTone.OK) else showToast(problem, ToastTone.WARN)
                             }
                         },
                     )

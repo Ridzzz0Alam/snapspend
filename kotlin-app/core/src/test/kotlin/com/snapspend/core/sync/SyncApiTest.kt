@@ -210,4 +210,15 @@ class SyncApiTest {
             )
         }
     }
+
+    @Test
+    fun logoutSendsAnEmptyPost() =
+        withServer { server, url ->
+            server.enqueue(MockResponse().setBody("{\"revoked\":true}"))
+            assertTrue(HttpSyncApi(baseUrl = url).logout("tok".repeat(12)))
+            val request = server.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("/v1/logout", request.path)
+            assertEquals(0L, request.bodySize)
+        }
 }

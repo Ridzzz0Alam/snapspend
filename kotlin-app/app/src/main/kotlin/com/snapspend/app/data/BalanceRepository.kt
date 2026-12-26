@@ -67,7 +67,7 @@ fun deleteBalanceEntry(
     val existing = db.balanceEntryDao().get(id) ?: return false
     if (existing.deletedAt != null) return false
     val ts = now()
-    db.balanceEntryDao().update(existing.copy(deletedAt = ts, updatedAt = ts))
+    db.balanceEntryDao().update(existing.copy(deletedAt = ts, updatedAt = bumpedUpdatedAt(ts, existing.updatedAt)))
     return true
 }
 

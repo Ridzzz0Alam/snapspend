@@ -94,7 +94,8 @@ fun parseBackup(text: String): ParseBackupResult {
     backup.receipts.forEachIndexed { i, doc -> receiptDocProblem(doc)?.let { return damaged("receipts.$i.$it") } }
     backup.balance?.forEachIndexed { i, doc -> balanceDocProblem(doc)?.let { return damaged("balance.$i.$it") } }
     backup.cards?.forEachIndexed { i, doc -> cardDocProblem(doc)?.let { return damaged("cards.$i.$it") } }
-    return ParseBackupResult.Ok(backup)
+    // The sync server refuses a category without a name.
+    return ParseBackupResult.Ok(backup.copy(categories = backup.categories?.filter { it.isNotBlank() }))
 }
 
 private fun damaged(detail: String) = ParseBackupResult.Error("The backup file is damaged ($detail).")

@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.transformLatest
 /** Short gaps (Wi-Fi to mobile data, a phone waking up) don't count as offline. */
 private const val OFFLINE_AFTER_MS = 3_000L
 
+/** Turning the phone leaves the screen for a moment; the connection stays watched meanwhile. */
+private const val KEEP_WATCHING_MS = 5_000L
+
 /**
  * Whether the phone can reach the internet (D149). Kept outside the screens, so turning the phone
  * neither shows a closed notice again nor forgets that it was offline.
@@ -33,7 +36,11 @@ class NetworkMonitor(
     val online: StateFlow<Boolean> =
         onlineFlow(context.applicationContext)
             .steady(OFFLINE_AFTER_MS)
-            .stateIn(CoroutineScope(SupervisorJob() + Dispatchers.Default), SharingStarted.WhileSubscribed(), true)
+            .stateIn(
+                CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                SharingStarted.WhileSubscribed(KEEP_WATCHING_MS),
+                onlineNow(context),
+            )
 
     /** The owner closed the notice; it comes back the next time the phone goes offline. */
     val noticeClosed = MutableStateFlow(false)
@@ -64,6 +71,11 @@ internal fun hasInternet(capabilities: NetworkCapabilities?): Boolean =
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
         capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
+private fun onlineNow(context: Context): Boolean {
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+    return hasInternet(manager.getNetworkCapabilities(manager.activeNetwork))
+}
+
 private fun onlineFlow(context: Context): Flow<Boolean> =
     callbackFlow {
         val manager = context.getSystemService(ConnectivityManager::class.java)
@@ -81,7 +93,7 @@ private fun onlineFlow(context: Context): Flow<Boolean> =
                 }
             }
         // Without any network the callback stays silent, so the first value is asked for.
-        trySend(hasInternet(manager.getNetworkCapabilities(manager.activeNetwork)))
+        trySend(onlineNow(context))
         manager.registerDefaultNetworkCallback(callback)
         awaitClose { manager.unregisterNetworkCallback(callback) }
     }

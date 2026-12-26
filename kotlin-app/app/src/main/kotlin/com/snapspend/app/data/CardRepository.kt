@@ -35,7 +35,7 @@ fun saveCard(
             color = color,
             numbers = parseCardNumbers(numbers).orEmpty().joinToString(","),
             createdAt = existing?.createdAt ?: ts,
-            updatedAt = ts,
+            updatedAt = existing?.let { bumpedUpdatedAt(ts, it.updatedAt) } ?: ts,
             removedAt = existing?.removedAt,
             // The bank's design has no second colour.
             color2 = color2.takeIf { color != null },
@@ -53,8 +53,10 @@ fun setCardRemoved(
     now: () -> Long = { System.currentTimeMillis() },
 ) {
     val ts = now()
-    val card = db.cardDao().get(id) ?: CardEntity(id, null, null, null, ts, ts, null)
-    db.cardDao().save(card.copy(updatedAt = ts, removedAt = if (removed) ts else null))
+    val existing = db.cardDao().get(id)
+    val card = existing ?: CardEntity(id, null, null, null, ts, ts, null)
+    val updatedAt = existing?.let { bumpedUpdatedAt(ts, it.updatedAt) } ?: ts
+    db.cardDao().save(card.copy(updatedAt = updatedAt, removedAt = if (removed) ts else null))
 }
 
 fun cardsChangedSince(
