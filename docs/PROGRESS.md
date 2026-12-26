@@ -3,14 +3,16 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-22, end of the day, 2.5.0 released)
+## HANDOFF — read this first (2026-12-26, 2.6.0 released)
 
-**Where we stopped:** version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is on `main` and released as `v2026.12.22.2`, the same APK as on the OnePlus. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
+**Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment. The owner also wants to go on with the design of the notifications (the Notifications screen, the 23:30 one, an Android one for a payment without a receipt); ask which.
+
+Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.5.0 since 20:20, installed in place |
-| OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.4.0 with Arrange, without the calendar changes and D141 to D143; update it before trying those to try things |
+| OnePlus, real app | 2.6.0 since 2026-12-26 11:33, installed in place |
+| OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.5.0 with D149 and D150, without the smaller buttons |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
 | Worker | deployed, version `69104dc7-8f80-4868-9510-3c22e99ebbf6` |
@@ -22,7 +24,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 **Next, in this order:**
 1. **2.4.0 on the S23: on hold.** The owner plans a rework of that version (2026-12-22); leave it until they bring it up. Then: Only the real app, with `adb -s <S23> install -r` (`--user 0`, it has a work profile). Look at Home for waiting scans first: an update drops them. Never uninstall. Room goes from 1 to 4 and can't go back to 2.3.2.
 2. **The owner tries the card photo** (preview: Main balance, Show all, open a card, Edit card, Take photo), best with an old card. Ask: was the crop good, was everything private covered, were the last 4 digits right? Then check that no scan is left in the preview's `cache/` (`run-as` works there). If shiny or embossed cards crop badly, build an own camera screen with a card frame.
-3. 2.5.0 is released. Every new version needs its entry in `core/misc/ReleaseNotes.kt` (a test checks it).
+3. 2.6.0 is released. Every new version needs its entry in `core/misc/ReleaseNotes.kt` (a test checks it).
 4. The owner has more changes to discuss; ask what comes first. The Cash wallet and Move money (D135) are for later.
 
 **The owner's wishes:** don't change the app's own UI colours; the colour options are only for a card's picture. Installing on the OnePlus needs no question: new work goes in the preview app first, and once the owner tests in the real app, every further change goes in the real app (cards and calendar are there already). Look at Home for waiting scans before each update. Ask before installing on the S23, deploying, committing, pushing or releasing.
@@ -44,6 +46,12 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 
 - [x] Drawn green Wise card (D144): in the real app on the OnePlus. The owner's cards are now "Wise card" (green, 5713) and "Wise Virtual" (the yellow built-in one). How to verify: Cards, **Show all**; the green card is drawn, without a photo.
 
+- [x] Smaller buttons (D151, 2026-12-26): in the real app on the OnePlus. How to verify: Home, tap the main balance; the buttons are 40 dp high. Save on Add expense is medium wide, in the middle.
+
+- [ ] Notification card at the top and offline page (D150, 2026-12-26): in the real app on the OnePlus. How to verify: tap the offline card; **Go online** and **Internet settings** open Android's settings, and the page turns green once online. A new Wallet payment without a receipt slides in as a card; a tap opens Notifications.
+
+- [ ] Offline notice (D149, 2026-12-26): in the real app on the OnePlus, not tried offline on a phone yet. How to verify: open the app, turn on airplane mode, wait 3 seconds; "You're offline" slides in at the top. Close it, or turn airplane mode off: it goes away and "Back online" shows.
+
 - [x] Card photo from the gallery with a crop frame, colour from the photo, text colour by the balance area, safe saving (D146). How to verify: Cards, **Add card**, **From gallery**, pick a Wallet screenshot, fit the card in the frame, **Next**, **Use photo**; the look takes the card's colour. The picture is still in the gallery.
 
 **Tested only by unit tests or not at all; check on a phone:**
@@ -54,9 +62,10 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 - Card entries through the live Worker between two phones; light mode; the S23.
 
 **For the next agent:**
+- A test that shows an endless animation hangs (Robolectric never settles): give the screen an `animate = false` as in `OfflineContent`.
 - After `adb install -r`, wait a few seconds before opening the app: Android may still be finishing the update and closes it (looks like a crash, isn't one).
 - If a test build suddenly can't find top-level functions that exist, the class jar is stale: `./gradlew :app:bundleDebugClassesToCompileJar --rerun :app:bundleDebugClassesToRuntimeJar --rerun`.
-- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 398 core and 163 app tests (1 skipped), none failing; 28 server tests before that.
+- Full checks: `./gradlew ktlintCheck :core:test :app:testDebugUnitTest :app:lintDebug` in `kotlin-app/` takes 2 to 4 minutes; `npm run typecheck` and `npm test` in `server/` take seconds. Last run: 407 core and 178 app tests (1 skipped), none failing; 28 server tests before that.
 - `DATABASE_URL` is only a Worker secret and can't be read. SQL goes through the Neon console (project `snapspend`, branch `production`, SQL Editor) in the owner's Chrome.
 - The Sync screen lists the S23 three times. The entries last synced 17/12 and 18/12 look like old sign-ins; the owner can sign them out there.
 
