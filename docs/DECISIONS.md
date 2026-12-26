@@ -564,3 +564,4 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **A day** has its name (Today, Yesterday, Wednesday), the logos of its stores and the amount. The full date stood there twice and is gone; the share of the month shows when the day is open. Tapping, "Copy day" and the Daily Log lines are as before (D86).
   - **Bars** compare forints with the biggest day of that week. A day with only EUR or USD has the smallest bar, as nothing is converted (D117).
   - **Latest** lists all expenses of the month; "Show all" is gone.
+- **D159. Dates as calendar pages** (owner's request 2026-12-26: the coloured date squares looked plain next to the logos). The weekday stands on a solid strip in the colour of its day, the number below it, with two binder pins on top; an open day is gold. The colours are the same as before.

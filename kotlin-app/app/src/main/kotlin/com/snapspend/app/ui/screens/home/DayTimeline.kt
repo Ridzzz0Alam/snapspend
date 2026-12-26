@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +29,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.Role
@@ -38,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.data.StoredReceipt
 import com.snapspend.app.ui.components.Glow
-import com.snapspend.app.ui.components.IconBox
 import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.Pop
 import com.snapspend.app.ui.components.SnapText
@@ -261,6 +264,7 @@ private fun DayEntry(
     }
 }
 
+/** A page of a tear-off calendar (D159): the weekday on a strip in the colour of its day, gold when open. */
 @Composable
 private fun DayBadge(
     date: String,
@@ -268,22 +272,37 @@ private fun DayBadge(
 ) {
     val c = LocalSnapPalette.current
     val colors = dateBadgeColors(date, c.dark)
-    val number = if (open) c.onPrimarySoft else colors.fg
-    // The tint is see-through: the card's own colour under it hides the line between the days.
-    IconBox(
-        modifier = Modifier.background(c.card, RoundedCornerShape(12.dp)),
-        size = BADGE,
-        tint = if (open) c.primarySoft else colors.bg,
+    val strip = if (open) c.primary else colors.fg
+    val shape = RoundedCornerShape(11.dp)
+    Column(
+        modifier =
+            Modifier
+                .size(BADGE)
+                .drawWithContent {
+                    drawContent()
+                    val pin = Size(3.dp.toPx(), 6.dp.toPx())
+                    for (x in listOf(0.2f, 0.8f)) {
+                        val corner = Offset(size.width * x - pin.width / 2, -3.dp.toPx())
+                        drawRoundRect(c.muted, corner, pin, CornerRadius(pin.width / 2))
+                    }
+                }.clip(shape)
+                // The tint is see-through: the card's own colour under it hides the line between the days.
+                .background(c.card)
+                .background(if (open) c.primarySoft else colors.bg)
+                .border(1.dp, strip.copy(alpha = 0.45f), shape),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            SnapText(text = date.drop(8), color = number, fontSize = 16f, fontWeight = 700, lineHeight = 18f)
+        Box(modifier = Modifier.fillMaxWidth().height(16.dp).background(strip), contentAlignment = Alignment.Center) {
             SnapText(
                 text = weekdayShort(date).uppercase(),
-                color = if (open) number else number.copy(alpha = 0.82f),
-                fontSize = 10f,
-                fontWeight = 600,
+                color = if (open) c.onPrimary else c.card,
+                fontSize = 9.5f,
+                fontWeight = 700,
                 lineHeight = 12f,
             )
+        }
+        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            SnapText(text = date.drop(8), color = c.text, fontSize = 18f, fontWeight = 700, lineHeight = 22f)
         }
     }
 }
@@ -304,6 +323,8 @@ private fun DayStores(names: List<String>) {
                 when {
                     stores.size == 1 -> stores.first()
                     stores.size > MAX_LOGOS -> "+${stores.size - MAX_LOGOS}"
+                    // Four logos leave no room for words beside a long amount.
+                    stores.size == MAX_LOGOS -> ""
                     else -> "${stores.size} stores"
                 },
             color = c.muted,
