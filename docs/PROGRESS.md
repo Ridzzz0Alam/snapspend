@@ -7,7 +7,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment.
 
-**Since the release: 2.7.0 (versionCode 14), committed on this computer and on the OnePlus, not pushed or released.** Store logos (D152, D155, D160, D163), the receipt reminder (D153), the new daily total (D154), Analytics (D156), banknote lines (D157), days by week as calendar pages (D158, D159), the bell (D161) and the notifications page as tickets (D162).
+**Since the release: 2.7.0 (versionCode 14), pushed and on the OnePlus, not released.** The release will be `v2.7.0`, the first with a version number as its tag (D165). Store logos (D152, D155, D160, D163), the receipt reminder (D153), the new daily total (D154), Analytics (D156), banknote lines (D157), days by week as calendar pages (D158, D159), the bell (D161) and the notifications page as tickets (D162).
 - **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the 2.7.0 entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
 - **Not seen for real yet:** the receipt reminder after a real Wallet payment without a receipt; the offline card and page while really offline; a notification ticket for a payment that may be counted twice.
 - **29 bugs fixed (D164, 2026-12-26).** How to verify: Settings, Data, Excel export (extra sheets for EUR and USD and for transfers); Sync, sign out and in again; edit an expense by hand with one item of 0.792 kg, it keeps its weight.
@@ -212,7 +212,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
 - Ask the owner to test on the phone before ticking UI items; tick and commit once confirmed.
-- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (README "Publish a release", tag `vYYYY.MM.DD`, then `.2`, `.3` on the same day) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
+- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (README "Publish a release", tag `v2.7.0`, title "Version 2.7.0", D165) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**

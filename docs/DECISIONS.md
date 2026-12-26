@@ -581,3 +581,4 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **ALLOWED_EMAILS** all share one set of data, on purpose: one owner with several addresses. Never add someone who should have their own data.
   - **`USE_EXACT_ALARM`** stays: Google Play limits it, but the app is never in a store.
   - **Limits in sync:** at most 2,000 items and adjustments per receipt, 20,000 characters per text, 1,000,000 for the AI's raw answer. Requests over 2 MB are cut off while reading, also without a Content-Length.
+- **D165. Releases named by version** (owner's request 2026-12-26: like github.com/AdAway/AdAway). Tag `v2.7.0`, title "Version 2.7.0", file `SnapSpend-2.7.0-20261226.apk`, a short list as notes, and a `CHANGELOG.md` with the newest version marked "Unreleased" until its release. Patch is for fixes, minor for features, major for a big rework. Starts with 2.7.0; up to 2.6.0 the tags are dates.

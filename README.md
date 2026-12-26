@@ -27,15 +27,15 @@ the Samsung Galaxy S23 Ultra is the second target phone.
 
 - What the app does, the data model, the Gemini prompt and the exact Daily Log format: [`docs/SPEC.md`](docs/SPEC.md)
 - Build checklist and how each phase was verified: [`docs/PROGRESS.md`](docs/PROGRESS.md)
+- What changed in each version: [`CHANGELOG.md`](CHANGELOG.md)
 - Why things are the way they are (numbered D1, D2, …): [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ## Install on a phone (no cable)
 
 Each release APK is attached to a GitHub Release: **https://github.com/Ridzzz0Alam/snapspend/releases/latest**
 
-1. On the phone, sign in to GitHub in the browser (or the GitHub app). The repo is private, so the download
-   only works for an account with access to it.
-2. Open the link above and tap the `snapspend-<date>.apk` file under **Assets**.
+1. Open the link above in the phone's browser.
+2. Tap the `SnapSpend-<version>-<date>.apk` file under **Assets**.
 3. Open the download. If Android asks, allow "Install unknown apps" for the browser or Files app (once).
    It installs over the existing app and keeps all data, because every release is signed with the same key (D79).
 4. After the first install of a new build:
@@ -118,7 +118,7 @@ Database changes: edit the Room entities, raise the version in `SnapSpendDatabas
 
 ## Build an APK to install
 
-Raise `versionCode` in `kotlin-app/app/build.gradle.kts`, then:
+Raise `versionCode` and `versionName` in `kotlin-app/app/build.gradle.kts`, then:
 
 ```sh
 cd kotlin-app && ./gradlew :app:assembleRelease
@@ -129,16 +129,20 @@ The APK is `kotlin-app/app/build/outputs/apk/release/app-release.apk`. Copy it t
 
 ### Publish a release
 
-After building, attach the APK to a GitHub Release so the phones can download it (see "Install on a phone"):
+Versions are `major.minor.patch` (D165): **patch** for bug fixes only (2.7.1), **minor** for new features (2.8.0),
+**major** for a big rework (3.0.0). The version is the same in the app, the tag, the title and the file name.
+
+1. Set the date of the version in `CHANGELOG.md` instead of "Unreleased"; its texts are those of `ReleaseNotes.kt`.
+2. After building, attach the APK to a GitHub Release, with the version's list from the changelog as notes:
 
 ```sh
-cp kotlin-app/app/build/outputs/apk/release/app-release.apk snapspend-2026-12-01.apk
-gh release create v2026.12.01 snapspend-2026-12-01.apk --target main \
-  --title "Snap Spend 2026-12-01" --notes "What changed"
-rm snapspend-2026-12-01.apk
+cp kotlin-app/app/build/outputs/apk/release/app-release.apk SnapSpend-2.7.0-20261226.apk
+gh release create v2.7.0 SnapSpend-2.7.0-20261226.apk --target main \
+  --title "Version 2.7.0" --notes "- What changed"
+rm SnapSpend-2.7.0-20261226.apk
 ```
 
-Use the build date in the tag and file name. If the sync document gained fields (`server/src/shared/syncProtocol.ts`),
+If the sync document gained fields (`server/src/shared/syncProtocol.ts`),
 deploy the Worker first (`cd server && npx wrangler deploy`), then publish. To fetch an APK on a PC:
 `gh release download --repo Ridzzz0Alam/snapspend --pattern '*.apk'`.
 
