@@ -50,11 +50,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.toReceiptData
 import com.snapspend.app.ui.appViewModel
+import com.snapspend.app.ui.components.BanknoteBackdrop
 import com.snapspend.app.ui.components.BarChartDatum
 import com.snapspend.app.ui.components.CategoryBadge
 import com.snapspend.app.ui.components.EmptyStateGraphic
 import com.snapspend.app.ui.components.GhostButton
-import com.snapspend.app.ui.components.HoneycombBackdrop
 import com.snapspend.app.ui.components.Segmented
 import com.snapspend.app.ui.components.SimpleBarChart
 import com.snapspend.app.ui.components.SnapText
@@ -211,7 +211,7 @@ fun InsightsScreen(
                                 },
                             ),
                 ) {
-                    HoneycombBackdrop(modifier = Modifier.matchParentSize())
+                    BanknoteBackdrop(modifier = Modifier.matchParentSize())
                     Column(
                         modifier =
                             Modifier

@@ -33,10 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.network.NetworkMonitor
 import com.snapspend.app.network.OfflineReason
@@ -57,11 +59,8 @@ import com.snapspend.app.ui.components.cardSurface
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import kotlinx.coroutines.delay
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Why the phone is offline and the way back (D150). Changes by itself once the internet is back. */
 @Composable
@@ -129,7 +128,7 @@ internal fun OfflineContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            SignalHoneycomb(
+            SignalRosette(
                 online = online,
                 animate = animate,
                 icon =
@@ -208,18 +207,9 @@ private fun StatusRow(
     }
 }
 
-/** A cell of the honeycomb around the middle one; [ring] is 0 for the middle. */
-private data class Cell(
-    val q: Int,
-    val r: Int,
-) {
-    val ring = max(max(abs(q), abs(r)), abs(q + r))
-}
-
-private const val RINGS = 2
-
-private val CELLS =
-    (-RINGS..RINGS).flatMap { q -> (-RINGS..RINGS).map { r -> Cell(q, r) } }.filter { it.ring <= RINGS }
+private const val RINGS = 5
+private const val LINES_PER_RING = 3
+private const val PETALS = 12
 
 /** Where the wave stands when it doesn't move: just past the first ring. */
 private const val STILL_WAVE = 0.3f
@@ -235,9 +225,9 @@ private fun searchWave(): Float {
     return wave
 }
 
-/** Home's honeycomb, looking for a signal: a wave runs outwards. Online, every cell is filled green. */
+/** A banknote's rosette, looking for a signal: a wave runs outwards. Online, it is green (D157). */
 @Composable
-private fun SignalHoneycomb(
+private fun SignalRosette(
     online: Boolean,
     animate: Boolean,
     icon: String,
@@ -246,42 +236,41 @@ private fun SignalHoneycomb(
     val color by animateColorAsState(if (online) c.ok else c.primary, tween(500), label = "signal")
     val wave = if (animate && !online) searchWave() else STILL_WAVE
     Box(modifier = Modifier.size(230.dp), contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = size.width / (2 * RINGS + 1)
-            val radius = step / sqrt(3f)
-            for (cell in CELLS) {
-                val center =
-                    Offset(
-                        x = size.width / 2 + step * (cell.q + cell.r / 2f),
-                        y = size.height / 2 + radius * 1.5f * cell.r,
-                    )
-                // Brightest when the wave passes the cell's ring, then it fades.
-                val since = (wave - cell.ring * 0.22f + 1f) % 1f
-                val glow =
-                    when {
-                        online -> 0.30f - cell.ring * 0.07f
-                        cell.ring == 0 -> 0.22f
-                        else -> 0.26f * (1f - since * 2f).coerceAtLeast(0f)
-                    }
-                val path = hexagon(center, radius * 0.92f)
-                drawPath(path, color.copy(alpha = glow))
-                drawPath(path, color.copy(alpha = 0.2f + glow), style = Stroke(1.5.dp.toPx()))
+        var canvas by remember { mutableStateOf(Size.Zero) }
+        val rings = remember(canvas) { List(RINGS) { rosetteRing(canvas, it) } }
+        Canvas(modifier = Modifier.fillMaxSize().onSizeChanged { canvas = it.toSize() }) {
+            val style = Stroke(1.dp.toPx())
+            rings.forEachIndexed { ring, path ->
+                // Brightest when the wave passes the ring, then it fades.
+                val since = (wave - ring * 0.12f + 1f) % 1f
+                val glow = if (online) 0.55f - ring * 0.07f else 0.65f * (1f - since * 2f).coerceAtLeast(0f)
+                drawPath(path, color.copy(alpha = 0.2f + glow), style = style)
             }
+            drawCircle(color.copy(alpha = 0.18f), radius = size.minDimension * 0.13f)
         }
         MaterialSymbol(name = icon, tint = color, size = 28.dp)
     }
 }
 
-private fun hexagon(
-    center: Offset,
-    radius: Float,
+/** Woven petals around the middle: the same wavy circle a few times, each turned a little further. */
+private fun rosetteRing(
+    size: Size,
+    ring: Int,
 ): Path =
     Path().apply {
-        for (i in 0 until 6) {
-            val angle = PI / 3 * i - PI / 2
-            val x = center.x + radius * cos(angle).toFloat()
-            val y = center.y + radius * sin(angle).toFloat()
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        val half = size.minDimension / 2
+        val radius = half * (0.36f + ring * 0.14f)
+        val petal = half * 0.075f
+        val steps = PETALS * 16
+        for (line in 0 until LINES_PER_RING) {
+            val shift = 2 * PI * line / LINES_PER_RING
+            for (step in 0 until steps) {
+                val angle = 2 * PI * step / steps
+                val r = radius + petal * cos(PETALS * angle + shift).toFloat()
+                val x = size.width / 2 + r * cos(angle).toFloat()
+                val y = size.height / 2 + r * sin(angle).toFloat()
+                if (step == 0) moveTo(x, y) else lineTo(x, y)
+            }
+            close()
         }
-        close()
     }

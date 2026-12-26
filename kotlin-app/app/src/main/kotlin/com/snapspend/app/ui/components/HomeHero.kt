@@ -221,7 +221,7 @@ fun HomeHero(
                     .then(swipeMonth)
                     .then(cardSurface),
         ) {
-            HoneycombBackdrop(modifier = Modifier.matchParentSize())
+            BanknoteBackdrop(modifier = Modifier.matchParentSize())
             Column(
                 modifier =
                     Modifier

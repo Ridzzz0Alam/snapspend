@@ -558,3 +558,5 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **MÁV** (also "MAV Student Hungary Pass"): the winged wheel of jegy.mav.hu.
   - **Not found:** Non Stop Family and Crown.
 - **D156. Insights is called Analytics** (owner's request 2026-12-26). Only the visible name changed; the code keeps `Insights`. Older entries say Insights.
+- **D157. Banknote lines instead of the honeycomb** (owner's request 2026-12-26: a honeycomb doesn't suit a finance app; changes the look of D150). The cards with the big amount on Home and Analytics have fine crossing waves that fade out behind the amount. The offline page has a banknote rosette with the same outward wave, green when back online. Colours are the same.
+  - A honeycomb behind every screen was tried the same day and taken out again: patterns behind the content make headings harder to read. Screens keep a plain background.

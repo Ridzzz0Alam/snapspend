@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.misc.categoryVisual
 import com.snapspend.core.misc.storeVisual
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun EmptyStateGraphic(
@@ -190,38 +196,44 @@ private fun colorFromString(value: String): Color =
     com.snapspend.app.ui.theme
         .parseColor(value)
 
+/**
+ * Fine curved lines like those on a banknote, for the card with the big amount (D157). Two bands of
+ * waves cross each other on the right and fade out to the left, so the amount stays easy to read.
+ */
 @Composable
-fun HoneycombBackdrop(modifier: Modifier = Modifier) {
+fun BanknoteBackdrop(modifier: Modifier = Modifier) {
     val c = LocalSnapPalette.current
-    val stroke = if (c.dark) Color(0x26F5B800) else Color(0x1814110B)
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val r = 20.dp.toPx()
-        val dx = r * 1.732f
-        val dy = r * 1.5f
-        val cx = size.width - r * 1.6f
-        val cy = r * 1.35f
-        val centers =
-            listOf(
-                Offset(cx, cy),
-                Offset(cx - dx, cy),
-                Offset(cx - dx / 2f, cy + dy),
-            )
-        val strokeStyle = Stroke(width = 1.5.dp.toPx())
-        for (center in centers) {
-            val hex =
-                Path().apply {
-                    for (k in 0 until 6) {
-                        val angle = Math.toRadians((60 * k + 30).toDouble())
-                        val px = center.x + (r * kotlin.math.cos(angle)).toFloat()
-                        val py = center.y + (r * kotlin.math.sin(angle)).toFloat()
-                        if (k == 0) moveTo(px, py) else lineTo(px, py)
-                    }
-                    close()
+    val line = if (c.dark) Color(0x4DF5B800) else Color(0x3314110B)
+    Spacer(
+        modifier =
+            modifier.fillMaxSize().drawWithCache {
+                val lines = banknoteWaves(size)
+                val brush = Brush.horizontalGradient(0.35f to line.copy(alpha = 0f), 1f to line)
+                val style = Stroke(width = 0.75.dp.toPx())
+                onDrawBehind { drawPath(lines, brush = brush, style = style) }
+            },
+    )
+}
+
+private const val WAVES_PER_BAND = 9
+private const val WAVE_STEPS = 72
+
+private fun banknoteWaves(size: Size): Path =
+    Path().apply {
+        for (band in listOf(0f, PI.toFloat())) {
+            for (i in 0 until WAVES_PER_BAND) {
+                val place = i / (WAVES_PER_BAND - 1f) - 0.5f
+                for (step in 0..WAVE_STEPS) {
+                    val t = step / WAVE_STEPS.toFloat()
+                    val turn = t * 2.6f * PI.toFloat()
+                    // The lines of a band run together and apart again.
+                    val spread = 0.36f + 0.22f * cos(turn * 2f)
+                    val y = size.height * (0.5f + 0.24f * sin(turn + band) + place * spread)
+                    if (step == 0) moveTo(0f, y) else lineTo(size.width * t, y)
                 }
-            drawPath(hex, color = stroke, style = strokeStyle)
+            }
         }
     }
-}
 
 @Composable
 fun HeroBackdrop(modifier: Modifier = Modifier) {

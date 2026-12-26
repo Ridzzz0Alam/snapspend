@@ -21,6 +21,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
                 "A notification 10 minutes after a Google Wallet payment that has no receipt, also with the app closed.",
                 "The daily total lists the day's stores with their logos, your balance and the month so far.",
                 "Insights is now called Analytics.",
+                "Fine banknote lines on the balance card and the offline page instead of the honeycomb.",
             ),
         ),
         ReleaseNote(

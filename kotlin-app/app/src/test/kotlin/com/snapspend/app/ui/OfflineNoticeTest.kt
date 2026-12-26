@@ -12,19 +12,26 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.network.OfflineReason
+import com.snapspend.app.ui.components.BanknoteBackdrop
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.ButtonSize
 import com.snapspend.app.ui.components.SnapButton
+import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopNotice
 import com.snapspend.app.ui.screens.offline.OfflineContent
@@ -133,6 +140,29 @@ class OfflineNoticeTest {
     fun fitsANarrowScreen() {
         show("notices-narrow", ColorMode.LIGHT) { Notices() }
         assertTrue(visible)
+    }
+
+    /** The balance card's lines (D157), to look at in the snapshots. */
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun drawsTheBanknoteLines() {
+        for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
+            show("banknote-$mode", mode) {
+                val c = LocalSnapPalette.current
+                Box(Modifier.background(c.canvas).padding(20.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(186.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(c.card),
+                    ) {
+                        BanknoteBackdrop(Modifier.matchParentSize())
+                        SnapText("123,456.00 Ft", Modifier.padding(20.dp), color = c.text, fontSize = 34f, fontWeight = 700)
+                    }
+                }
+            }
+        }
     }
 
     @Test
