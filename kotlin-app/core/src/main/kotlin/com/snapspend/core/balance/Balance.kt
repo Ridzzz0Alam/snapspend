@@ -75,7 +75,12 @@ fun localMoment(
         .toEpochMilli()
 }
 
-/** Whether an expense happened after `at`. */
+private const val MINUTE_MS = 60_000L
+
+/**
+ * Whether an expense happened after `at`. An expense knows only its minute, so within the minute of
+ * `at` the moment it was saved decides.
+ */
 fun expenseAfter(
     e: BalanceExpense,
     at: Long,
@@ -88,7 +93,9 @@ fun expenseAfter(
             .toString()
     if (e.date != day) return e.date > day
     val time = e.time
-    return if (!time.isNullOrEmpty()) localMoment(e.date, time) > at else e.createdAt > at
+    if (time.isNullOrEmpty()) return e.createdAt > at
+    val moment = localMoment(e.date, time)
+    return if (moment == at - Math.floorMod(at, MINUTE_MS)) e.createdAt > at else moment > at
 }
 
 /** The latest live "set" entry, or null when the balance was never set. */

@@ -106,4 +106,13 @@ class BalanceTest {
         assertNull(parseForints("abc"))
         assertNull(parseForints(""))
     }
+
+    @Test
+    fun withinTheSameMinuteTheMomentItWasSavedDecides() {
+        val set = at(1, 12) + 30_000
+        assertTrue(expenseAfter(exp("2026-12-01", 1, "12:00", set + 5_000), set))
+        assertFalse(expenseAfter(exp("2026-12-01", 1, "12:00", set - 5_000), set))
+        assertFalse(expenseAfter(exp("2026-12-01", 1, "11:59", set + 5_000), set))
+        assertTrue(expenseAfter(exp("2026-12-01", 1, "12:01", set - 5_000), set))
+    }
 }
