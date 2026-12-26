@@ -104,4 +104,18 @@ class MoneyTest {
             )
         for (input in cases) assertNull(parseHuf(input), input)
     }
+
+    @Test
+    fun parsesAmountsWithSpacesAroundTheCurrency() {
+        assertEquals(1250L, parseMoney(" 12.50 EUR ", Currency.EUR))
+        assertEquals(1250L, parseMoney("\u00a0USD 12.50", Currency.USD))
+    }
+
+    @Test
+    fun refusesMoreThanTheDatabaseTakes() {
+        assertNull(parseHuf("99999999999999999999"))
+        assertNull(parseMoney("99999999999999999999", Currency.EUR))
+        assertNull(parseMinorUnits("99999999999999999999"))
+        assertEquals(MAX_SAFE_INTEGER, parseHuf(MAX_SAFE_INTEGER.toString()))
+    }
 }

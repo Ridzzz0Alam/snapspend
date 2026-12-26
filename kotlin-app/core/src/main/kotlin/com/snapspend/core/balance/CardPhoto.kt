@@ -159,6 +159,7 @@ fun CropFrame.moved(
     imageWidth: Int,
     imageHeight: Int,
 ): CropFrame {
+    if (zoom <= 0f || listOf(atX, atY, panX, panY, zoom).any { !it.isFinite() }) return this
     val widest = widestCrop(imageWidth, imageHeight)
     val next = (width / zoom).coerceIn(minOf(MIN_CROP_WIDTH, widest), widest)
     val nextHeight = next / CropFrame.RATIO
@@ -169,6 +170,8 @@ fun CropFrame.moved(
     )
 }
 
+private const val NO_COLOR = "#808080"
+
 /** The colour most of the picture has, as `#RRGGBB`: the average of the largest group of alike pixels. */
 fun mainColor(pixels: IntArray): String {
     val group =
@@ -176,7 +179,7 @@ fun mainColor(pixels: IntArray): String {
             .toList()
             .groupBy { ((it shr 21) and 7 shl 6) or ((it shr 13) and 7 shl 3) or ((it shr 5) and 7) }
             .values
-            .maxBy { it.size }
+            .maxByOrNull { it.size } ?: return NO_COLOR
 
     fun mean(shift: Int) = (group.sumOf { it shr shift and 255 } + group.size / 2) / group.size
     return "#%02X%02X%02X".format(mean(16), mean(8), mean(0))

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -165,5 +166,18 @@ class ReceiptSchemaTest {
             assertTrue(result is ValidationResult.Invalid)
             assertTrue(result.error.isNotEmpty())
         }
+    }
+
+    @Test
+    fun refusesAmountsTooLargeToStore() {
+        val result = validateReceipt(mutate { it["printedTotal"] = JsonPrimitive(1e17) })
+        assertFalse(result is ValidationResult.Ok)
+        assertTrue(result.toString().contains("printedTotal"))
+    }
+
+    @Test
+    fun onlyRealDates() {
+        assertTrue(validIsoDate("2028-02-29"))
+        for (bad in listOf("2026-02-31", "2026-13-01", "0000-01-01", "2026-1-1", "", "x")) assertFalse(validIsoDate(bad), bad)
     }
 }

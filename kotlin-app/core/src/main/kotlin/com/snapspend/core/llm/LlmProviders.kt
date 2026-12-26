@@ -3,7 +3,6 @@ package com.snapspend.core.llm
 import com.snapspend.core.text.jsTrim
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -188,14 +187,6 @@ fun normalizeOllamaServer(input: String?): String {
 
 fun isOllamaCloud(server: String): Boolean = OLLAMA_CLOUD_HOST.matches(normalizeOllamaServer(server))
 
-private fun jsString(element: JsonElement?): String =
-    when (element) {
-        null -> "undefined"
-        is JsonNull -> "null"
-        is JsonPrimitive -> element.content
-        else -> "[object Object]"
-    }
-
 fun parseOllamaModels(body: JsonElement?): List<String> {
     val root = body as? JsonObject ?: return emptyList()
     val models = root["models"] as? JsonArray
@@ -205,7 +196,10 @@ fun parseOllamaModels(body: JsonElement?): List<String> {
             .filter { model ->
                 val modalities = model["input_modalities"] as? JsonArray ?: return@filter false
                 modalities.any { it.isJsonString() && (it as JsonPrimitive).content == "image" }
-            }.map { jsString(it["slug"]) }
+            }.mapNotNull { it["slug"] }
+            .filter { it.isJsonString() }
+            .map { (it as JsonPrimitive).content }
+            .filter { it.isNotEmpty() }
             .sorted()
     }
     val data = root["data"] as? JsonArray ?: return emptyList()

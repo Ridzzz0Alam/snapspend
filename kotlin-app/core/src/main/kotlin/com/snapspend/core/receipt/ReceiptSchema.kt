@@ -4,6 +4,7 @@ import com.snapspend.core.model.AdjustmentType
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.money.Currency
+import com.snapspend.core.money.MAX_SAFE_INTEGER
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -73,7 +74,8 @@ private fun JsonPrimitive.stringOrNull(): String? = if (isString) content else n
 /** A finite JSON number; zod's `z.number()` also rejects `1e400` (Infinity). */
 private fun JsonPrimitive.numberOrNull(): Double? = if (isString) null else content.toDoubleOrNull()?.takeIf { it.isFinite() }
 
-private fun validIsoDate(text: String): Boolean {
+/** `YYYY-MM-DD` and a day that exists, so not 2026-02-31. */
+fun validIsoDate(text: String): Boolean {
     if (!ISO_DATE.matches(text)) return false
     val parts = text.split('-')
     val year = parts[0].toIntOrNull() ?: return false
@@ -438,6 +440,24 @@ fun validateReceipt(input: Any?): ValidationResult {
                 }
             }
         }
+
+    // More than the database and sync take would silently become another amount.
+    fun checkSize(
+        path: String,
+        value: Double?,
+    ) {
+        val minor = if (currency == Currency.HUF) value else value?.times(100)
+        if (minor != null && Math.abs(minor) > MAX_SAFE_INTEGER) issues.add(path, "Amount is too large")
+    }
+    checkSize("printedTotal", printedTotal)
+    itemElements.forEachIndexed { index, rawItem ->
+        val item = rawItem as? JsonObject ?: return@forEachIndexed
+        for (key in listOf("lineTotal", "unitPrice")) checkSize("items.$index.$key", item.primitive(key)?.numberOrNull())
+    }
+    adjustmentElements.forEachIndexed { index, rawAdjustment ->
+        val adjustment = rawAdjustment as? JsonObject ?: return@forEachIndexed
+        checkSize("adjustments.$index.amount", adjustment.primitive("amount")?.numberOrNull())
+    }
 
     if (currency == Currency.HUF) {
         if (printedTotal != null && !whole(printedTotal)) {

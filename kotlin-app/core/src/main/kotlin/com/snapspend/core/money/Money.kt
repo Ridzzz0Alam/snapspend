@@ -56,6 +56,9 @@ fun formatLogMoney(
 /** The largest amount the database and sync take. */
 internal const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
 
+/** Rounded, or null for more than the database and sync take. */
+private fun storable(value: Double): Long? = Math.round(value).takeIf { it in -MAX_SAFE_INTEGER..MAX_SAFE_INTEGER }
+
 fun parseMoney(
     input: String,
     currency: Currency,
@@ -63,11 +66,11 @@ fun parseMoney(
     if (currency == Currency.HUF) return parseHuf(input)
     val cleaned =
         input
+            .trim()
             .replace(Regex("eur$|usd$|€|\\$", RegexOption.IGNORE_CASE), "")
             .replace(Regex("^(eur|usd)", RegexOption.IGNORE_CASE), "")
     val value = parseDecimal(cleaned) ?: return null
-    // Null for more than the database takes, as for forints.
-    return Math.round(value * 100).takeIf { it in -MAX_SAFE_INTEGER..MAX_SAFE_INTEGER }
+    return storable(value * 100)
 }
 
 fun moneyInputText(
@@ -87,7 +90,7 @@ fun formatFt(amount: Long): String {
 
 fun parseHuf(input: String): Long? {
     val value = parseDecimal(input) ?: return null
-    return Math.round(value)
+    return storable(value)
 }
 
 private fun parseDecimal(input: String): Double? {
@@ -141,7 +144,7 @@ private fun parseDecimal(input: String): Double? {
 fun parseMinorUnits(input: String): Long? {
     val value = parseDecimal(input) ?: return null
     if (value < 0) return null
-    return Math.round(value * 100)
+    return storable(value * 100)
 }
 
 fun formatMinorUnits(minor: Long): String {

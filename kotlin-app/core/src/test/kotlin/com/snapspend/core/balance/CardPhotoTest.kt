@@ -127,4 +127,13 @@ class CardPhotoTest {
         assertEquals("#00B7B7", mainColor(IntArray(100) { if (it < 40) -1 else teal }))
         assertEquals("#000000", mainColor(intArrayOf(0xFF000000.toInt())))
     }
+
+    @Test
+    fun `an empty picture and an impossible pinch don't crash`() {
+        assertEquals("#808080", mainColor(IntArray(0)))
+        val frame = CropFrame(10f, 10f, 100f)
+        assertEquals(frame, frame.moved(0f, 0f, 0f, 0f, 0f, 500, 500))
+        assertEquals(frame, frame.moved(0f, 0f, Float.NaN, 0f, 1f, 500, 500))
+        assertEquals(frame, frame.moved(0f, 0f, 0f, 0f, Float.NaN, 500, 500))
+    }
 }
