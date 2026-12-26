@@ -37,6 +37,12 @@ fun storeLogoRes(logo: StoreLogo): Int =
         StoreLogo.GOOGLE -> R.drawable.store_google
         StoreLogo.MCDONALDS -> R.drawable.store_mcdonalds
         StoreLogo.UNIDEB -> R.drawable.store_unideb
+        StoreLogo.MUJEGPALYA -> R.drawable.store_mujegpalya
+        StoreLogo.KOHINOOR -> R.drawable.store_kohinoor
+        StoreLogo.KASHMIRI -> R.drawable.store_kashmiri
+        StoreLogo.MIDOS -> R.drawable.store_midos
+        StoreLogo.MARKET_POINT -> R.drawable.store_market_point
+        StoreLogo.JO_ASIA -> R.drawable.store_jo_asia
     }
 
 /** The store's logo, or its initials, in a circle, for Android's own notifications. */

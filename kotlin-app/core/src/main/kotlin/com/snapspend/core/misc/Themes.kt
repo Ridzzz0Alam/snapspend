@@ -190,6 +190,12 @@ enum class StoreLogo {
     GOOGLE,
     MCDONALDS,
     UNIDEB,
+    MUJEGPALYA,
+    KOHINOOR,
+    KASHMIRI,
+    MIDOS,
+    MARKET_POINT,
+    JO_ASIA,
 }
 
 private data class KnownStore(
@@ -226,7 +232,13 @@ private val KNOWN_STORES: List<KnownStore> =
             "UD",
             StoreLogo.UNIDEB,
         ),
-        KnownStore(Regex("\\b(kashmiri|kohinoor)\\b", RegexOption.IGNORE_CASE), "#D97706", null),
+        // Shops found by their address or Wallet name (D155).
+        KnownStore(Regex("műjégpálya|mujegpalya", RegexOption.IGNORE_CASE), "#005895", "MJ", StoreLogo.MUJEGPALYA),
+        KnownStore(Regex("\\bkohinoor\\b", RegexOption.IGNORE_CASE), "#D97706", null, StoreLogo.KOHINOOR),
+        KnownStore(Regex("\\bkashmiri? baz", RegexOption.IGNORE_CASE), "#D97706", null, StoreLogo.KASHMIRI),
+        KnownStore(Regex("\\bmido'?s\\b|\\bmido & adam\\b", RegexOption.IGNORE_CASE), "#B7791F", "MC", StoreLogo.MIDOS),
+        KnownStore(Regex("\\bmarket point\\b", RegexOption.IGNORE_CASE), "#E5399B", "MP", StoreLogo.MARKET_POINT),
+        KnownStore(Regex("j[óo]j[óo] market|\\bj[óo] asia\\b", RegexOption.IGNORE_CASE), "#B5121F", "JÓ", StoreLogo.JO_ASIA),
     )
 
 private val NON_ALPHANUMERIC = Regex("[^a-zA-Z0-9$JS_SPACE_CHARS]")

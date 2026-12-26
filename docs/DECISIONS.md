@@ -551,4 +551,8 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Closed:** "3,540 Ft spent today" and "Balance 78,000 Ft". A day without expenses says "Nothing spent today". Expenses in EUR or USD stand in the title too, not converted.
   - **Opened:** the day's stores with logo and amount (three and "2 more stores", or four), the balance, and the month so far. Different names of one known store are one line. A waiting Wallet payment or a pass that ends tomorrow takes the place of the month, because Android limits the height.
   - **Send a test now** shows the last day with expenses when today has none, with its date.
-  - **Logos:** McDonald's ("Mcd Debrecen") and the University of Debrecen, also for its Dallmayr coffee machines ("Nyx*aloisdallmayrautomat"). Sources: Simple Icons and unideb.hu. No logo was found online for Kashmir Bazar, Kohinoor Bazár, Jójó Market, Market Point, Non Stop Family and Crown; they keep their initials.
+  - **Logos:** McDonald's ("Mcd Debrecen") and the University of Debrecen, also for its Dallmayr coffee machines ("Nyx*aloisdallmayrautomat"). Sources: Simple Icons and unideb.hu. More shops in D155.
+- **D155. Logos of smaller shops** (owner's request 2026-12-26: look on Google Maps). Matched by address or Wallet name, not by the name alone.
+  - **Own logos:** Városligeti Műjégpálya (mujegpalya.hu, confirmed by the owner), Kohinoor Bazár (kohinoorbazar.com), Kashmiri Bazar (its page on marwa.hu; receipts say Kashmir or Kashmiri), Mido's Chicken (Wolt; "MIDO & ADAM KFT." is its company).
+  - **Redrawn from the sign:** Market Point (Budapest) and Jó Asia. "Jójó Market" has the address where Maps shows the Jó Asia supermarket; "Jó Market" is another shop and gets no logo.
+  - **Not found:** Non Stop Family and Crown.
