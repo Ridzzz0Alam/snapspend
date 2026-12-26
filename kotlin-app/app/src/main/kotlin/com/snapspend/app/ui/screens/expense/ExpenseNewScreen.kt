@@ -107,6 +107,7 @@ fun ExpenseNewScreen(
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var photo by remember { mutableStateOf<CompressedPage?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     val photoLauncher =
@@ -134,6 +135,7 @@ fun ExpenseNewScreen(
     }
 
     fun onSave() {
+        if (saving) return
         val kind =
             when {
                 mode == ExpenseMode.TRANSFER -> ReceiptKind.TRANSFER
@@ -149,13 +151,18 @@ fun ExpenseNewScreen(
         errors = emptyMap()
         val input = requireNotNull(result.input)
         val pagePhoto = photo
+        // Stays on after a save: the screen closes.
+        saving = true
         scope.launch {
             val saved =
                 withContext(Dispatchers.IO) {
                     saveReceipt(context, db, input, pagePhoto?.let { listOf(it) } ?: emptyList())
                 }
             when (saved) {
-                is SaveResult.Failed -> message = saved.message
+                is SaveResult.Failed -> {
+                    message = saved.message
+                    saving = false
+                }
                 is SaveResult.Ok -> {
                     pagePhoto?.let { deleteTempFiles(listOf(it.uri)) }
                     showToast("${modeLabel(mode)} saved", ToastTone.OK)
@@ -221,6 +228,7 @@ fun ExpenseNewScreen(
                     SnapButton(
                         label = "Remove photo",
                         kind = ButtonKind.SECONDARY,
+                        disabled = saving,
                         onClick = ::removePhoto,
                     )
                 }
@@ -233,7 +241,7 @@ fun ExpenseNewScreen(
                             else -> "Add photo of the slip"
                         },
                     kind = ButtonKind.SECONDARY,
-                    disabled = busy,
+                    disabled = busy || saving,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         photoLauncher.launch(
@@ -248,7 +256,7 @@ fun ExpenseNewScreen(
             SnapButton(
                 label = "Save",
                 onClick = ::onSave,
-                disabled = busy,
+                disabled = busy || saving,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }

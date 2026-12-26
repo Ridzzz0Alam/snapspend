@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.WalletExpense
 import com.snapspend.app.data.newId
+import com.snapspend.app.data.toMatchable
 import com.snapspend.app.data.walletCandidatesFor
 import com.snapspend.app.media.SaveResult
 import com.snapspend.app.media.attachReceipt
@@ -52,15 +53,13 @@ import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.misc.JobStatus
 import com.snapspend.core.misc.ScanJob
 import com.snapspend.core.model.ReceiptKind
-import com.snapspend.core.money.Currency
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.receipt.DraftInput
 import com.snapspend.core.receipt.ReceiptDraft
 import com.snapspend.core.receipt.draftFromExtracted
 import com.snapspend.core.receipt.emptyDraft
 import com.snapspend.core.receipt.normalizeReceipt
 import com.snapspend.core.receipt.validateDraft
-import com.snapspend.core.wallet.MatchableExpense
 import com.snapspend.core.wallet.daysApart
 import com.snapspend.core.wallet.describeWalletMatch
 import kotlinx.coroutines.Dispatchers
@@ -162,11 +161,17 @@ private fun ReviewForm(
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var saveError by remember { mutableStateOf<String?>(null) }
     var dirty by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    val busy = saving || checking
 
     fun runSave(
         input: DraftInput,
         walletId: String?,
     ) {
+        if (saving) return
+        // Stays on after a save: the screen closes.
+        saving = true
         scope.launch {
             val result =
                 withContext(Dispatchers.IO) {
@@ -177,7 +182,10 @@ private fun ReviewForm(
                     }
                 }
             when (result) {
-                is SaveResult.Failed -> saveError = result.message
+                is SaveResult.Failed -> {
+                    saveError = result.message
+                    saving = false
+                }
                 is SaveResult.Ok -> {
                     container.scanQueue.remove(job.id)
                     onSaved(result.id, input.date)
@@ -187,6 +195,7 @@ private fun ReviewForm(
     }
 
     fun onSave() {
+        if (saving || checking) return
         val result = validateDraft(draft, lists.aliases, lists.categories)
         if (!result.ok) {
             errors = result.errors
@@ -203,21 +212,18 @@ private fun ReviewForm(
             attach(attachTo)
             return
         }
-        if (input.currency != Currency.HUF) {
-            separate()
-            return
-        }
+        checking = true
         scope.launch {
             val candidates =
-                withContext(Dispatchers.IO) {
-                    walletCandidatesFor(db, input.store, input.date, input.printedTotal)
+                try {
+                    withContext(Dispatchers.IO) {
+                        walletCandidatesFor(db, input.store, input.date, input.printedTotal, input.currency)
+                    }
+                } finally {
+                    checking = false
                 }
 
-            fun line(w: WalletExpense): String =
-                describeWalletMatch(
-                    MatchableExpense(w.id, w.store, w.date, w.time, w.total),
-                    ::formatFt,
-                )
+            fun line(w: WalletExpense): String = describeWalletMatch(w.toMatchable())
             if (candidates.exact.size == 1) {
                 val w = candidates.exact[0]
                 Dialogs.showAlert(
@@ -249,8 +255,9 @@ private fun ReviewForm(
                 Dialogs.showAlert(
                     title = "Which Wallet payment?",
                     message =
-                        "${candidates.exact.size} payments of ${formatFt(
+                        "${candidates.exact.size} payments of ${formatMoney(
                             input.printedTotal,
+                            input.currency,
                         )} match. Pick one to attach.",
                     buttons = buttons,
                     cancelable = true,
@@ -260,8 +267,8 @@ private fun ReviewForm(
                 Dialogs.showAlert(
                     title = "Possible match",
                     message =
-                        "Wallet paid ${formatFt(w.total)} at ${w.store}. Receipt says " +
-                            "${formatFt(input.printedTotal)}. Attach anyway?",
+                        "Wallet paid ${formatMoney(w.total, w.currency)} at ${w.store}. Receipt says " +
+                            "${formatMoney(input.printedTotal, input.currency)}. Attach anyway?",
                     buttons =
                         listOf(
                             AlertButton("Save as separate", AlertButtonStyle.SECONDARY) { separate() },
@@ -361,6 +368,7 @@ private fun ReviewForm(
         SnapButton(
             label = "Save",
             onClick = ::onSave,
+            disabled = busy,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Row(
@@ -370,6 +378,7 @@ private fun ReviewForm(
             SnapButton(
                 label = "Retry with Gemini",
                 kind = ButtonKind.SECONDARY,
+                disabled = busy,
                 onClick = {
                     confirm(
                         "Read again?",
@@ -382,6 +391,7 @@ private fun ReviewForm(
             SnapButton(
                 label = "Discard",
                 kind = ButtonKind.DANGER,
+                disabled = busy,
                 onClick = {
                     confirm("Discard receipt?", "Nothing will be saved.", "Discard") {
                         container.scanQueue.remove(job.id)
@@ -394,6 +404,7 @@ private fun ReviewForm(
         SnapButton(
             label = "Retake photo",
             kind = ButtonKind.SECONDARY,
+            disabled = busy,
             modifier = Modifier.fillMaxWidth(),
             onClick = {
                 confirm(

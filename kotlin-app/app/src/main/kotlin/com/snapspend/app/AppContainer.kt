@@ -52,7 +52,7 @@ class AppContainer(
     private var secretsNoticeShown = false
 
     fun consumeSecretsNotice(imported: Boolean): Boolean {
-        if (!imported || secretsNoticeShown) return false
+        if (secretsNoticeShown || !(imported || secretStore.wasReset)) return false
         secretsNoticeShown = true
         return true
     }

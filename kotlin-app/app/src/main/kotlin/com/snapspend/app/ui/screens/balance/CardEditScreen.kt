@@ -474,21 +474,30 @@ class CardEditViewModel(
         if (saving) return
         saving = true
         val db = container.database
+        problem = null
         viewModelScope.launch {
-            withContext(NonCancellable) {
-                val id =
-                    withContext(Dispatchers.IO) {
-                        db.inTx {
-                            val id = saveCard(db, cardId, name, color, numbers, color2 = color2, ink = ink)
-                            if (firstBalance != null) {
-                                addBalanceEntry(db, BalanceKind.SET, firstBalance, card = id, currency = currency)
+            try {
+                withContext(NonCancellable) {
+                    val id =
+                        withContext(Dispatchers.IO) {
+                            db.inTx {
+                                val id = saveCard(db, cardId, name, color, numbers, color2 = color2, ink = ink)
+                                if (firstBalance != null) {
+                                    addBalanceEntry(db, BalanceKind.SET, firstBalance, card = id, currency = currency)
+                                }
+                                id
                             }
-                            id
                         }
-                    }
-                savePhoto(id)
+                    savePhoto(id)
+                }
+                saved = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                problem = "Couldn't save the card. Try again."
+            } finally {
+                saving = false
             }
-            saved = true
         }
     }
 

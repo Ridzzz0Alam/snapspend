@@ -83,6 +83,7 @@ import com.snapspend.core.receipt.draftFromStored
 import com.snapspend.core.receipt.draftMode
 import com.snapspend.core.receipt.validateDraft
 import com.snapspend.core.receipt.withMode
+import com.snapspend.core.sync.parsePhotoNames
 import com.snapspend.core.totals.receiptTotal
 import com.snapspend.core.totals.sanityCheck
 import kotlinx.coroutines.Dispatchers
@@ -309,6 +310,7 @@ private fun ReceiptView(
                                 receivedAmount = stored.receivedAmount,
                                 receivedCurrency = stored.receivedCurrency,
                             ),
+                            currency,
                         ) + ". Not counted as spending.",
                     color = c.muted,
                     textAlign = TextAlign.Center,
@@ -628,7 +630,10 @@ private fun DetailForm(
     val c = LocalSnapPalette.current
     val db = container.database
     val scope = rememberCoroutineScope()
-    val images = remember(stored.imagePaths) { localPhotoUris(stored.imagePaths) }
+    // Shown: also pages only the server has. Saved: only the files on this phone.
+    val images = rememberExpensePhotos(container, stored.id, stored.imagePaths, stored.photos)
+    val localImages = remember(stored.imagePaths) { localPhotoUris(stored.imagePaths) }
+    val hasPhotos = localImages.isNotEmpty() || parsePhotoNames(stored.photos).isNotEmpty()
     var viewer by remember { mutableStateOf<Int?>(null) }
     var draft by remember {
         mutableStateOf(
@@ -641,18 +646,20 @@ private fun DetailForm(
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var message by remember { mutableStateOf<Pair<BannerTone, String>?>(null) }
     var dirty by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
 
     val canChangeType = stored.items.isEmpty() && stored.kind != "scanned"
     val walletDescriptor = stored.walletDescriptor
     val mode = draftMode(draft)
     val expenseKind =
         if (stored.kind == "transfer") {
-            if (images.isNotEmpty()) ReceiptKind.TOTAL_ONLY else ReceiptKind.MANUAL
+            if (hasPhotos) ReceiptKind.TOTAL_ONLY else ReceiptKind.MANUAL
         } else {
             receiptKindOf(stored.kind) ?: ReceiptKind.SCANNED
         }
 
     fun save() {
+        if (saving) return
         val result =
             validateDraft(
                 draft.copy(
@@ -669,6 +676,7 @@ private fun DetailForm(
         errors = emptyMap()
         val input = requireNotNull(result.input)
         val descriptor = walletDescriptor
+        saving = true
         scope.launch {
             val outcome =
                 withContext(Dispatchers.IO) {
@@ -677,7 +685,7 @@ private fun DetailForm(
                             updateReceipt(
                                 db,
                                 stored.id,
-                                input.toReceiptInput(if (images.isNotEmpty()) images else null),
+                                input.toReceiptInput(localImages.ifEmpty { null }),
                             )
                         val newStore = input.store.trim()
                         if (ok && descriptor != null && newStore.isNotEmpty() && newStore != stored.store) {
@@ -699,6 +707,7 @@ private fun DetailForm(
                         )
                     }
                 }
+            saving = false
             when (outcome) {
                 is EditOutcome.Error -> message = BannerTone.ERROR to outcome.text
                 is EditOutcome.Saved -> {
@@ -785,7 +794,10 @@ private fun DetailForm(
             }
             SnapText(text = "Tap a page to zoom.", color = c.muted, fontSize = 12f)
         } else {
-            SnapText(text = "No photo for this receipt.", color = c.muted)
+            SnapText(
+                text = if (hasPhotos) "The photo isn't on this phone yet." else "No photo for this receipt.",
+                color = c.muted,
+            )
         }
 
         if (canChangeType && !draft.simple) {
@@ -846,19 +858,21 @@ private fun DetailForm(
         SnapButton(
             label = "Save changes",
             onClick = ::save,
-            disabled = !dirty,
+            disabled = !dirty || saving,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
         SnapButton(
             label = "Cancel",
             kind = ButtonKind.SECONDARY,
             onClick = ::cancel,
+            disabled = saving,
             modifier = Modifier.fillMaxWidth(),
         )
         SnapButton(
             label = "Delete receipt",
             kind = ButtonKind.DANGER,
             onClick = ::confirmDelete,
+            disabled = saving,
             modifier = Modifier.fillMaxWidth(),
         )
     }

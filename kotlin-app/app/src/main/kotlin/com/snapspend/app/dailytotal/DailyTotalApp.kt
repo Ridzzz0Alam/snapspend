@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 fun getDailyTotalSettings(context: Context): DailyTotalScheduler.Settings = DailyTotalScheduler.read(context)
@@ -31,5 +33,7 @@ fun openNotificationSettings(context: Context) {
     context.startActivity(intent)
 }
 
-fun showDailyTotalNow(context: Context): DailyTotalNotifier.DayTotal =
-    DailyTotalNotifier.post(context, DailyTotalNotifier.isoDate(Calendar.getInstance()), test = true)
+suspend fun showDailyTotalNow(context: Context): DailyTotalNotifier.DayTotal =
+    withContext(Dispatchers.IO) {
+        DailyTotalNotifier.post(context, DailyTotalNotifier.isoDate(Calendar.getInstance()), test = true)
+    }

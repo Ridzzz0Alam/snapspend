@@ -11,6 +11,7 @@ import com.snapspend.app.data.getMainBalance
 import com.snapspend.app.data.listByDateRange
 import com.snapspend.app.data.listNeedsReceipt
 import com.snapspend.app.data.prefs.PrefKeys
+import com.snapspend.app.data.toMatchable
 import com.snapspend.app.data.toReceiptData
 import com.snapspend.core.balance.MainBalance
 import com.snapspend.core.balance.TransferLike
@@ -22,6 +23,7 @@ import com.snapspend.core.money.CURRENCIES
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.HOME_CURRENCY
 import com.snapspend.core.money.currencyOf
+import com.snapspend.core.receipt.validIsoDate
 import com.snapspend.core.totals.CalendarAmount
 import com.snapspend.core.totals.HomeDay
 import com.snapspend.core.totals.LabelTotal
@@ -32,7 +34,6 @@ import com.snapspend.core.totals.monthGrid
 import com.snapspend.core.totals.shiftMonth
 import com.snapspend.core.totals.sumTotals
 import com.snapspend.core.totals.totalsByCategory
-import com.snapspend.core.wallet.MatchableExpense
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -154,20 +155,11 @@ class HomeViewModel(
             try {
                 val skip = parseKeepBoth(keepRaw)
                 val needs =
-                    listNeedsReceipt(db).map {
-                        MatchableExpense(it.id, it.store, it.date, it.time, it.total)
-                    }
+                    listNeedsReceipt(db).map { it.toMatchable() }
                 val duplicates =
                     findWalletDuplicates(db, skip).map { duplicate ->
                         DuplicateCandidate(
-                            wallet =
-                                MatchableExpense(
-                                    duplicate.wallet.id,
-                                    duplicate.wallet.store,
-                                    duplicate.wallet.date,
-                                    duplicate.wallet.time,
-                                    duplicate.wallet.total,
-                                ),
+                            wallet = duplicate.wallet.toMatchable(),
                             receipts = duplicate.receipts,
                         )
                     }
@@ -221,7 +213,8 @@ class HomeViewModel(
     }
 
     fun openDay(iso: String?) {
-        if (iso == null) return
+        // Also from a link another app opened, so any text can arrive here.
+        if (iso == null || !validIsoDate(iso)) return
         viewModelScope.launch {
             val hasDay =
                 withContext(Dispatchers.IO) {

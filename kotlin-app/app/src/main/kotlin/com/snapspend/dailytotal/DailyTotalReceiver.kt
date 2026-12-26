@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.Intent
 import com.snapspend.app.dailytotal.DailyTotalNotifier
 import com.snapspend.app.dailytotal.DailyTotalScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /**
@@ -29,12 +32,20 @@ class DailyTotalReceiver : BroadcastReceiver() {
             DailyTotalScheduler.schedule(context)
             return
         }
-        try {
-            DailyTotalNotifier.post(context, dayOfAlarm(context))
-        } catch (_: Exception) {
-            // Never crash in the background; tomorrow's alarm is still set below.
+        val app = context.applicationContext
+        val day = dayOfAlarm(app)
+        // Null when a test calls onReceive itself.
+        val result: PendingResult? = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                DailyTotalNotifier.post(app, day)
+            } catch (_: Exception) {
+                // Never crash in the background; tomorrow's alarm is still set below.
+            } finally {
+                DailyTotalScheduler.schedule(app, after = maxOf(now, target))
+                result?.finish()
+            }
         }
-        DailyTotalScheduler.schedule(context, after = maxOf(now, target))
     }
 
     /**

@@ -38,6 +38,7 @@ import com.snapspend.app.ui.components.TimePickerOptions
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.totals.formatClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private data class DailyMessage(
@@ -109,15 +110,16 @@ fun DailyTotalSettingsScreen(
                 )
             return
         }
-        try {
-            showDailyTotalNow(context)
+        scope.launch {
             message =
-                DailyMessage(
-                    BannerTone.OK,
-                    "Sent. Pull down from the top to see it.",
-                )
-        } catch (e: Exception) {
-            message = DailyMessage(BannerTone.ERROR, "Could not send it. ${e.message}")
+                try {
+                    showDailyTotalNow(context)
+                    DailyMessage(BannerTone.OK, "Sent. Pull down from the top to see it.")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    DailyMessage(BannerTone.ERROR, "Could not send it. ${e.message}")
+                }
         }
     }
 

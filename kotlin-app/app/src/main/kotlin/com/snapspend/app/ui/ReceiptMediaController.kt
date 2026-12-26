@@ -54,10 +54,11 @@ fun rememberReceiptMediaController(
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     val currentEnqueued by rememberUpdatedState(onEnqueued)
-    var pendingScanAttach by remember { mutableStateOf<String?>(null) }
+    // Saved, because Android may stop the app while the camera or the gallery is open.
+    var pendingScanAttach by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingRetake by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingScanError by remember { mutableStateOf<((String) -> Unit)?>(null) }
-    var pendingGalleryAttach by remember { mutableStateOf<String?>(null) }
+    var pendingGalleryAttach by rememberSaveable { mutableStateOf<String?>(null) }
 
     val scanLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->

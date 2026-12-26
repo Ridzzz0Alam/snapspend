@@ -29,7 +29,9 @@ import com.snapspend.app.ui.SnapSpendRoot
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
+import com.snapspend.app.wallet.ReceiptReminder
 import com.snapspend.core.misc.ColorMode
+import com.snapspend.core.receipt.validIsoDate
 
 private sealed interface StartupState {
     data object Loading : StartupState
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     if (result !is LegacyImportResult.Failed) {
                         startDailyTotal(container)
                         SyncWorker.schedule(this@MainActivity)
+                        ReceiptReminder.schedule(this@MainActivity)
                         applyRetention(this@MainActivity, container.database, container.preferences)
                     }
                     state =
@@ -110,7 +113,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         val day = data.getQueryParameter("day") ?: return
-        if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(day)) return
+        if (!validIsoDate(day)) return
         container.homeLaunch.openDay(day)
     }
 
