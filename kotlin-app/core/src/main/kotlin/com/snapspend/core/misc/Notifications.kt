@@ -1,5 +1,6 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.money.formatFt
 import com.snapspend.core.wallet.MatchableExpense
 import java.time.LocalDate
 
@@ -98,4 +99,26 @@ fun rememberShown(
     val next = previous.filter { it !in keys } + keys
     val start = maxOf(0, next.size - max)
     return next.subList(start, next.size)
+}
+
+/** The card at the top of the app about new notifications (D150). */
+data class NoticeText(
+    val title: String,
+    val text: String,
+    val warn: Boolean,
+)
+
+/** One card for everything new, or null when there is nothing. */
+fun notificationNotice(list: List<AppNotification>): NoticeText? {
+    val first = list.firstOrNull() ?: return null
+    val duplicates = list.count { it.kind == NotificationKind.DUPLICATE }
+    val payment = "${first.wallet.store}, ${formatFt(first.wallet.total)}"
+    val stores = list.map { it.wallet.store }.distinct().joinToString(", ")
+    return when {
+        list.size == 1 && duplicates == 1 -> NoticeText("Counted twice?", payment, warn = true)
+        list.size == 1 -> NoticeText("Receipt missing", payment, warn = false)
+        duplicates == list.size -> NoticeText("$duplicates payments may be counted twice", stores, warn = true)
+        duplicates == 0 -> NoticeText("${list.size} receipts missing", stores, warn = false)
+        else -> NoticeText("${list.size} payments to check", stores, warn = true)
+    }
 }

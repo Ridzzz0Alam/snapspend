@@ -26,6 +26,9 @@ data class ItemHistoryRoute(
 data object NotificationsRoute
 
 @Serializable
+data object OfflineRoute
+
+@Serializable
 data object BalanceRoute
 
 @Serializable

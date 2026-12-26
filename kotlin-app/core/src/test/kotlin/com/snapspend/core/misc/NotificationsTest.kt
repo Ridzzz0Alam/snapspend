@@ -1,5 +1,6 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.money.formatFt
 import com.snapspend.core.wallet.MatchableExpense
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,4 +108,18 @@ class NotificationsTest {
     private data class KeyedItem(
         override val key: String,
     ) : Keyed
+
+    @Test
+    fun oneNoticeForEverythingNew() {
+        fun needs(id: String) = AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:$id", pay(id))
+
+        fun twice(id: String) = AppNotification(NotificationKind.DUPLICATE, "duplicate:$id", pay(id))
+        assertEquals(null, notificationNotice(emptyList()))
+        assertEquals("Receipt missing", notificationNotice(listOf(needs("a")))?.title)
+        assertEquals("Store a, ${formatFt(958)}", notificationNotice(listOf(needs("a")))?.text)
+        assertEquals("Counted twice?", notificationNotice(listOf(twice("a")))?.title)
+        assertEquals(NoticeText("2 receipts missing", "Store a, Store b", false), notificationNotice(listOf(needs("a"), needs("b"))))
+        assertEquals("2 payments may be counted twice", notificationNotice(listOf(twice("a"), twice("b")))?.title)
+        assertEquals(NoticeText("2 payments to check", "Store a, Store b", true), notificationNotice(listOf(twice("a"), needs("b"))))
+    }
 }

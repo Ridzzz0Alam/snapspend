@@ -11,6 +11,7 @@ import com.snapspend.app.data.prefs.SecretStore
 import com.snapspend.app.data.prefs.importLegacyKvIfNeeded
 import com.snapspend.app.media.CardPhotos
 import com.snapspend.app.media.PhotoCache
+import com.snapspend.app.network.NetworkMonitor
 import com.snapspend.app.sync.ScanQueueManager
 import com.snapspend.app.sync.SyncService
 import com.snapspend.app.wallet.WalletImportManager
@@ -39,6 +40,8 @@ class AppContainer(
     }
 
     val cardPhotos: CardPhotos by lazy { CardPhotos(File(appContext.filesDir, "cards")) }
+
+    val network: NetworkMonitor by lazy { NetworkMonitor(appContext) }
 
     private val initMutex = Mutex()
     private var initResult: LegacyImportResult? = null

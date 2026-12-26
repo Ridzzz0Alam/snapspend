@@ -48,11 +48,11 @@ import com.snapspend.app.ui.components.AddSheet
 import com.snapspend.app.ui.components.DialogHost
 import com.snapspend.app.ui.components.Dialogs
 import com.snapspend.app.ui.components.MaterialSymbol
-import com.snapspend.app.ui.components.NotificationPopup
 import com.snapspend.app.ui.components.ScalePressable
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.ToastHost
 import com.snapspend.app.ui.components.ToastTone
+import com.snapspend.app.ui.components.TopNotices
 import com.snapspend.app.ui.components.glowShadow
 import com.snapspend.app.ui.components.kitGradient
 import com.snapspend.app.ui.components.showToast
@@ -67,6 +67,7 @@ import com.snapspend.app.ui.screens.items.ItemHistoryScreen
 import com.snapspend.app.ui.screens.items.ItemsScreen
 import com.snapspend.app.ui.screens.log.DailyLogScreen
 import com.snapspend.app.ui.screens.notifications.NotificationsScreen
+import com.snapspend.app.ui.screens.offline.OfflineScreen
 import com.snapspend.app.ui.screens.receipt.ReceiptDetailScreen
 import com.snapspend.app.ui.screens.review.ReviewScreen
 import com.snapspend.app.ui.screens.settings.BackupSettingsScreen
@@ -113,10 +114,6 @@ fun SnapSpendRoot(
         val navController = rememberNavController()
         var addOpen by remember { mutableStateOf(false) }
         val rootMedia = rememberReceiptMediaController(container)
-        val popupMedia =
-            rememberReceiptMediaController(container) {
-                navigateTab(navController, HomeRoute)
-            }
         LaunchedEffect(container) {
             container.syncService.start()
         }
@@ -254,6 +251,7 @@ fun SnapSpendRoot(
                                 onHome = { goHome() },
                             )
                         }
+                        screen<OfflineRoute> { OfflineScreen(monitor = container.network, onBack = { backOrHome() }) }
                         screen<BalanceRoute> {
                             BalanceScreen(
                                 container = container,
@@ -411,11 +409,12 @@ fun SnapSpendRoot(
                 onAddExpense = { navController.navigate(ExpenseNewRoute()) },
                 onAddMoney = { navController.navigate(BalanceEntryRoute("add")) },
             )
-            NotificationPopup(
+            TopNotices(
                 container = container,
-                allowed = showBar,
-                media = popupMedia,
-                onOpenReceipt = { id -> navController.navigate(ReceiptRoute(id)) },
+                offlineAllowed = destination?.hasRoute(OfflineRoute::class) != true,
+                notificationsAllowed = showBar,
+                onOpenOffline = { navController.navigate(OfflineRoute) { launchSingleTop = true } },
+                onOpenNotifications = { navController.navigate(NotificationsRoute) { launchSingleTop = true } },
             )
             DialogHost()
             ToastHost()
@@ -488,7 +487,7 @@ private fun BottomBar(
                             // RN `marginTop: -26` on a centred item in the 56 dp row: the margin
                             // shrinks the box being centred, so the button rises by half of it.
                             .offset(y = (-13).dp)
-                            .size(64.dp)
+                            .size(54.dp)
                             .semantics {
                                 contentDescription = "Add. Scan receipt, from gallery, add expense or add money"
                             },
@@ -496,7 +495,7 @@ private fun BottomBar(
                     Box(
                         modifier =
                             Modifier
-                                .size(64.dp)
+                                .size(54.dp)
                                 .glowShadow(c, shape)
                                 .kitGradient(c.gradient, shape),
                         contentAlignment = Alignment.Center,
@@ -504,7 +503,7 @@ private fun BottomBar(
                         MaterialSymbol(
                             name = "add",
                             tint = c.onPrimary,
-                            size = 32.dp,
+                            size = 26.dp,
                         )
                     }
                 }

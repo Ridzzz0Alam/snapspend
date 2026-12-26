@@ -3,6 +3,8 @@
 
     <!-- The AI readers (and later sync) need the network; declared here, not left to a library. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The offline notice (D149). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Daily total notification (D98). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
