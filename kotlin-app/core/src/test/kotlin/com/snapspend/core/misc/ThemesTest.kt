@@ -96,4 +96,31 @@ class ThemesTest {
         assertEquals("CB", storeVisual("Corner Bakery").initials)
         assertEquals("CA", storeVisual("Cafe").initials)
     }
+
+    @Test
+    fun storeLogosAreFoundInTheNamesOfReceiptsAndWallet() {
+        val expected =
+            mapOf(
+                "SPAR (Interspar)" to StoreLogo.SPAR,
+                "INTERSPAR" to StoreLogo.SPAR,
+                "TESCO-GLOBAL ZRT." to StoreLogo.TESCO,
+                "TESCO 44081 O:NKISZOLG" to StoreLogo.TESCO,
+                "Lidl Magyarország Bt." to StoreLogo.LIDL,
+                "Aldi" to StoreLogo.ALDI,
+                "TEDi" to StoreLogo.TEDI,
+                "Telekomfelt" to StoreLogo.TELEKOM,
+                "Magyar Telekom" to StoreLogo.TELEKOM,
+                "Yettel Recharge" to StoreLogo.YETTEL,
+                "Eleven Labs" to StoreLogo.ELEVENLABS,
+                "ElevenLabs" to StoreLogo.ELEVENLABS,
+                "Google API Purchase" to StoreLogo.GOOGLE_CLOUD,
+                "Google Cloud Platform" to StoreLogo.GOOGLE_CLOUD,
+                "Google Play" to StoreLogo.GOOGLE_PLAY,
+                "Google" to StoreLogo.GOOGLE,
+                "Jójó Market" to null,
+                "Sparkling Shop" to null,
+                "Kashmiri Bazar Debrecen" to null,
+            )
+        for ((store, logo) in expected) assertEquals(logo, storeVisual(store).logo, store)
+    }
 }

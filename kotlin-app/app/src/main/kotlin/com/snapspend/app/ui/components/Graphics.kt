@@ -1,7 +1,9 @@
 package com.snapspend.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.ui.theme.LocalSnapPalette
@@ -149,6 +153,19 @@ fun StoreAvatar(
 ) {
     val c = LocalSnapPalette.current
     val visual = storeVisual(store)
+    visual.logo?.let { logo ->
+        Image(
+            painter = painterResource(storeLogoRes(logo)),
+            // The name always stands beside it.
+            contentDescription = null,
+            modifier =
+                Modifier
+                    .size(size.dp)
+                    .clip(CircleShape)
+                    .border(0.5.dp, c.border, CircleShape),
+        )
+        return
+    }
     val color = colorFromString(visual.color)
     Box(
         modifier =

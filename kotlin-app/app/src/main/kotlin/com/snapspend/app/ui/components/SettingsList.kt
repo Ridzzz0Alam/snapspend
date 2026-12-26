@@ -100,6 +100,8 @@ fun SettingsRow(
     selected: Boolean? = null,
     switchValue: Boolean? = null,
     danger: Boolean = false,
+    /** Shows this store's logo instead of [icon]. */
+    store: String? = null,
 ) {
     val c = LocalSnapPalette.current
     val subColor =
@@ -153,7 +155,9 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) {
+        if (store != null) {
+            StoreAvatar(store = store, size = 34)
+        } else if (icon != null) {
             Box(
                 modifier =
                     Modifier

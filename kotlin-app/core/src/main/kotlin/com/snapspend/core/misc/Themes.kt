@@ -168,34 +168,61 @@ data class StoreVisual(
     val color: String,
     val bgLight: String,
     val bgDark: String,
+    /** Shown instead of the initials when the app has it (D152). */
+    val logo: StoreLogo? = null,
 )
+
+enum class StoreLogo {
+    SPAR,
+    ALDI,
+    TESCO,
+    LIDL,
+    PENNY,
+    AUCHAN,
+    ROSSMANN,
+    DM,
+    TEDI,
+    TELEKOM,
+    YETTEL,
+    ELEVENLABS,
+    GOOGLE_CLOUD,
+    GOOGLE_PLAY,
+    GOOGLE,
+}
 
 private data class KnownStore(
     val match: Regex,
     val color: String,
     val initials: String?,
+    val logo: StoreLogo? = null,
 )
 
 private val KNOWN_STORES: List<KnownStore> =
     listOf(
-        KnownStore(Regex("\\b(spar|interspar)\\b", RegexOption.IGNORE_CASE), "#00843D", "SP"),
-        KnownStore(Regex("\\baldi\\b", RegexOption.IGNORE_CASE), "#0055A4", "AL"),
-        KnownStore(Regex("\\btesco\\b", RegexOption.IGNORE_CASE), "#EE1C2E", "TE"),
-        KnownStore(Regex("\\blidl\\b", RegexOption.IGNORE_CASE), "#0050AA", "LI"),
-        KnownStore(Regex("\\brossmann\\b", RegexOption.IGNORE_CASE), "#C8102E", "RO"),
-        KnownStore(Regex("\\bpenny\\b", RegexOption.IGNORE_CASE), "#CD1719", "PE"),
-        KnownStore(Regex("\\bauchan\\b", RegexOption.IGNORE_CASE), "#E2001A", "AU"),
-        KnownStore(Regex("\\bdm\\b", RegexOption.IGNORE_CASE), "#003C82", "DM"),
-        KnownStore(Regex("\\btedi\\b", RegexOption.IGNORE_CASE), "#0F2C59", "TE"),
+        KnownStore(Regex("\\b(spar|interspar)\\b", RegexOption.IGNORE_CASE), "#00843D", "SP", StoreLogo.SPAR),
+        KnownStore(Regex("\\baldi\\b", RegexOption.IGNORE_CASE), "#0055A4", "AL", StoreLogo.ALDI),
+        KnownStore(Regex("\\btesco\\b", RegexOption.IGNORE_CASE), "#EE1C2E", "TE", StoreLogo.TESCO),
+        KnownStore(Regex("\\blidl\\b", RegexOption.IGNORE_CASE), "#0050AA", "LI", StoreLogo.LIDL),
+        KnownStore(Regex("\\brossmann\\b", RegexOption.IGNORE_CASE), "#C8102E", "RO", StoreLogo.ROSSMANN),
+        KnownStore(Regex("\\bpenny\\b", RegexOption.IGNORE_CASE), "#CD1719", "PE", StoreLogo.PENNY),
+        KnownStore(Regex("\\bauchan\\b", RegexOption.IGNORE_CASE), "#E2001A", "AU", StoreLogo.AUCHAN),
+        KnownStore(Regex("\\bdm\\b", RegexOption.IGNORE_CASE), "#003C82", "DM", StoreLogo.DM),
+        KnownStore(Regex("\\btedi\\b", RegexOption.IGNORE_CASE), "#0F2C59", "TE", StoreLogo.TEDI),
         KnownStore(Regex("\\bpraktiker\\b", RegexOption.IGNORE_CASE), "#1D4ED8", "PR"),
-        KnownStore(Regex("\\byettel\\b", RegexOption.IGNORE_CASE), "#16A34A", "YE"),
+        KnownStore(Regex("\\byettel\\b", RegexOption.IGNORE_CASE), "#16A34A", "YE", StoreLogo.YETTEL),
+        // Also "Telekomfelt", as Wallet names a top-up.
+        KnownStore(Regex("telekom|\\bt-mobile\\b", RegexOption.IGNORE_CASE), "#E20074", "T", StoreLogo.TELEKOM),
+        KnownStore(Regex("\\beleven ?labs\\b", RegexOption.IGNORE_CASE), "#6B7280", "EL", StoreLogo.ELEVENLABS),
+        KnownStore(Regex("\\bgoogle play\\b", RegexOption.IGNORE_CASE), "#34A853", "GP", StoreLogo.GOOGLE_PLAY),
+        KnownStore(Regex("\\bgoogle (cloud|api)|\\bgcp\\b", RegexOption.IGNORE_CASE), "#4285F4", "GC", StoreLogo.GOOGLE_CLOUD),
+        KnownStore(Regex("\\bgoogle\\b", RegexOption.IGNORE_CASE), "#4285F4", "GO", StoreLogo.GOOGLE),
         KnownStore(Regex("\\b(kashmiri|kohinoor)\\b", RegexOption.IGNORE_CASE), "#D97706", null),
     )
 
 private val NON_ALPHANUMERIC = Regex("[^a-zA-Z0-9$JS_SPACE_CHARS]")
 private val WHITESPACE = JS_SPACES
 
-/** Recognizable brand-colored monogram for a store name. */
+/** The logo of a known store, and a brand-colored monogram for the others. */
 fun storeVisual(store: String): StoreVisual {
     val clean = store.trim()
     val hit = KNOWN_STORES.firstOrNull { it.match.containsMatchIn(clean) }
@@ -208,5 +235,5 @@ fun storeVisual(store: String): StoreVisual {
                 (words.getOrNull(0) ?: "?").take(2).uppercase()
             }
     val color = hit?.color ?: FALLBACK_COLORS[hashIndex(clean.lowercase(), FALLBACK_COLORS.size)]
-    return StoreVisual(initials = initials, color = color, bgLight = "${color}1C", bgDark = "${color}33")
+    return StoreVisual(initials = initials, color = color, bgLight = "${color}1C", bgDark = "${color}33", logo = hit?.logo)
 }

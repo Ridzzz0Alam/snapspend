@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,18 +92,21 @@ fun NotificationCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(38.dp)
-                        .background(if (warn) c.warnBg else c.primarySoft, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                MaterialSymbol(
-                    name = if (warn) "warning" else "wallet",
-                    tint = if (warn) c.warn else c.primary,
-                    size = 20.dp,
-                )
+            Box {
+                StoreAvatar(store = w.store, size = 38)
+                if (warn) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 4.dp, y = 4.dp)
+                                .size(18.dp)
+                                .background(c.warnBg.compositeOver(c.card), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MaterialSymbol(name = "warning", tint = c.warn, size = 12.dp)
+                    }
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SnapText(

@@ -48,6 +48,7 @@ import com.snapspend.app.ui.components.ImageViewer
 import com.snapspend.app.ui.components.LocalImage
 import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.SnapText
+import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.format.formatLogDate
@@ -135,6 +136,7 @@ fun WalletMatchScreen(
                         fontSize = 13f,
                         fontWeight = 500,
                     )
+                    StoreAvatar(store = currentWallet.store, size = 44)
                     SnapText(
                         text = currentWallet.store,
                         color = c.text,

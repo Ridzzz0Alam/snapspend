@@ -126,6 +126,7 @@ private fun NewNotificationsNotice(
             onOpen()
         },
         onClose = ::markShown,
+        store = notice.store,
     )
 }
 
@@ -137,6 +138,8 @@ internal fun TopNotice(
     text: String,
     onClick: () -> Unit,
     onClose: () -> Unit,
+    /** Shows this store's logo instead of the icon. */
+    store: String? = null,
 ) {
     val c = LocalSnapPalette.current
     val shape = RoundedCornerShape(20.dp)
@@ -159,11 +162,15 @@ internal fun TopNotice(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier.size(38.dp).background(c.warnBg, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                MaterialSymbol(name = icon, tint = c.warn, size = 20.dp)
+            if (store != null) {
+                StoreAvatar(store = store, size = 38)
+            } else {
+                Box(
+                    modifier = Modifier.size(38.dp).background(c.warnBg, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MaterialSymbol(name = icon, tint = c.warn, size = 20.dp)
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SnapText(text = title, color = c.text, fontSize = 16f, fontWeight = 700)

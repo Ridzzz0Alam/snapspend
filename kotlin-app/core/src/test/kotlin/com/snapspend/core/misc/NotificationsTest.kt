@@ -117,6 +117,7 @@ class NotificationsTest {
         assertEquals(null, notificationNotice(emptyList()))
         assertEquals("Receipt missing", notificationNotice(listOf(needs("a")))?.title)
         assertEquals("Store a, ${formatFt(958)}", notificationNotice(listOf(needs("a")))?.text)
+        assertEquals("Store a", notificationNotice(listOf(needs("a")))?.store)
         assertEquals("Counted twice?", notificationNotice(listOf(twice("a")))?.title)
         assertEquals(NoticeText("2 receipts missing", "Store a, Store b", false), notificationNotice(listOf(needs("a"), needs("b"))))
         assertEquals("2 payments may be counted twice", notificationNotice(listOf(twice("a"), twice("b")))?.title)

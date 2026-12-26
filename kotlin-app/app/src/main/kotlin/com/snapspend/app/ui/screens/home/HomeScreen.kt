@@ -681,12 +681,16 @@ fun HomeScreen(
                                                                                     vertical = 7.dp,
                                                                                 ),
                                                                     ) {
-                                                                        SnapText(
-                                                                            text = annotated,
-                                                                            color = c.text,
-                                                                            fontSize = 14f,
-                                                                            lineHeight = 20f,
-                                                                        )
+                                                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                                            StoreAvatar(store = receipt.store, size = 24)
+                                                                            SnapText(
+                                                                                text = annotated,
+                                                                                modifier = Modifier.weight(1f).padding(top = 2.dp),
+                                                                                color = c.text,
+                                                                                fontSize = 14f,
+                                                                                lineHeight = 20f,
+                                                                            )
+                                                                        }
                                                                     }
                                                                 }
                                                             }

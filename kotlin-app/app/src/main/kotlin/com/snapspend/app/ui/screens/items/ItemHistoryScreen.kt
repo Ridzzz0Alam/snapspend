@@ -33,6 +33,7 @@ import com.snapspend.app.data.listItems
 import com.snapspend.app.ui.components.LineChartPoint
 import com.snapspend.app.ui.components.SimpleLineChart
 import com.snapspend.app.ui.components.SnapText
+import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.components.cardSurface
 import com.snapspend.app.ui.theme.LocalSnapPalette
@@ -244,6 +245,7 @@ fun ItemHistoryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                StoreAvatar(store = point.store, size = 32)
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),

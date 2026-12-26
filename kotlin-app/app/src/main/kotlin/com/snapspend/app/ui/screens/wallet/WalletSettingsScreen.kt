@@ -205,7 +205,7 @@ fun WalletSettingsScreen(
                     needs.forEachIndexed { index, w ->
                         if (index > 0) SettingsDivider()
                         SettingsRow(
-                            icon = "contactless",
+                            store = w.store,
                             title = "${w.store}, ${formatFt(w.total)}",
                             subtitle =
                                 formatLogDate(w.date) +

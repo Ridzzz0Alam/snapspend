@@ -106,6 +106,8 @@ data class NoticeText(
     val title: String,
     val text: String,
     val warn: Boolean,
+    /** The store, for its logo, when the card is about one payment. */
+    val store: String? = null,
 )
 
 /** One card for everything new, or null when there is nothing. */
@@ -115,8 +117,8 @@ fun notificationNotice(list: List<AppNotification>): NoticeText? {
     val payment = "${first.wallet.store}, ${formatFt(first.wallet.total)}"
     val stores = list.map { it.wallet.store }.distinct().joinToString(", ")
     return when {
-        list.size == 1 && duplicates == 1 -> NoticeText("Counted twice?", payment, warn = true)
-        list.size == 1 -> NoticeText("Receipt missing", payment, warn = false)
+        list.size == 1 && duplicates == 1 -> NoticeText("Counted twice?", payment, warn = true, store = first.wallet.store)
+        list.size == 1 -> NoticeText("Receipt missing", payment, warn = false, store = first.wallet.store)
         duplicates == list.size -> NoticeText("$duplicates payments may be counted twice", stores, warn = true)
         duplicates == 0 -> NoticeText("${list.size} receipts missing", stores, warn = false)
         else -> NoticeText("${list.size} payments to check", stores, warn = true)

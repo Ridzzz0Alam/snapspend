@@ -14,6 +14,13 @@ data class ReleaseNote(
 val RELEASE_NOTES: List<ReleaseNote> =
     listOf(
         ReleaseNote(
+            "2.7.0",
+            "2026-12-26",
+            listOf(
+                "Logos for the stores and services you use most, such as Tesco, Lidl, Aldi, SPAR, TEDi, Telekom and Yettel.",
+            ),
+        ),
+        ReleaseNote(
             "2.6.0",
             "2026-12-26",
             listOf(

@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,10 +25,14 @@ import com.snapspend.app.network.OfflineReason
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.ButtonSize
 import com.snapspend.app.ui.components.SnapButton
+import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopNotice
 import com.snapspend.app.ui.screens.offline.OfflineContent
+import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
 import com.snapspend.core.misc.ColorMode
+import com.snapspend.core.misc.StoreLogo
+import com.snapspend.core.misc.storeVisual
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -88,10 +93,23 @@ class OfflineNoticeTest {
     @Composable
     private fun Notices() {
         Column {
-            TopNotice(visible, "wifi_off", "You're offline", "Reading receipts and sync need internet. Tap for help.", {
-                opened++
-            }) { visible = false }
-            TopNotice(true, "receipt_long", "2 receipts missing", "TEDi, SPAR", {}) {}
+            TopNotice(
+                visible = visible,
+                icon = "wifi_off",
+                title = "You're offline",
+                text = "Reading receipts and sync need internet. Tap for help.",
+                onClick = { opened++ },
+                onClose = { visible = false },
+            )
+            TopNotice(
+                visible = true,
+                icon = "receipt_long",
+                title = "Receipt missing",
+                text = "TEDi, 650.00 Ft",
+                onClick = {},
+                onClose = {},
+                store = "TEDi",
+            )
         }
     }
 
@@ -147,5 +165,22 @@ class OfflineNoticeTest {
         assertEquals(0, opened, "beside the button")
         view.tap(right = 411f / 2, top = 20f)
         assertEquals(1, opened)
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun drawsEveryStoreLogo() {
+        val stores =
+            listOf("Tesco", "Lidl", "Aldi", "SPAR", "TEDi", "Telekomfelt", "Yettel", "Eleven Labs") +
+                listOf("Google API", "Google Play", "Google", "Auchan", "dm", "Penny", "Rossmann", "Kashmiri Bazar")
+        assertEquals(StoreLogo.entries.toSet(), stores.mapNotNull { storeVisual(it).logo }.toSet())
+        for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
+            show("logos-$mode", mode) {
+                Column(Modifier.background(LocalSnapPalette.current.card)) {
+                    for (row in stores.chunked(8)) Row { row.forEach { StoreAvatar(store = it, size = 40) } }
+                    Row { stores.forEach { StoreAvatar(store = it, size = 24) } }
+                }
+            }
+        }
     }
 }
