@@ -24,16 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.ui.theme.LocalSnapPalette
-import kotlinx.coroutines.delay
 
 /** Material's filled bell, on a 24 by 24 grid; the app's icon font has only the outline. */
 private const val BELL =
@@ -62,10 +60,10 @@ fun BellButton(
         val more = count > rungFor
         rungFor = count
         if (!more) return@LaunchedEffect
-        delay(600)
         swing.animateTo(
             0f,
             keyframes {
+                delayMillis = 600
                 durationMillis = 900
                 16f at 120
                 -13f at 280
@@ -90,13 +88,7 @@ fun BellButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        FilledBell(
-            c.onPrimarySoft,
-            Modifier.size(22.dp).graphicsLayer {
-                rotationZ = swing.value
-                transformOrigin = TransformOrigin(0.5f, 0.1f)
-            },
-        )
+        FilledBell(color = c.onPrimarySoft, angle = { swing.value })
         SnapText(text = if (count > 9) "9+" else "$count", color = c.onPrimarySoft, fontSize = 15f, fontWeight = 700, lineHeight = 20f)
     }
 }
@@ -104,10 +96,13 @@ fun BellButton(
 @Composable
 private fun FilledBell(
     color: Color,
-    modifier: Modifier,
+    angle: () -> Float,
 ) {
     val path = remember { PathParser().parsePathString(BELL).toPath() }
-    Canvas(modifier) {
-        scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) { drawPath(path, color) }
+    Canvas(Modifier.size(22.dp)) {
+        // It hangs from its top.
+        rotate(angle(), pivot = Offset(size.width / 2, size.height * 0.1f)) {
+            scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) { drawPath(path, color) }
+        }
     }
 }

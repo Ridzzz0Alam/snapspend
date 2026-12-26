@@ -51,6 +51,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 import java.io.File
 import java.time.Duration
 import kotlin.test.assertEquals
@@ -192,6 +193,31 @@ class OfflineNoticeTest {
             view.tap(right = 100f, top = 32f)
             assertEquals(2, opened)
         }
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun theBellSwingsOnceWhenTheNumberGoesUp() {
+        var count by mutableStateOf(1)
+        val view = show("bell-swing", ColorMode.DARK) { BellButton(count = count, onClick = {}) }
+
+        fun picture(after: Long): Bitmap {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(after))
+            return Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
+        val still = picture(2_000)
+        assertTrue(still.sameAs(picture(1_000)), "it rings once")
+        // Frame by frame; otherwise the whole swing passes before the next picture.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(15))
+        count = 2
+        // Looks at the bell itself, left of the number.
+        val moving = (1..8).map { picture(150) }.map { Bitmap.createBitmap(it, 0, 0, 62, 80) }
+        val bell = Bitmap.createBitmap(still, 0, 0, 62, 80)
+        assertTrue(moving.any { !it.sameAs(bell) }, "a higher number rings")
+        assertTrue(Bitmap.createBitmap(picture(1_000), 0, 0, 62, 80).sameAs(bell), "it comes to rest")
+        count = 1
+        assertTrue((1..8).map { picture(150) }.all { Bitmap.createBitmap(it, 0, 0, 62, 80).sameAs(bell) }, "a lower number does not")
     }
 
     @Test
