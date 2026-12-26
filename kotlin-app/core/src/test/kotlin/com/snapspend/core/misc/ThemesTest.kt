@@ -139,6 +139,7 @@ class ThemesTest {
                 "Mcd Debrecen" to StoreLogo.MCDONALDS,
                 "Nyx*aloisdallmayrautomat" to StoreLogo.UNIDEB,
                 "Debreceni Egyetem" to StoreLogo.UNIDEB,
+                "University Coffee Machine" to StoreLogo.UNIDEB,
             )
         for ((store, logo) in expected) assertEquals(logo, storeVisual(store).logo, store)
     }

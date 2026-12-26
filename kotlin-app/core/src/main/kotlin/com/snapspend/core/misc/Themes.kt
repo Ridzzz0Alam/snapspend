@@ -229,7 +229,7 @@ private val KNOWN_STORES: List<KnownStore> =
         KnownStore(Regex("\\bmcd\\b|\\bmcdonald", RegexOption.IGNORE_CASE), "#DA291C", "MC", StoreLogo.MCDONALDS),
         // Also the Dallmayr coffee machines at the university, as Wallet names them (owner, D154).
         KnownStore(
-            Regex("dallmayr|\\bunideb\\b|debreceni egyetem|university of debrecen", RegexOption.IGNORE_CASE),
+            Regex("dallmayr|\\bunideb\\b|debreceni egyetem|university of debrecen|university coffee", RegexOption.IGNORE_CASE),
             "#054434",
             "UD",
             StoreLogo.UNIDEB,

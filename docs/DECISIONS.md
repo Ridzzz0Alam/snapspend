@@ -570,3 +570,4 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
 - **D162. Notifications page as tickets** (owner's request 2026-12-26). Each payment is a ticket: logo, store, date, amount and how many days ago; a dashed tear line; its buttons below. "Open" is gone, as tapping the upper part opens the payment.
   - A gold card on top has the total and number of payments that wait for a receipt. Payments that may be counted twice aren't in the total.
   - Such a payment shows the saved expense it looks like, with Keep both and Merge, or a Merge button for each when there are several.
+- **D163. "University Coffee Machine" has the university logo** (owner's request 2026-12-26: the name for "Nyx*aloisdallmayrautomat", set under Store names).

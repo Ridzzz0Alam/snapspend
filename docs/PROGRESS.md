@@ -5,15 +5,18 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 ## HANDOFF — read this first (2026-12-26, 2.6.0 released)
 
-**Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment. The owner also wants to go on with the design of the notifications (the Notifications screen, the 23:30 one, an Android one for a payment without a receipt); ask which.
+**Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment.
 
-**Since the release, not released yet:** store logos (D152), the receipt reminder (D153), the new daily total (D154) more shop logos (D155, D160), Analytics (D156) the banknote lines (D157) and the days by week (D158, D159) , the bell (D161) and the notifications page (D162) are committed and on the OnePlus as 2.7.0. The owner wants each change installed and committed, and the version list, push and release once, when they call it a day.
+**Since the release: 2.7.0 (versionCode 14), committed on this computer and on the OnePlus, not pushed or released.** Store logos (D152, D155, D160, D163), the receipt reminder (D153), the new daily total (D154), Analytics (D156), banknote lines (D157), days by week as calendar pages (D158, D159), the bell (D161) and the notifications page as tickets (D162).
+- **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the 2.7.0 entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
+- **Not seen for real yet:** the receipt reminder after a real Wallet payment without a receipt; the offline card and page while really offline; a notification ticket for a payment that may be counted twice.
+- **No logo yet:** Non Stop Family. "Crown Express": ask the owner if it is Asia Mart.
 
 Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.6.0 since 2026-12-26 11:33, installed in place |
+| OnePlus, real app | 2.7.0 since 2026-12-26 17:33, installed in place |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.5.0 with D149 and D150, without the smaller buttons |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
