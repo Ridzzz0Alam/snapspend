@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" alt="Snap Spend logo" width="140">
+</p>
+
 # Snap Spend
 
 A personal Android expense tracker that uses receipts to record spending in detail. Scan a receipt, let an AI model read it, check it, save it.
@@ -17,7 +21,7 @@ the Samsung Galaxy S23 Ultra is the second target phone.
 - **Look of a card:** the bank's design, one or two colours, or a photo. Take the photo or pick a screenshot from the gallery and
   fit it in the frame; the app covers the number, name and date before it keeps the picture, on this phone only.
 - **Calendar:** tap the month on Home to see what was spent each day.
-- **Daily Log, Insights, Items, Excel export, backup and sync** between your phones.
+- **Daily Log, Analytics, Items, Excel export, backup and sync** between your phones.
 
 ## Documents
 
