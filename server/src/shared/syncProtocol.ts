@@ -15,34 +15,46 @@
 import { z } from 'zod';
 
 const int = z.number().int();
-const nullableText = z.string().nullable();
+
+/**
+ * Limits far above anything the app writes, so a request can't make the Worker or the phones work
+ * through endless lists or texts. The whole request is capped as well (`MAX_BODY_BYTES`).
+ */
+export const MAX_ITEMS = 2_000;
+export const MAX_RAW_JSON = 1_000_000;
+const MAX_TEXT = 20_000;
+const MAX_LIST = 20_000;
+
+const text = z.string().max(MAX_TEXT);
+const idText = text.min(1);
+const nullableText = text.nullable();
 
 export const itemDocSchema = z.object({
-  id: z.string().min(1),
+  id: idText,
   position: int,
-  nameEn: z.string(),
+  nameEn: text,
   nameOriginal: nullableText,
   sizeLabel: nullableText,
   quantity: z.number(),
   unit: z.enum(['pcs', 'kg']),
   unitPrice: int.nullable(),
   lineTotal: int,
-  category: z.string(),
-  normalizedKey: z.string(),
+  category: text,
+  normalizedKey: text,
 });
 
 export const adjustmentDocSchema = z.object({
-  id: z.string().min(1),
+  id: idText,
   type: z.enum(['discount', 'charge', 'points']),
-  label: z.string(),
+  label: text,
   amount: int,
   appliesTo: nullableText,
 });
 
 export const receiptDocSchema = z.object({
-  id: z.string().min(1),
+  id: idText,
   kind: z.enum(['scanned', 'total_only', 'manual', 'transfer']),
-  store: z.string(),
+  store: text,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: nullableText,
   printedTotal: int,
@@ -57,7 +69,7 @@ export const receiptDocSchema = z.object({
   walletDescriptor: nullableText.optional(),
   /** "No receipt" for a Wallet payment (D100); missing in older documents. */
   walletNoReceipt: z.boolean().nullable().optional(),
-  rawGeminiJson: nullableText,
+  rawGeminiJson: z.string().max(MAX_RAW_JSON).nullable(),
   note: nullableText,
   category: nullableText,
   /** Transfers and passes (D113); missing in older documents. */
@@ -71,15 +83,15 @@ export const receiptDocSchema = z.object({
   createdAt: int,
   updatedAt: int,
   deletedAt: int.nullable(),
-  items: z.array(itemDocSchema),
-  adjustments: z.array(adjustmentDocSchema),
+  items: z.array(itemDocSchema).max(MAX_ITEMS),
+  adjustments: z.array(adjustmentDocSchema).max(MAX_ITEMS),
 });
 
-export const aliasSchema = z.object({ raw: z.string(), canonical: z.string() });
+export const aliasSchema = z.object({ raw: text, canonical: text });
 
 /** A balance entry (D105): "set" = the card's balance at `at`, "add" = money in. Minor units. */
 export const balanceDocSchema = z.object({
-  id: z.string().min(1),
+  id: idText,
   /** 'default' = the card became the default card at `at` (D132). */
   kind: z.enum(['set', 'add', 'default']),
   amount: int,
@@ -89,16 +101,16 @@ export const balanceDocSchema = z.object({
   updatedAt: int,
   deletedAt: int.nullable(),
   /** The card this balance belongs to (D130). Missing = the main card, Erste, in forints. */
-  card: z.string().min(1).optional(),
+  card: idText.optional(),
   /** The card's currency; `amount` is in cents for EUR and USD. */
   currency: z.enum(['HUF', 'EUR', 'USD']).optional(),
 });
 
 /** A card the owner added, or their changes to a built-in one, whose id is its name (D134). */
 export const cardDocSchema = z.object({
-  id: z.string().min(1),
+  id: idText,
   /** Null = the built-in card's own name, colours or numbers. */
-  name: z.string().trim().min(1).nullable(),
+  name: z.string().max(MAX_TEXT).trim().min(1).nullable(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).nullable(),
   /** Last 4 digits the card pays with: `1234,5678`. */
   numbers: z.string().regex(/^(\d{4}(,\d{4})*)?$/).nullable(),
@@ -124,7 +136,7 @@ const updatedAt = int.nonnegative();
 export const syncDocSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('receipt'),
-    id: z.string().min(1),
+    id: idText,
     updatedAt,
     body: receiptDocSchema,
   }),
@@ -132,23 +144,23 @@ export const syncDocSchema = z.discriminatedUnion('kind', [
     kind: z.literal('categories'),
     id: z.literal(LIST_DOC_ID),
     updatedAt,
-    body: z.array(z.string().min(1)),
+    body: z.array(idText).max(MAX_LIST),
   }),
   z.object({
     kind: z.literal('aliases'),
     id: z.literal(LIST_DOC_ID),
     updatedAt,
-    body: z.array(aliasSchema),
+    body: z.array(aliasSchema).max(MAX_LIST),
   }),
   z.object({
     kind: z.literal('balance'),
-    id: z.string().min(1),
+    id: idText,
     updatedAt,
     body: balanceDocSchema,
   }),
   z.object({
     kind: z.literal('card'),
-    id: z.string().min(1),
+    id: idText,
     updatedAt,
     body: cardDocSchema,
   }),

@@ -11,6 +11,9 @@
  *   GET  /v1/photos/<receiptId>/page-N.jpg  -> the photo, or 404
  * All but health and login need `Authorization: Bearer <device token>`.
  *
+ * One household, one set of data: every address in ALLOWED_EMAILS reads and writes the same
+ * receipts and can sign out any phone. Never add someone who should have their own data (D164).
+ *
  * Secrets (never in the repo): DATABASE_URL, ALLOWED_EMAILS. Var: GOOGLE_CLIENT_ID.
  * R2 binding: PHOTOS (bucket `snapspend-photos`).
  */
@@ -27,6 +30,7 @@ import {
   type TokenStore,
   type VerifyGoogleToken,
 } from './auth';
+import { readCapped } from './body';
 import { handlePhoto, photoPath, type PhotoBucket } from './photos';
 import { handleSync, docKey, type StoredDoc, type SyncStore } from './sync';
 import { MAX_PHOTO_BYTES } from './shared/photoSync';
@@ -49,14 +53,6 @@ class R2Photos implements PhotoBucket {
     const obj = await this.bucket.get(key);
     return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
   }
-}
-
-/** Reads a photo upload, refusing anything over the limit before buffering it all. */
-async function readPhotoBody(request: Request): Promise<Uint8Array | 'too_large'> {
-  const length = Number(request.headers.get('content-length') ?? '0');
-  if (length > MAX_PHOTO_BYTES) return 'too_large';
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  return bytes.length > MAX_PHOTO_BYTES ? 'too_large' : bytes;
 }
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -125,10 +121,10 @@ class NeonTokens implements TokenStore {
 async function readJson(
   request: Request,
 ): Promise<{ ok: true; body: unknown } | { ok: false; res: Response }> {
-  const length = Number(request.headers.get('content-length') ?? '0');
-  if (length > MAX_BODY_BYTES) return { ok: false, res: json(413, { error: 'request too large' }) };
+  const bytes = await readCapped(request, MAX_BODY_BYTES);
+  if (bytes === 'too_large') return { ok: false, res: json(413, { error: 'request too large' }) };
   try {
-    return { ok: true, body: await request.json() };
+    return { ok: true, body: JSON.parse(new TextDecoder().decode(bytes)) };
   } catch {
     return { ok: false, res: json(400, { error: 'body is not JSON' }) };
   }
@@ -224,7 +220,7 @@ export default {
         if (!env.PHOTOS) return json(500, { error: 'photo storage not configured' });
         let body: Uint8Array | null = null;
         if (request.method === 'PUT') {
-          const read = await readPhotoBody(request);
+          const read = await readCapped(request, MAX_PHOTO_BYTES);
           if (read === 'too_large') return json(413, { error: 'photo too large' });
           body = read;
         }

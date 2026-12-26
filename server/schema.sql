@@ -41,13 +41,15 @@ create table if not exists sync_tokens (
   last_used  timestamptz
 );
 
--- Handy view for looking at receipts in the console.
-create or replace view receipts_view as
+-- Handy view for looking at receipts in the console. Dropped first, because Postgres can't change a
+-- column's type in place (total_ft was a 32-bit int before D164).
+drop view if exists receipts_view;
+create view receipts_view as
 select
   id,
   body->>'store'                     as store,
   (body->>'date')::date              as date,
-  (body->>'printedTotal')::int       as total_ft,
+  (body->>'printedTotal')::bigint    as total_ft,
   body->>'kind'                      as kind,
   jsonb_array_length(body->'items')  as items,
   to_timestamp(updated_at / 1000.0)  as updated,
