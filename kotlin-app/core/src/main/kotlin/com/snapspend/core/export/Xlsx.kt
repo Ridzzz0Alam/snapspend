@@ -16,6 +16,9 @@ enum class CellFormat {
     TEXT,
     DATE,
     MONEY,
+
+    /** Money with cents. */
+    CENTS,
     QTY,
 }
 
@@ -58,9 +61,9 @@ fun columnName(index: Int): String {
     return sb.reverse().toString()
 }
 
-/** ISO date → Excel serial (days since 1899-12-30, the 1900 date system). */
-fun excelSerial(iso: String): Long {
-    val date = LocalDate.parse(iso)
+/** ISO date → Excel serial (days since 1899-12-30, the 1900 date system); null if there is no such day. */
+fun excelSerial(iso: String): Long? {
+    val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return null
     return ChronoUnit.DAYS.between(LocalDate.of(1899, 12, 30), date)
 }
 
@@ -95,6 +98,7 @@ private const val STYLE_HEADER = 1
 private const val STYLE_DATE = 2
 private const val STYLE_MONEY = 3
 private const val STYLE_QTY = 4
+private const val STYLE_CENTS = 5
 
 private fun numberToString(n: kotlin.Number): String =
     when (n) {
@@ -115,13 +119,18 @@ private fun cellXml(
 ): String {
     if (value == null) return ""
     return when (value) {
-        is Cell.Date -> "<c r=\"$ref\" s=\"$STYLE_DATE\"><v>${excelSerial(value.iso)}</v></c>"
+        is Cell.Date -> {
+            // An impossible date from an old backup stays readable as text.
+            val serial = excelSerial(value.iso) ?: return cellXml(ref, Cell.Text(value.iso), null)
+            "<c r=\"$ref\" s=\"$STYLE_DATE\"><v>$serial</v></c>"
+        }
         is Cell.Number -> {
             val number = value.value
             if (number is Double && !number.isFinite()) return ""
             val style =
                 when (format) {
                     CellFormat.MONEY -> " s=\"$STYLE_MONEY\""
+                    CellFormat.CENTS -> " s=\"$STYLE_CENTS\""
                     CellFormat.QTY -> " s=\"$STYLE_QTY\""
                     else -> ""
                 }
@@ -183,12 +192,13 @@ private const val STYLES_XML =
         "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>" +
         "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
         "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
-        "<cellXfs count=\"5\">" +
+        "<cellXfs count=\"6\">" +
         "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>" +
         "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>" +
         "<xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>" +
         "<xf numFmtId=\"3\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>" +
         "<xf numFmtId=\"165\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>" +
+        "<xf numFmtId=\"4\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/>" +
         "</cellXfs>" +
         "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>" +
         "</styleSheet>"

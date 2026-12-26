@@ -263,7 +263,8 @@ fun coveredCardPhoto(
     bitmap: Bitmap,
     covers: List<PhotoBox>,
 ): Bitmap {
-    val result = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+    // Null when there is no memory left for it.
+    val result = bitmap.copy(Bitmap.Config.ARGB_8888, true) ?: throw IOException("Could not copy the photo")
     val canvas = Canvas(result)
     for (box in covers) {
         val left = (box.left * bitmap.width).toInt().coerceIn(0, bitmap.width - 1)

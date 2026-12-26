@@ -128,4 +128,17 @@ class XlsxTest {
         assertTrue(f.getValue("xl/styles.xml").contains("formatCode=\"dd/mm/yyyy\""))
         assertTrue(f.getValue("xl/styles.xml").contains("numFmtId=\"3\""))
     }
+
+    @Test
+    fun anImpossibleDateStaysAsText() {
+        assertEquals(null, excelSerial("2026-02-31"))
+        val sheet = SheetSpec("S", listOf(Column("Date", CellFormat.DATE, 11)), listOf(listOf(Cell.Date("2026-02-31"))))
+        val files = java.util.zip.ZipInputStream(buildXlsx(listOf(sheet)).inputStream())
+        val xml =
+            generateSequence { files.nextEntry }
+                .map { it.name to files.readBytes().decodeToString() }
+                .toMap()
+                .getValue("xl/worksheets/sheet1.xml")
+        assertTrue(xml.contains("2026-02-31"))
+    }
 }

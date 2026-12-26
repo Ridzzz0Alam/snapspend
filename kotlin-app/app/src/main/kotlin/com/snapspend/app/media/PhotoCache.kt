@@ -81,9 +81,7 @@ class PhotoCache(
                         if (bytes == null || file == null || !looksLikeJpeg(bytes)) {
                             null
                         } else {
-                            file.parentFile?.mkdirs()
-                            if (file.exists()) file.delete()
-                            file.writeBytes(bytes)
+                            file.writeAtomically { it.write(bytes) }
                             Uri.fromFile(file).toString()
                         }
                     }

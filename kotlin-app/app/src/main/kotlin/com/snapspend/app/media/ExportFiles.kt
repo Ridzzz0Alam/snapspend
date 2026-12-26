@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.snapspend.app.data.CurrencyFilter
 import com.snapspend.app.data.StoredReceipt
+import com.snapspend.app.data.TransferFilter
 import com.snapspend.app.data.adjustmentTypeOf
 import com.snapspend.app.data.buildBackup
 import com.snapspend.app.data.db.SnapSpendDatabase
@@ -26,6 +28,7 @@ import com.snapspend.core.export.exportFileName
 import com.snapspend.core.model.AdjustmentType
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.currencyOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -44,9 +47,9 @@ private fun writeCacheFile(
     name: String,
     bytes: ByteArray,
 ): File {
-    val file = File(context.cacheDir, name)
-    if (file.exists()) file.delete()
-    file.writeBytes(bytes)
+    // The only folder other apps can be given a file from (`file_paths.xml`).
+    val file = File(File(context.cacheDir, "exports"), name)
+    file.writeAtomically { it.write(bytes) }
     return file
 }
 
@@ -81,6 +84,10 @@ private fun StoredReceipt.toExportReceipt(): ExportReceipt =
         cardLast4 = cardLast4,
         category = category,
         note = note,
+        currency = currencyOf(currency),
+        transferFee = transferFee,
+        receivedAmount = receivedAmount,
+        receivedCurrency = receivedCurrency,
         items =
             items.map {
                 ExportItem(
@@ -104,26 +111,43 @@ private fun StoredReceipt.toExportReceipt(): ExportReceipt =
             },
     )
 
-/** All live receipts -> .xlsx (Items + Receipts sheets) -> share sheet. */
+internal data class Workbook(
+    val file: File,
+    val expenses: Int,
+    val items: Int,
+)
+
+/** Every live expense and transfer, in every currency; null when there is nothing. */
+internal fun writeWorkbook(
+    context: Context,
+    db: SnapSpendDatabase,
+): Workbook? {
+    val all =
+        listByDateRange(
+            db,
+            "0000-01-01",
+            "9999-12-31",
+            transfers = TransferFilter.INCLUDE,
+            currencies = CurrencyFilter.ALL,
+        )
+    if (all.isEmpty()) return null
+    val bytes = buildXlsx(buildExportSheets(all.map { it.toExportReceipt() }))
+    val file = writeCacheFile(context, exportFileName(LocalDate.now().toString(), ExportFileKind.XLSX), bytes)
+    return Workbook(file, all.size, all.sumOf { it.items.size })
+}
+
+/** All live receipts -> .xlsx (see `buildExportSheets`) -> share sheet. */
 suspend fun exportExcel(
     context: Context,
     db: SnapSpendDatabase,
 ): FileResult =
     try {
-        val all = withContext(Dispatchers.IO) { listByDateRange(db, "0000-01-01", "9999-12-31") }
-        if (all.isEmpty()) {
+        val made = withContext(Dispatchers.IO) { writeWorkbook(context, db) }
+        if (made == null) {
             FileResult(false, "Nothing to export yet.")
         } else {
-            val bytes = buildXlsx(buildExportSheets(all.map { it.toExportReceipt() }))
-            val file =
-                writeCacheFile(
-                    context,
-                    exportFileName(LocalDate.now().toString(), ExportFileKind.XLSX),
-                    bytes,
-                )
-            share(context, file, XLSX_MIME, "Export Snap Spend to Excel")
-            val itemCount = all.sumOf { it.items.size }
-            FileResult(true, "Exported ${all.size} expenses and $itemCount items.")
+            share(context, made.file, XLSX_MIME, "Export Snap Spend to Excel")
+            FileResult(true, "Exported ${made.expenses} expenses and ${made.items} items.")
         }
     } catch (e: Exception) {
         FileResult(false, "Export failed. ${e.message ?: ""}".trim())
@@ -135,15 +159,14 @@ suspend fun exportBackup(
     db: SnapSpendDatabase,
 ): FileResult =
     try {
-        val backup = withContext(Dispatchers.IO) { buildBackup(db) }
-        val file =
-            writeCacheFile(
-                context,
-                exportFileName(LocalDate.now().toString(), ExportFileKind.JSON),
-                encodeBackup(backup).toByteArray(Charsets.UTF_8),
-            )
+        val (file, count) =
+            withContext(Dispatchers.IO) {
+                val backup = buildBackup(db)
+                val name = exportFileName(LocalDate.now().toString(), ExportFileKind.JSON)
+                writeCacheFile(context, name, encodeBackup(backup).toByteArray(Charsets.UTF_8)) to backup.receipts.size
+            }
         share(context, file, "application/json", "Save Snap Spend backup")
-        FileResult(true, "Backup of ${backup.receipts.size} expenses ready.")
+        FileResult(true, "Backup of $count expenses ready.")
     } catch (e: Exception) {
         FileResult(false, "Backup failed. ${e.message ?: ""}".trim())
     }

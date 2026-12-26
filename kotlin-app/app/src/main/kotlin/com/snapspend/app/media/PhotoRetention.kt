@@ -2,6 +2,7 @@ package com.snapspend.app.media
 
 import android.content.Context
 import android.net.Uri
+import com.snapspend.app.data.MAX_SQL_IDS
 import com.snapspend.app.data.clearImagePaths
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.listReceiptsWithImagesBefore
@@ -87,11 +88,14 @@ suspend fun applyRetention(
             val cutoff = retentionCutoff(chosen, today) ?: return@withContext 0
             val rows = listReceiptsWithImagesBefore(db, cutoff)
             if (rows.isEmpty()) return@withContext 0
-            for (row in rows) {
-                deleteTempFiles(parseImagePathList(row.imagePaths))
-                deleteReceiptImages(context, row.id)
+            // In parts, so a crash half-way leaves few receipts with paths to deleted files.
+            for (part in rows.chunked(MAX_SQL_IDS)) {
+                for (row in part) {
+                    deleteTempFiles(parseImagePathList(row.imagePaths))
+                    deleteReceiptImages(context, row.id)
+                }
+                clearImagePaths(db, part.map { it.id })
             }
-            clearImagePaths(db, rows.map { it.id })
             rows.size
         } catch (_: Exception) {
             0

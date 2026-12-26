@@ -1,11 +1,17 @@
-/** Excel export (D71): an Items sheet and a Receipts sheet, oldest first. Pure. */
+/**
+ * Excel export (D71): an Items sheet and a Receipts sheet, oldest first. Pure. Those two hold the
+ * forint spending only, so their columns can be added up; expenses in EUR and USD and transfers get
+ * sheets of their own (D164).
+ */
 package com.snapspend.core.export
 
 import com.snapspend.core.items.effectiveUnitPrice
 import com.snapspend.core.model.AdjustmentType
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.Currency
 import com.snapspend.core.money.realCard
+import java.math.BigDecimal
 
 data class ExportItem(
     val nameEn: String,
@@ -35,6 +41,11 @@ data class ExportReceipt(
     val note: String?,
     val items: List<ExportItem>,
     val adjustments: List<ExportAdjustment>,
+    val currency: Currency = Currency.HUF,
+    val transferFee: Long? = null,
+    /** In hundredths of [receivedCurrency]. */
+    val receivedAmount: Long? = null,
+    val receivedCurrency: String? = null,
 )
 
 private val KIND_LABEL =
@@ -85,7 +96,88 @@ private fun receiptTotalFor(r: ExportReceipt): Long {
 }
 
 fun buildExportSheets(receipts: List<ExportReceipt>): List<SheetSpec> {
-    val sorted = receipts.sortedWith(chronological)
+    val (transfers, expenses) = receipts.sortedWith(chronological).partition { it.kind == ReceiptKind.TRANSFER }
+    val (forints, others) = expenses.partition { it.currency == Currency.HUF }
+    return forintSheets(forints) +
+        listOfNotNull(
+            others.takeIf { it.isNotEmpty() }?.let(::otherCurrencySheet),
+            transfers.takeIf { it.isNotEmpty() }?.let(::transferSheet),
+        )
+}
+
+private fun cents(minor: Long): Cell = Cell.Number(BigDecimal.valueOf(minor, 2))
+
+private fun text(value: String?): Cell? = value?.let { Cell.Text(it) }
+
+private fun otherCurrencySheet(expenses: List<ExportReceipt>): SheetSpec =
+    SheetSpec(
+        name = "EUR and USD",
+        columns =
+            listOf(
+                Column("Date", CellFormat.DATE, 11),
+                Column("Time", width = 6),
+                Column("Store", width = 18),
+                Column("Type", width = 10),
+                Column("Currency", width = 9),
+                Column("Total", CellFormat.CENTS, 11),
+                Column("Printed total", CellFormat.CENTS, 12),
+                Column("Items", width = 40),
+                Column("Card", width = 6),
+                Column("Category", width = 18),
+                Column("Note", width = 24),
+            ),
+        rows =
+            expenses.map { r ->
+                listOf(
+                    Cell.Date(r.date),
+                    text(r.time),
+                    text(r.store),
+                    text(KIND_LABEL.getValue(r.kind)),
+                    text(r.currency.name),
+                    cents(receiptTotalFor(r)),
+                    cents(r.printedTotal),
+                    text(r.items.joinToString(", ") { "${it.nameEn} ${BigDecimal.valueOf(it.lineTotal, 2).toPlainString()}" }),
+                    text(realCard(r.cardLast4)),
+                    text(r.category),
+                    text(r.note),
+                )
+            },
+    )
+
+private fun transferSheet(transfers: List<ExportReceipt>): SheetSpec =
+    SheetSpec(
+        name = "Transfers",
+        columns =
+            listOf(
+                Column("Date", CellFormat.DATE, 11),
+                Column("Time", width = 6),
+                Column("Sent to", width = 18),
+                Column("Sent (Ft)", CellFormat.MONEY, 11),
+                Column("Fee (Ft)", CellFormat.MONEY, 9),
+                Column("Total (Ft)", CellFormat.MONEY, 11),
+                Column("Received", CellFormat.CENTS, 12),
+                Column("Received currency", width = 17),
+                Column("Card", width = 6),
+                Column("Note", width = 24),
+            ),
+        rows =
+            transfers.map { r ->
+                listOf(
+                    Cell.Date(r.date),
+                    text(r.time),
+                    text(r.store),
+                    Cell.Number(r.printedTotal - (r.transferFee ?: 0)),
+                    r.transferFee?.let { Cell.Number(it) },
+                    Cell.Number(r.printedTotal),
+                    r.receivedAmount?.let(::cents),
+                    text(r.receivedCurrency),
+                    text(realCard(r.cardLast4)),
+                    text(r.note),
+                )
+            },
+    )
+
+private fun forintSheets(sorted: List<ExportReceipt>): List<SheetSpec> {
     val itemsRows =
         sorted.flatMap { r ->
             r.items.map { it ->

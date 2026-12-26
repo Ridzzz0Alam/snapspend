@@ -145,16 +145,14 @@ private fun copyToFile(
     dest: File,
 ) {
     val uri = Uri.parse(toFileUri(sourceUri))
-    if (dest.exists()) dest.delete()
-    dest.parentFile?.mkdirs()
     val input =
         openStream(context, uri) ?: throw IOException("Could not open the image")
     input.use { source ->
-        dest.outputStream().use { target -> source.copyTo(target) }
+        dest.writeAtomically { target -> source.copyTo(target) }
     }
 }
 
-/** Copies the compressed pages into permanent storage; returns their file URIs in page order. */
+/** Copies the compressed pages into permanent storage, all or none; returns their file URIs in page order. */
 fun saveReceiptImages(
     context: Context,
     receiptId: String,
@@ -162,11 +160,19 @@ fun saveReceiptImages(
 ): List<String> {
     val dir = receiptDir(context, receiptId)
     dir.mkdirs()
-    return pages.mapIndexed { index, page ->
-        val dest = File(dir, receiptPageName(index))
-        copyToFile(context, page.uri, dest)
-        Uri.fromFile(dest).toString()
+    val saved = mutableListOf<File>()
+    try {
+        pages.forEachIndexed { index, page ->
+            val dest = File(dir, receiptPageName(index))
+            copyToFile(context, page.uri, dest)
+            saved.add(dest)
+        }
+    } catch (e: Exception) {
+        // Only these pages: the receipt may have had photos before.
+        saved.forEach { it.delete() }
+        throw e
     }
+    return saved.map { Uri.fromFile(it).toString() }
 }
 
 /** Writes a photo downloaded from the sync server next to the receipt's own photos (D93). */
@@ -177,10 +183,8 @@ fun saveDownloadedPhoto(
     bytes: ByteArray,
 ): String {
     val dir = receiptDir(context, receiptId)
-    dir.mkdirs()
     val dest = File(dir, name)
-    if (dest.exists()) dest.delete()
-    dest.writeBytes(bytes)
+    dest.writeAtomically { it.write(bytes) }
     return Uri.fromFile(dest).toString()
 }
 

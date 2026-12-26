@@ -3,6 +3,8 @@ package com.snapspend.core.export
 import com.snapspend.core.model.AdjustmentType
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.Currency
+import java.math.BigDecimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -181,5 +183,30 @@ class ExportWorkbookTest {
     fun exportFileNameDatesTheFile() {
         assertEquals("snapspend-2026-11-28.xlsx", exportFileName("2026-11-28", ExportFileKind.XLSX))
         assertEquals("snapspend-backup-2026-11-28.json", exportFileName("2026-11-28", ExportFileKind.JSON))
+    }
+
+    @Test
+    fun otherCurrenciesAndTransfersGetTheirOwnSheets() {
+        val base = receipts[1]
+        val euro = base.copy(store = "Billa", currency = Currency.EUR, printedTotal = 1250, note = null)
+        val transfer =
+            base.copy(
+                kind = ReceiptKind.TRANSFER,
+                store = "Family",
+                printedTotal = 10_500,
+                transferFee = 500,
+                receivedAmount = 2_550,
+                receivedCurrency = "EUR",
+            )
+        val sheets = buildExportSheets(receipts + euro + transfer)
+        assertEquals(listOf("Items", "Receipts", "EUR and USD", "Transfers"), sheets.map { it.name })
+        // The forint sheets stay as they are, so their columns can still be added up.
+        assertEquals(buildExportSheets(receipts), sheets.take(2))
+        val euroRow = sheets[2].rows.single()
+        assertEquals(Cell.Text("EUR"), euroRow[4])
+        assertEquals(Cell.Number(BigDecimal("12.50")), euroRow[5])
+        val sent = sheets[3].rows.single()
+        assertEquals(listOf<Cell?>(Cell.Number(10_000L), Cell.Number(500L), Cell.Number(10_500L)), sent.subList(3, 6))
+        assertEquals(Cell.Number(BigDecimal("25.50")), sent[6])
     }
 }
