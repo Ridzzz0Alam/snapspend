@@ -29,7 +29,9 @@ import com.snapspend.core.misc.nextJob
 import com.snapspend.core.misc.queueReducer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -58,7 +60,13 @@ class ScanQueueManager(
     private val lock = Any()
     private var pumping = false
 
+    /** The job the AI is reading now, so a retake can stop it. */
+    @Volatile private var reading: Pair<String, Job>? = null
+
     fun getJob(id: String): ScanJob? = _state.value.jobs.find { it.id == id }
+
+    /** False once the job is removed or got new photos. */
+    private fun isCurrent(job: ScanJob): Boolean = getJob(job.id)?.attempt == job.attempt
 
     private fun dispatch(action: QueueAction) {
         _state.update { queueReducer(it, action) }
@@ -85,39 +93,38 @@ class ScanQueueManager(
 
     private suspend fun step(job: ScanJob) {
         if (job.status == JobStatus.QUEUED) {
-            dispatch(QueueAction.Compressing(job.id))
+            dispatch(QueueAction.Compressing(job.id, job.attempt))
+            val pages = mutableListOf<CompressedPage>()
             try {
-                val pages = mutableListOf<CompressedPage>()
                 for (uri in job.originalUris) pages.add(compress(uri))
                 if (job.source == JobSource.SCANNER) deleteTemp(job.originalUris)
-                if (getJob(job.id) != null) {
-                    dispatch(QueueAction.Compressed(job.id, pages))
-                } else {
-                    deleteTemp(pages.map { it.uri })
-                }
+                val stale = !isCurrent(job)
+                dispatch(QueueAction.Compressed(job.id, pages, job.attempt))
+                if (stale) deleteTemp(pages.map { it.uri })
             } catch (e: Exception) {
-                if (getJob(job.id) != null) {
-                    dispatch(
-                        QueueAction.Failed(
-                            job.id,
-                            GeminiError(
-                                kind = GeminiErrorKind.IMAGE,
-                                message = "This photo could not be opened or compressed.",
-                                detail = e.message,
-                            ),
+                deleteTemp(pages.map { it.uri })
+                dispatch(
+                    QueueAction.Failed(
+                        job.id,
+                        GeminiError(
+                            kind = GeminiErrorKind.IMAGE,
+                            message = "This photo could not be opened or compressed.",
+                            detail = e.message,
                         ),
-                    )
-                }
+                        job.attempt,
+                    ),
+                )
             }
             return
         }
 
-        dispatch(QueueAction.Reading(job.id))
+        dispatch(QueueAction.Reading(job.id, job.attempt))
         val config = configProvider()
-        val current = getJob(job.id) ?: return
+        val current = getJob(job.id)?.takeIf { it.attempt == job.attempt } ?: return
         val startedAt = System.currentTimeMillis()
         val result: GeminiResult<ExtractedReceipt> =
             try {
+                reading = currentCoroutineContext()[Job]?.let { job.id to it }
                 reader.read(config, current.pages.map { it.base64 }, categoriesProvider())
             } catch (e: Exception) {
                 GeminiResult.Err(
@@ -127,17 +134,19 @@ class ScanQueueManager(
                         detail = e.message,
                     ),
                 )
+            } finally {
+                reading = null
             }
+        if (!isCurrent(job)) return
         if (result is GeminiResult.Err) {
             // For adb logcat only. Kind and status, never the key or the receipt.
             val seconds = (System.currentTimeMillis() - startedAt) / 1000
             val error = result.error
             Log.w(TAG, "Read failed: ${error.kind} status=${error.status} model=${config.model} after ${seconds}s")
         }
-        if (getJob(job.id) == null) return
         when (result) {
-            is GeminiResult.Ok -> dispatch(QueueAction.Read(job.id, result.value))
-            is GeminiResult.Err -> dispatch(QueueAction.Failed(job.id, result.error))
+            is GeminiResult.Ok -> dispatch(QueueAction.Read(job.id, result.value, job.attempt))
+            is GeminiResult.Err -> dispatch(QueueAction.Failed(job.id, result.error, job.attempt))
         }
     }
 
@@ -176,6 +185,7 @@ class ScanQueueManager(
             enqueue(listOf(uris), source)
             return
         }
+        reading?.takeIf { it.first == id }?.second?.cancel()
         deleteTemp(job.pages.map { it.uri })
         if (job.source == JobSource.SCANNER) deleteTemp(job.originalUris)
         dispatch(QueueAction.Retake(id, uris, source))

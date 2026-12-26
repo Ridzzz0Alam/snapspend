@@ -36,6 +36,8 @@ data class ScanJob(
     val extracted: ExtractedReceipt? = null,
     val error: GeminiError? = null,
     val attachTo: String? = null,
+    /** Goes up with every retake; an answer for an earlier attempt is about the old photos. */
+    val attempt: Int = 0,
 )
 
 data class QueueState(
@@ -47,25 +49,30 @@ val initialQueue: QueueState = QueueState(emptyList())
 sealed interface QueueAction {
     data class Compressing(
         val id: String,
+        val attempt: Int = 0,
     ) : QueueAction
 
     data class Compressed(
         val id: String,
         val pages: List<CompressedPage>,
+        val attempt: Int = 0,
     ) : QueueAction
 
     data class Reading(
         val id: String,
+        val attempt: Int = 0,
     ) : QueueAction
 
     data class Read(
         val id: String,
         val extracted: ExtractedReceipt,
+        val attempt: Int = 0,
     ) : QueueAction
 
     data class Failed(
         val id: String,
         val error: GeminiError,
+        val attempt: Int = 0,
     ) : QueueAction
 
     data class Retry(
@@ -118,6 +125,13 @@ fun nextJob(state: QueueState): ScanJob? {
     return state.jobs.firstOrNull { it.status in NEEDS_WORK }
 }
 
+private fun updateAttempt(
+    state: QueueState,
+    id: String,
+    attempt: Int,
+    fn: (ScanJob) -> ScanJob,
+): QueueState = update(state, id) { if (it.attempt == attempt) fn(it) else it }
+
 private fun update(
     state: QueueState,
     id: String,
@@ -137,15 +151,15 @@ fun queueReducer(
 ): QueueState =
     when (action) {
         is QueueAction.Compressing ->
-            update(state, action.id) { it.copy(status = JobStatus.COMPRESSING, error = null) }
+            updateAttempt(state, action.id, action.attempt) { it.copy(status = JobStatus.COMPRESSING, error = null) }
         is QueueAction.Compressed ->
-            update(state, action.id) { it.copy(status = JobStatus.COMPRESSED, pages = action.pages) }
+            updateAttempt(state, action.id, action.attempt) { it.copy(status = JobStatus.COMPRESSED, pages = action.pages) }
         is QueueAction.Reading ->
-            update(state, action.id) { it.copy(status = JobStatus.READING, error = null) }
+            updateAttempt(state, action.id, action.attempt) { it.copy(status = JobStatus.READING, error = null) }
         is QueueAction.Read ->
-            update(state, action.id) { it.copy(status = JobStatus.READY, extracted = action.extracted) }
+            updateAttempt(state, action.id, action.attempt) { it.copy(status = JobStatus.READY, extracted = action.extracted) }
         is QueueAction.Failed ->
-            update(state, action.id) { it.copy(status = JobStatus.FAILED, error = action.error) }
+            updateAttempt(state, action.id, action.attempt) { it.copy(status = JobStatus.FAILED, error = action.error) }
         is QueueAction.Retry ->
             update(state, action.id) {
                 it.copy(
@@ -163,6 +177,7 @@ fun queueReducer(
                     status = JobStatus.QUEUED,
                     extracted = null,
                     error = null,
+                    attempt = it.attempt + 1,
                 )
             }
         is QueueAction.Remove -> update(state, action.id) { null }

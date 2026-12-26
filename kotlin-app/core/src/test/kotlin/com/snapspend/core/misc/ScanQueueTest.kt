@@ -158,8 +158,22 @@ class ScanQueueTest {
                 originalUris = listOf("sharp.jpg"),
                 createdAt = 5,
                 attachTo = "wallet-1",
+                attempt = 1,
             ),
             job,
         )
+    }
+
+    @Test
+    fun anAnswerForPhotosThatWereRetakenIsIgnored() {
+        val start = addJobs(initialQueue, listOf(listOf("old.jpg")), JobSource.GALLERY, idsFactory(), { 5L })
+        val id = start.jobs.single().id
+        val retaken = queueReducer(start, QueueAction.Retake(id, listOf("new.jpg"), JobSource.GALLERY))
+        assertEquals(1, retaken.jobs.single().attempt)
+        val late = listOf(CompressedPage("old-small.jpg", "x"))
+        assertEquals(retaken, queueReducer(retaken, QueueAction.Compressed(id, late, 0)))
+        assertEquals(retaken, queueReducer(retaken, QueueAction.Reading(id, 0)))
+        val now = queueReducer(retaken, QueueAction.Compressed(id, late, 1))
+        assertEquals(JobStatus.COMPRESSED, now.jobs.single().status)
     }
 }
