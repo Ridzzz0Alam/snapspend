@@ -28,11 +28,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.snapspend.app.network.OfflineReason
 import com.snapspend.app.ui.components.BanknoteBackdrop
+import com.snapspend.app.ui.components.BellButton
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.ButtonSize
+import com.snapspend.app.ui.components.GhostButton
 import com.snapspend.app.ui.components.SnapButton
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.StoreAvatar
+import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.components.TopNotice
 import com.snapspend.app.ui.screens.offline.OfflineContent
 import com.snapspend.app.ui.theme.LocalSnapPalette
@@ -162,6 +165,32 @@ class OfflineNoticeTest {
                     }
                 }
             }
+        }
+    }
+
+    /** The header of Home (D161), without and with something behind the bell. */
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun drawsTheBellWithItsNumber() {
+        for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
+            val view =
+                show("bell-$mode", mode) {
+                    Column(Modifier.background(LocalSnapPalette.current.card)) {
+                        for (count in listOf(2, 0, 1, 12)) {
+                            TopBar(
+                                title = "Overview",
+                                right = {
+                                    GhostButton(icon = "tune", accessibilityLabel = "Filter", badge = count, onClick = {})
+                                    BellButton(count = count, onClick = { opened += count })
+                                    GhostButton(icon = "sync", accessibilityLabel = "Sync", dot = LocalSnapPalette.current.ok, onClick = {})
+                                },
+                            )
+                        }
+                    }
+                }
+            opened = 0
+            view.tap(right = 100f, top = 32f)
+            assertEquals(2, opened)
         }
     }
 

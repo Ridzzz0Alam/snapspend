@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -252,9 +254,12 @@ fun GhostButton(
                     Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 5.dp, y = (-5).dp)
-                        .height(18.dp)
-                        .background(c.error, RoundedCornerShape(9.dp))
-                        .border(1.5.dp, c.card, RoundedCornerShape(9.dp))
+                        // A ring under the badge, not a border on it: that leaves a thin outline.
+                        .background(c.card, CircleShape)
+                        .padding(1.5.dp)
+                        .height(16.dp)
+                        .defaultMinSize(minWidth = 16.dp)
+                        .background(c.error, CircleShape)
                         .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -274,8 +279,9 @@ fun GhostButton(
                         .align(Alignment.TopEnd)
                         .offset(x = (-6).dp, y = 6.dp)
                         .size(9.dp)
-                        .background(dot, RoundedCornerShape(5.dp))
-                        .border(1.5.dp, c.card, RoundedCornerShape(5.dp)),
+                        .background(c.card, CircleShape)
+                        .padding(1.5.dp)
+                        .background(dot, CircleShape),
             )
         }
     }

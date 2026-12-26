@@ -105,17 +105,7 @@ fun HomeHero(
                     accessibilityLabel = "Search items",
                     onClick = onSearch,
                 )
-                GhostButton(
-                    icon = "notifications",
-                    accessibilityLabel =
-                        if (notifications > 0) {
-                            "$notifications notification${if (notifications == 1) "" else "s"}. Open"
-                        } else {
-                            "No notifications. Open"
-                        },
-                    badge = notifications,
-                    onClick = onOpenNotifications,
-                )
+                BellButton(count = notifications, onClick = onOpenNotifications)
                 GhostButton(
                     icon = "sync",
                     accessibilityLabel =
