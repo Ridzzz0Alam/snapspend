@@ -196,6 +196,7 @@ enum class StoreLogo {
     MIDOS,
     MARKET_POINT,
     JO_ASIA,
+    MAV,
 }
 
 private data class KnownStore(
@@ -239,6 +240,7 @@ private val KNOWN_STORES: List<KnownStore> =
         KnownStore(Regex("\\bmido'?s\\b|\\bmido & adam\\b", RegexOption.IGNORE_CASE), "#B7791F", "MC", StoreLogo.MIDOS),
         KnownStore(Regex("\\bmarket point\\b", RegexOption.IGNORE_CASE), "#E5399B", "MP", StoreLogo.MARKET_POINT),
         KnownStore(Regex("j[óo]j[óo] market|\\bj[óo] asia\\b", RegexOption.IGNORE_CASE), "#B5121F", "JÓ", StoreLogo.JO_ASIA),
+        KnownStore(Regex("\\bm[áa]v\\b", RegexOption.IGNORE_CASE), "#0A6BF5", "MÁ", StoreLogo.MAV),
     )
 
 private val NON_ALPHANUMERIC = Regex("[^a-zA-Z0-9$JS_SPACE_CHARS]")

@@ -554,5 +554,6 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Logos:** McDonald's ("Mcd Debrecen") and the University of Debrecen, also for its Dallmayr coffee machines ("Nyx*aloisdallmayrautomat"). Sources: Simple Icons and unideb.hu. More shops in D155.
 - **D155. Logos of smaller shops** (owner's request 2026-12-26: look on Google Maps). Matched by address or Wallet name, not by the name alone.
   - **Own logos:** Városligeti Műjégpálya (mujegpalya.hu, confirmed by the owner), Kohinoor Bazár (kohinoorbazar.com), Kashmiri Bazar (its page on marwa.hu; receipts say Kashmir or Kashmiri), Mido's Chicken (Wolt; "MIDO & ADAM KFT." is its company).
-  - **Redrawn from the sign:** Market Point (Budapest) and Jó Asia. "Jójó Market" has the address where Maps shows the Jó Asia supermarket; "Jó Market" is another shop and gets no logo.
+  - **Redrawn from the sign:** Market Point (Budapest) and Jó Asia. "Jójó Market" has the address where Maps shows the Jó Asia supermarket (confirmed by the owner); "Jó Market" is another shop and gets no logo.
+  - **MÁV** (also "MAV Student Hungary Pass"): the winged wheel of jegy.mav.hu.
   - **Not found:** Non Stop Family and Crown.

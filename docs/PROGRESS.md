@@ -48,7 +48,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 
 - [x] Drawn green Wise card (D144): in the real app on the OnePlus. The owner's cards are now "Wise card" (green, 5713) and "Wise Virtual" (the yellow built-in one). How to verify: Cards, **Show all**; the green card is drawn, without a photo.
 
-- [x] Logos of six smaller shops (D155, 2026-12-26): in the real app on the OnePlus, seen in Insights. How to verify: Insights, **By store**. Run the checks before `:app:assembleRelease`, not in one Gradle call: lint can read a generated file while the release build rewrites it.
+- [x] Logos of six smaller shops and MÁV (D155, 2026-12-26): in the real app on the OnePlus, seen in Insights. How to verify: Insights, **By store**. Run the checks before `:app:assembleRelease`, not in one Gradle call: lint can read a generated file while the release build rewrites it.
 
 - [x] New look for the daily total notification, logos of McDonald's and the University of Debrecen (D154, 2026-12-26): in the real app on the OnePlus, checked with the test notification. How to verify: Settings, Notifications, Daily total, **Send a test now**, then open the notification up.
 

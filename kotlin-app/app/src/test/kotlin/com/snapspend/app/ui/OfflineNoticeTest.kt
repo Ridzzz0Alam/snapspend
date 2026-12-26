@@ -174,7 +174,7 @@ class OfflineNoticeTest {
             listOf("Tesco", "Lidl", "Aldi", "SPAR", "TEDi", "Telekomfelt", "Yettel", "Eleven Labs") +
                 listOf("Google API", "Google Play", "Google", "Auchan", "dm", "Penny", "Rossmann", "Kashmiri Bazar") +
                 listOf("Mcd Debrecen", "Nyx*aloisdallmayrautomat", "Kohinoor Bazár Kft.", "Városligeti Műjégpálya") +
-                listOf("MIDO & ADAM KFT.", "Market Point Supermarket", "Jójó Market", "Illemhely")
+                listOf("MIDO & ADAM KFT.", "Market Point Supermarket", "Jójó Market", "MÁV")
         assertEquals(StoreLogo.entries.toSet(), stores.mapNotNull { storeVisual(it).logo }.toSet())
         for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
             show("logos-$mode", mode) {
