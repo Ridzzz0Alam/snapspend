@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -257,14 +256,12 @@ fun BalanceCardScreen(
                         kind = if (summary != null) ButtonKind.PRIMARY else ButtonKind.SECONDARY,
                         disabled = summary == null,
                         onClick = { onAddMoney(card.id) },
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                     SnapButton(
                         label = "Set balance",
                         kind = if (summary != null) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
                         onClick = { onSetBalance(card.id, null) },
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -713,7 +710,6 @@ fun BalanceEntryScreen(
                 label = "Save",
                 onClick = { save(card) },
                 disabled = saving,
-                height = 52.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

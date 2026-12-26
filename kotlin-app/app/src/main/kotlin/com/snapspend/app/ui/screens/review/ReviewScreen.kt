@@ -361,7 +361,6 @@ private fun ReviewForm(
         SnapButton(
             label = "Save",
             onClick = ::onSave,
-            height = 52.dp,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         Row(

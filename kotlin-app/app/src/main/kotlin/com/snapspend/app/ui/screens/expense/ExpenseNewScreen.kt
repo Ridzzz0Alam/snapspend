@@ -249,7 +249,6 @@ fun ExpenseNewScreen(
                 label = "Save",
                 onClick = ::onSave,
                 disabled = busy,
-                height = 46.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }

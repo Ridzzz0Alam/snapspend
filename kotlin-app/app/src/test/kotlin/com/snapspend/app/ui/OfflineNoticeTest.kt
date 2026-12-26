@@ -1,0 +1,151 @@
+package com.snapspend.app.ui
+
+import android.app.Application
+import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.snapspend.app.network.OfflineReason
+import com.snapspend.app.ui.components.ButtonKind
+import com.snapspend.app.ui.components.ButtonSize
+import com.snapspend.app.ui.components.SnapButton
+import com.snapspend.app.ui.components.TopNotice
+import com.snapspend.app.ui.screens.offline.OfflineContent
+import com.snapspend.app.ui.theme.SnapSpendTheme
+import com.snapspend.core.misc.ColorMode
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** The cards at the top (D149, D150), the offline page and the button sizes (D151). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class OfflineNoticeTest {
+    private var visible by mutableStateOf(true)
+    private var opened = 0
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_000))
+
+    private fun show(
+        name: String,
+        mode: ColorMode,
+        content: @Composable () -> Unit,
+    ): View {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activity.setContent { SnapSpendTheme(mode) { content() } }
+        idle()
+        val view = activity.window.decorView
+        System.getenv("CARD_SNAPSHOTS")?.let { folder ->
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return view
+    }
+
+    /** In dp from the right and the top. */
+    private fun View.tap(
+        right: Float,
+        top: Float,
+    ) {
+        val density = resources.displayMetrics.density
+        val start = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, width - right * density, top * density, 0)
+            dispatchTouchEvent(event)
+            event.recycle()
+        }
+        idle()
+    }
+
+    @Composable
+    private fun Notices() {
+        Column {
+            TopNotice(visible, "wifi_off", "You're offline", "Reading receipts and sync need internet. Tap for help.", {
+                opened++
+            }) { visible = false }
+            TopNotice(true, "receipt_long", "2 receipts missing", "TEDi, SPAR", {}) {}
+        }
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun opensWithATapAndClosesWithTheCross() {
+        val view = show("notices-dark", ColorMode.DARK) { Notices() }
+        view.tap(right = 200f, top = 600f)
+        assertEquals(0, opened, "a tap beside the card is not for the card")
+        view.tap(right = 200f, top = 50f)
+        assertEquals(1, opened)
+        assertTrue(visible)
+        // 16 beside the card, 6 inside it, then the button, 40 wide.
+        view.tap(right = 16f + 6f + 20f, top = 50f)
+        assertFalse(visible)
+        assertEquals(1, opened)
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w320dp-h640dp-xhdpi")
+    fun fitsANarrowScreen() {
+        show("notices-narrow", ColorMode.LIGHT) { Notices() }
+        assertTrue(visible)
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun drawsTheOfflinePage() {
+        show("page-dark", ColorMode.DARK) { OfflineContent(OfflineReason.NO_CONNECTION, {}, {}, {}, animate = false) }
+        show("page-light", ColorMode.LIGHT) { OfflineContent(OfflineReason.AIRPLANE_MODE, {}, {}, {}, animate = false) }
+        show("page-online", ColorMode.DARK) { OfflineContent(null, {}, {}, {}, animate = false) }
+    }
+
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun aStretchedButtonStaysMediumInTheMiddle() {
+        val view =
+            show("buttons", ColorMode.DARK) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SnapButton(label = "Save", onClick = { opened++ }, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SnapButton(label = "Add money", onClick = {}, modifier = Modifier.weight(1f))
+                        SnapButton(label = "Set balance", onClick = {}, kind = ButtonKind.SECONDARY, modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SnapButton(label = "Scan receipt", onClick = {}, size = ButtonSize.SMALL, modifier = Modifier.weight(1f))
+                        SnapButton(label = "Delete", onClick = {}, kind = ButtonKind.DANGER)
+                    }
+                }
+            }
+        // 280 wide on a 411 wide screen, so 65 stay free on each side.
+        view.tap(right = 20f, top = 20f)
+        assertEquals(0, opened, "beside the button")
+        view.tap(right = 411f / 2, top = 20f)
+        assertEquals(1, opened)
+    }
+}

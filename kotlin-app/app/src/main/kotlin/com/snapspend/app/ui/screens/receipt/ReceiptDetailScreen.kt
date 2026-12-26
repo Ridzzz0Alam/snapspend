@@ -575,7 +575,6 @@ private fun ReceiptView(
                 label = "Edit expense",
                 kind = ButtonKind.SECONDARY,
                 onClick = onEdit,
-                height = 44.dp,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             )
         }
@@ -848,7 +847,6 @@ private fun DetailForm(
             label = "Save changes",
             onClick = ::save,
             disabled = !dirty,
-            height = 44.dp,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
         SnapButton(

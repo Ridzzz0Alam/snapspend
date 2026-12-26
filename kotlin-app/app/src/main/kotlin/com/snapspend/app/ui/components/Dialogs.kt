@@ -348,8 +348,8 @@ private fun DialogButton(
     Box(
         modifier =
             (if (grow) Modifier.fillMaxWidth() else Modifier.widthIn(min = 88.dp))
-                .height(46.dp)
-                .clip(RoundedCornerShape(23.dp))
+                .height(40.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(bg)
                 .alpha(if (disabled) 0.5f else 1f)
                 .clickable(enabled = !disabled, role = Role.Button, onClick = onPress)
@@ -359,7 +359,7 @@ private fun DialogButton(
         SnapText(
             text = label,
             color = fg,
-            fontSize = 15f,
+            fontSize = 14f,
             fontWeight = 600,
         )
     }

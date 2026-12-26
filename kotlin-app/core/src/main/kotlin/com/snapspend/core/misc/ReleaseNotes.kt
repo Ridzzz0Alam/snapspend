@@ -14,6 +14,15 @@ data class ReleaseNote(
 val RELEASE_NOTES: List<ReleaseNote> =
     listOf(
         ReleaseNote(
+            "2.6.0",
+            "2026-12-26",
+            listOf(
+                "A card at the top tells you when the phone is offline. Tap it for the reason and the way back online.",
+                "Payments without a receipt slide in as a card at the top and no longer cover the screen.",
+                "Smaller buttons in the whole app.",
+            ),
+        ),
+        ReleaseNote(
             "2.5.0",
             "2026-12-22",
             listOf(

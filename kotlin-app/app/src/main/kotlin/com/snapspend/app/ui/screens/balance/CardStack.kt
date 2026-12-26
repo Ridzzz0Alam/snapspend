@@ -139,7 +139,7 @@ private fun ArrangeFooter(
             fontSize = 13f,
             lineHeight = 19f,
         )
-        SnapButton(label = "Done", onClick = onDone, height = 44.dp, modifier = Modifier.fillMaxWidth())
+        SnapButton(label = "Done", onClick = onDone, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -338,14 +338,12 @@ internal fun CardStack(
                         kind = ButtonKind.SECONDARY,
                         disabled = covered == 0,
                         onClick = onArrange,
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                     SnapButton(
                         label = "Show all",
                         kind = ButtonKind.SECONDARY,
                         onClick = onOpen,
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -354,13 +352,11 @@ internal fun CardStack(
                         label = "Add card",
                         kind = ButtonKind.SECONDARY,
                         onClick = onAddCard,
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                     SnapButton(
                         label = "Add money",
                         onClick = onAddMoney,
-                        height = 44.dp,
                         modifier = Modifier.weight(1f),
                     )
                 }

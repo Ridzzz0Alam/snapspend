@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -119,6 +120,18 @@ private fun pressedAlpha(
     disabled: Boolean,
 ): Float = if (pressed || disabled) 0.5f else 1f
 
+private val MaxStretchedButton = 280.dp
+
+/** A button told to fill a wide row stays medium sized, in the middle (D151). Long labels may be wider. */
+private fun Modifier.notWiderThanNeeded(): Modifier =
+    layout { measurable, constraints ->
+        val placeable =
+            measurable.measure(constraints.copy(minWidth = minOf(constraints.minWidth, MaxStretchedButton.roundToPx())))
+        val width = maxOf(placeable.width, constraints.minWidth)
+        layout(width, placeable.height) { placeable.place((width - placeable.width) / 2, 0) }
+    }
+
+/** 40 dp high, or 34 dp when [size] is small; the same on every screen (D151). */
 @Composable
 fun SnapButton(
     label: String,
@@ -127,12 +140,10 @@ fun SnapButton(
     disabled: Boolean = false,
     kind: ButtonKind = ButtonKind.PRIMARY,
     size: ButtonSize = ButtonSize.NORMAL,
-    /** The old screens' `minHeight` style where it differs from the button's own 48 dp. */
-    height: Dp = if (size == ButtonSize.SMALL) 36.dp else 48.dp,
 ) {
     val c = LocalSnapPalette.current
     val small = size == ButtonSize.SMALL
-    val shape = RoundedCornerShape(if (small) 10.dp else 14.dp)
+    val shape = RoundedCornerShape(if (small) 10.dp else 12.dp)
     val fg =
         when (kind) {
             ButtonKind.PRIMARY -> c.onPrimary
@@ -143,7 +154,7 @@ fun SnapButton(
     val pressed by interaction.collectIsPressedAsState()
     var base =
         Modifier
-            .height(height)
+            .height(if (small) 34.dp else 40.dp)
             .clip(shape)
     if (kind == ButtonKind.SECONDARY) {
         base = base.background(c.card, shape).border(1.dp, c.inputBorder, shape)
@@ -157,6 +168,7 @@ fun SnapButton(
     Box(
         modifier =
             modifier
+                .notWiderThanNeeded()
                 // Old `styles.dim` faded the whole button, fill included, so the alpha goes first.
                 .rnOpacity(pressedAlpha(pressed, disabled))
                 .then(base)
@@ -172,9 +184,9 @@ fun SnapButton(
         SnapText(
             text = label.uppercase(),
             color = fg,
-            fontSize = if (small) 13f else 16f,
+            fontSize = if (small) 12f else 14f,
             fontWeight = 600,
-            lineHeight = if (small) 18f else 24f,
+            lineHeight = if (small) 16f else 20f,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

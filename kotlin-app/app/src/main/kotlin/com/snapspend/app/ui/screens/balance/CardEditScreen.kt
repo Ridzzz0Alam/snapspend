@@ -202,7 +202,6 @@ fun CardEditScreen(
                         vm.problem = null
                         scan()
                     },
-                    height = 44.dp,
                     modifier = Modifier.weight(1f),
                 )
                 SnapButton(
@@ -213,7 +212,6 @@ fun CardEditScreen(
                         vm.problem = null
                         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    height = 44.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -223,7 +221,6 @@ fun CardEditScreen(
                     kind = ButtonKind.SECONDARY,
                     disabled = vm.reading || vm.saving,
                     onClick = vm::removePhoto,
-                    height = 44.dp,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
