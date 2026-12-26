@@ -3,6 +3,7 @@ package com.snapspend.core.misc
 import com.snapspend.core.money.formatFt
 import com.snapspend.core.wallet.MatchableExpense
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 interface Keyed {
     val key: String
@@ -54,6 +55,39 @@ fun buildNotifications(
                 )
             }
     return duplicateNotifications + needsNotifications
+}
+
+/** The card above the list (D162): what waits for a receipt, and what may be counted twice. */
+data class NotificationSummary(
+    val label: String,
+    val main: String,
+    val sub: String,
+)
+
+fun notificationSummary(list: List<AppNotification>): NotificationSummary? {
+    if (list.isEmpty()) return null
+    val waiting = list.filter { it.kind == NotificationKind.NEEDS_RECEIPT }
+    val twice = list.size - waiting.size
+    val payments = "${waiting.size} ${if (waiting.size == 1) "payment" else "payments"}"
+    val check = "$twice ${if (twice == 1) "other" else "others"} may be counted twice"
+    return if (waiting.isEmpty()) {
+        NotificationSummary("Please check", "$twice ${if (twice == 1) "payment" else "payments"}", "May be counted twice")
+    } else {
+        NotificationSummary(
+            label = "Waiting for a receipt",
+            main = formatFt(waiting.sumOf { it.wallet.total }),
+            sub = if (twice > 0) "$payments, $check" else payments,
+        )
+    }
+}
+
+/** "3 days ago"; empty for today and yesterday, which [whenLabel] already names. */
+fun daysAgo(
+    date: String,
+    today: String,
+): String {
+    val days = ChronoUnit.DAYS.between(LocalDate.parse(date), LocalDate.parse(today))
+    return if (days < 2) "" else "$days days ago"
 }
 
 /** "Today at 13:02", "Yesterday", "08/12/2026 at 09:15". */

@@ -23,6 +23,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
                 "Insights is now called Analytics.",
                 "Fine banknote lines on the balance card and the offline page instead of the honeycomb.",
                 "Home shows the days by week as small calendar pages, with a chart, the week's total and the logos of the stores. Latest lists every expense of the month.",
+                "The notifications page shows payments as tickets, with the total that waits for a receipt.",
                 "The bell on Home turns gold and shows its number inside the button when something is waiting.",
             ),
         ),

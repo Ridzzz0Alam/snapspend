@@ -61,8 +61,7 @@ import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.components.cardSurface
-import com.snapspend.app.ui.components.glowShadow
-import com.snapspend.app.ui.components.kitGradient
+import com.snapspend.app.ui.components.heroSurface
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.parseColor
 import com.snapspend.core.misc.categoryVisual
@@ -194,22 +193,11 @@ fun InsightsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val shape = RoundedCornerShape(20.dp)
-                val borderColor = c.heroBorder
                 Box(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .then(
-                                if (borderColor != null) {
-                                    Modifier
-                                        .kitGradient(c.heroGradient, shape)
-                                        .border(1.25.dp, borderColor, shape)
-                                } else {
-                                    Modifier
-                                        .glowShadow(c, shape)
-                                        .kitGradient(c.heroGradient, shape)
-                                },
-                            ),
+                            .heroSurface(c, shape),
                 ) {
                     BanknoteBackdrop(modifier = Modifier.matchParentSize())
                     Column(

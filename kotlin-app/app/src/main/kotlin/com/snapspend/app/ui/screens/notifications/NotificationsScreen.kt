@@ -23,10 +23,12 @@ import com.snapspend.app.AppContainer
 import com.snapspend.app.notifications.rememberWalletNotifications
 import com.snapspend.app.ui.components.MaterialSymbol
 import com.snapspend.app.ui.components.NotificationCard
+import com.snapspend.app.ui.components.NotificationSummaryCard
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.rememberReceiptMediaController
 import com.snapspend.app.ui.theme.LocalSnapPalette
+import com.snapspend.core.misc.notificationSummary
 import java.time.LocalDate
 
 @Composable
@@ -85,6 +87,7 @@ fun NotificationsScreen(
                     )
                 }
             }
+            notificationSummary(list)?.let { NotificationSummaryCard(it) }
             for (notification in list) {
                 NotificationCard(
                     container = container,

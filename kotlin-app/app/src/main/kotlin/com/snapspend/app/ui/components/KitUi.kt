@@ -107,6 +107,19 @@ fun Modifier.glowShadow(
         spotColor = palette.glow.copy(alpha = if (palette.dark) 0.45f else 0.24f),
     )
 
+/** The gold card with a big amount: on Home, in Analytics and above the notifications. */
+fun Modifier.heroSurface(
+    palette: SnapPalette,
+    shape: Shape,
+): Modifier {
+    val line = palette.heroBorder
+    return if (line != null) {
+        kitGradient(palette.heroGradient, shape).border(1.25.dp, line, shape)
+    } else {
+        glowShadow(palette, shape).kitGradient(palette.heroGradient, shape)
+    }
+}
+
 /**
  * React Native `opacity`: on Android RN fades each thing a view draws on its own (no offscreen
  * layer), so a faded button's label shows its fill through it. Plain `alpha` flattens first.

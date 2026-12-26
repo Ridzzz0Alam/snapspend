@@ -32,6 +32,8 @@ import com.snapspend.app.ui.components.BellButton
 import com.snapspend.app.ui.components.ButtonKind
 import com.snapspend.app.ui.components.ButtonSize
 import com.snapspend.app.ui.components.GhostButton
+import com.snapspend.app.ui.components.NotificationSummaryCard
+import com.snapspend.app.ui.components.NotificationTicket
 import com.snapspend.app.ui.components.SnapButton
 import com.snapspend.app.ui.components.SnapText
 import com.snapspend.app.ui.components.StoreAvatar
@@ -40,9 +42,13 @@ import com.snapspend.app.ui.components.TopNotice
 import com.snapspend.app.ui.screens.offline.OfflineContent
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
+import com.snapspend.core.misc.AppNotification
 import com.snapspend.core.misc.ColorMode
+import com.snapspend.core.misc.NotificationKind
 import com.snapspend.core.misc.StoreLogo
+import com.snapspend.core.misc.notificationSummary
 import com.snapspend.core.misc.storeVisual
+import com.snapspend.core.wallet.MatchableExpense
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -166,6 +172,48 @@ class OfflineNoticeTest {
                     }
                 }
             }
+        }
+    }
+
+    /** The page behind the bell (D162). */
+    @Test
+    @Config(application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+    fun drawsTheNotificationTickets() {
+        val tedi = MatchableExpense("1", "TEDi", "2026-12-23", "13:37", 650)
+        val coffee = MatchableExpense("2", "Nyx*aloisdallmayrautomat", "2026-12-07", "14:10", 310)
+        val spar = MatchableExpense("3", "SPAR", "2026-12-25", "18:02", 4769)
+        val tesco = MatchableExpense("5", "TESCO", "2026-12-26", null, 1019)
+        val list =
+            listOf(
+                AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:1", tedi),
+                AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:2", coffee),
+                AppNotification(NotificationKind.DUPLICATE, "duplicate:3", spar, listOf(spar.copy(id = "4", store = "INTERSPAR"))),
+                AppNotification(NotificationKind.DUPLICATE, "duplicate:5", tesco, listOf(tesco.copy(id = "6"), tesco.copy(id = "7"))),
+            )
+        for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
+            val done = mutableListOf<String>()
+            val view =
+                show("tickets-$mode", mode) {
+                    Column(Modifier.background(LocalSnapPalette.current.canvas).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+                        NotificationSummaryCard(notificationSummary(list)!!)
+                        for (n in list) {
+                            NotificationTicket(
+                                notification = n,
+                                today = "2026-12-26",
+                                onOpen = { done += "open ${n.key}" },
+                                onScan = { done += "scan ${n.key}" },
+                                onNoReceipt = { done += "none ${n.key}" },
+                                onMerge = { done += "merge $it" },
+                                onKeepBoth = { done += "keep ${n.key}" },
+                            )
+                        }
+                    }
+                }
+            // The first ticket is about 145 to 280 dp from the top.
+            view.tap(right = 200f, top = 170f)
+            view.tap(right = 100f, top = 242f)
+            view.tap(right = 300f, top = 242f)
+            assertEquals(listOf("open needs:1", "scan needs:1", "none needs:1"), done)
         }
     }
 

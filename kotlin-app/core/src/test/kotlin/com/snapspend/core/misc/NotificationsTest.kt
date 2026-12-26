@@ -123,4 +123,26 @@ class NotificationsTest {
         assertEquals("2 payments may be counted twice", notificationNotice(listOf(twice("a"), twice("b")))?.title)
         assertEquals(NoticeText("2 payments to check", "Store a, Store b", true), notificationNotice(listOf(twice("a"), needs("b"))))
     }
+
+    @Test
+    fun summaryAddsUpWhatWaitsForAReceipt() {
+        fun needs(id: String) = AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:$id", pay(id))
+
+        fun twice(id: String) = AppNotification(NotificationKind.DUPLICATE, "duplicate:$id", pay(id))
+        assertEquals(null, notificationSummary(emptyList()))
+        assertEquals(NotificationSummary("Waiting for a receipt", formatFt(958), "1 payment"), notificationSummary(listOf(needs("a"))))
+        assertEquals(
+            NotificationSummary("Waiting for a receipt", formatFt(1916), "2 payments, 1 other may be counted twice"),
+            notificationSummary(listOf(twice("c"), needs("a"), needs("b"))),
+        )
+        assertEquals(NotificationSummary("Please check", "1 payment", "May be counted twice"), notificationSummary(listOf(twice("a"))))
+    }
+
+    @Test
+    fun daysAgoStartsAtTwoDays() {
+        assertEquals("", daysAgo("2026-12-26", "2026-12-26"))
+        assertEquals("", daysAgo("2026-12-25", "2026-12-26"))
+        assertEquals("3 days ago", daysAgo("2026-12-23", "2026-12-26"))
+        assertEquals("", daysAgo("2026-12-28", "2026-12-26"))
+    }
 }

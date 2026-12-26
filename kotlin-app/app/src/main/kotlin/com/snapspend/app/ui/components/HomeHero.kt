@@ -1,7 +1,6 @@
 package com.snapspend.app.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -173,17 +172,6 @@ fun HomeHero(
         }
 
         val cardShape = RoundedCornerShape(24.dp)
-        val borderColor = c.heroBorder
-        val cardSurface =
-            if (borderColor != null) {
-                Modifier
-                    .kitGradient(c.heroGradient, cardShape)
-                    .border(1.25.dp, borderColor, cardShape)
-            } else {
-                Modifier
-                    .glowShadow(c, cardShape)
-                    .kitGradient(c.heroGradient, cardShape)
-            }
         val amount = balance?.total
         // Cards in EUR or USD aren't converted (D117), so they stand below the total.
         val othersText = otherTotalsText(balance?.others.orEmpty())
@@ -209,7 +197,7 @@ fun HomeHero(
                     .padding(horizontal = 20.dp)
                     .padding(top = 14.dp, bottom = 14.dp)
                     .then(swipeMonth)
-                    .then(cardSurface),
+                    .heroSurface(c, cardShape),
         ) {
             BanknoteBackdrop(modifier = Modifier.matchParentSize())
             Column(
