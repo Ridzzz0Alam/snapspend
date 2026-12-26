@@ -69,17 +69,17 @@ The APK is `kotlin-app/app/build/outputs/apk/release/app-release.apk`. Copy it t
 
 ### Publish a release
 
-Versions are `major.minor.patch` (D165): **patch** for bug fixes only (2.7.1), **minor** for new features (2.8.0),
-**major** for a big rework (3.0.0). The version is the same in the app, the tag, the title and the file name.
+Versions are `major.minor.patch` (D165, D167): **patch** for bug fixes only (1.6.1), **minor** for new features (1.7.0),
+**major** for a big rework (2.0.0). The version is the same in the app, the tag, the title and the file name.
 
 1. Set the date of the version in `CHANGELOG.md` instead of "Unreleased"; its texts are those of `ReleaseNotes.kt`.
 2. After building, attach the APK to a GitHub Release, with the version's list from the changelog as notes:
 
 ```sh
-cp kotlin-app/app/build/outputs/apk/release/app-release.apk SnapSpend-2.7.0-20261226.apk
-gh release create v2.7.0 SnapSpend-2.7.0-20261226.apk --target main \
-  --title "Version 2.7.0" --notes "- What changed"
-rm SnapSpend-2.7.0-20261226.apk
+cp kotlin-app/app/build/outputs/apk/release/app-release.apk SnapSpend-1.6.0-20261226.apk
+gh release create v1.6.0 SnapSpend-1.6.0-20261226.apk --target main \
+  --title "Version 1.6.0" --notes "- What changed"
+rm SnapSpend-1.6.0-20261226.apk
 ```
 
 If the sync document gained fields (`server/src/shared/syncProtocol.ts`),

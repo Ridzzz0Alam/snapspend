@@ -3,12 +3,12 @@
 Work top to bottom. Only the first phase with unchecked items is in scope.
 Tick `[x]` as you finish each item, commit, and add a "How to verify" note when a phase is complete.
 
-## HANDOFF — read this first (2026-12-26, 2.6.0 released)
+## HANDOFF — read this first (2026-12-26, 1.6.0 released)
 
 **Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment.
 
-**Since the release: 2.7.0 (versionCode 14), pushed and on the OnePlus, not released.** The release will be `v2.7.0`, named like all releases since D166; the old date tags below are listed there. Store logos (D152, D155, D160, D163), the receipt reminder (D153), the new daily total (D154), Analytics (D156), banknote lines (D157), days by week as calendar pages (D158, D159), the bell (D161) and the notifications page as tickets (D162).
-- **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the 2.7.0 entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
+**Latest: 1.6.0 (versionCode 15), released as `v1.6.0`** and on the OnePlus. It was called 2.7.0 while it was made. All versions were recounted from 0.0.0 (D167); the other numbers in this file are the old ones.
+- **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the newest entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
 - **Not seen for real yet:** the receipt reminder after a real Wallet payment without a receipt; the offline card and page while really offline; a notification ticket for a payment that may be counted twice.
 - **29 bugs fixed (D164, 2026-12-26).** How to verify: Settings, Data, Excel export (extra sheets for EUR and USD and for transfers); Sync, sign out and in again; edit an expense by hand with one item of 0.792 kg, it keeps its weight.
 - **Done 2026-12-26 with the owner's yes:** the Worker with the request limits is deployed, and `receipts_view` is recreated in Neon.
@@ -18,7 +18,7 @@ Before that: version **2.5.0** (versionCode 12, D148: version and What's new in 
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.7.0 since 2026-12-26 18:00 with D164, installed in place |
+| OnePlus, real app | 1.6.0 (versionCode 15) since 2026-12-26, installed in place |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.5.0 with D149 and D150, without the smaller buttons |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card`; `receipts_view` has the bigint total (D164) |
@@ -212,7 +212,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
 - Ask the owner to test on the phone before ticking UI items; tick and commit once confirmed.
-- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (`docs/DEVELOPMENT.md` "Publish a release", tag `v2.7.0`, title "Version 2.7.0", D165) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
+- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (`docs/DEVELOPMENT.md` "Publish a release", tag `v1.6.0`, title "Version 1.6.0", D165, D167) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**

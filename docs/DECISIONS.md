@@ -605,3 +605,27 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   | `v2026.12.22` | `v2.4.0` |
   | `v2026.12.22.2` | `v2.5.0` |
   | `v2026.12.26` | `v2.6.0` |
+- **D167. Versions counted from 0.0.0** (owner's request 2026-12-26; replaces the numbers of D166). The first release is 0.0.0, each release with new features raises the minor number, one with only fixes the patch number, and the rebuild as a native app is 1.0.0. So 2.7.0 became 1.6.0. `versionCode` keeps counting up (15 for 1.6.0), so the phones update in place. APKs older than 1.6.0 still show their old number inside. Older entries in `docs/` use the old numbers:
+
+  | Old number | Now |
+  |---|---|
+  | 1.0.0 | **0.0.0** |
+  | 1.1.0 | **0.1.0** |
+  | 1.2.0 | **0.2.0** |
+  | 1.3.0 | **0.3.0** |
+  | 1.4.0 | **0.4.0** |
+  | 1.5.0 | **0.5.0** |
+  | 1.6.0 | **0.6.0** |
+  | 1.7.0 | **0.7.0** |
+  | 1.8.0 | **0.8.0** |
+  | 1.9.0 | **0.9.0** |
+  | 1.10.0 | **0.10.0** |
+  | 1.10.1 | **0.10.1** |
+  | 2.1.1 | **1.0.0** |
+  | 2.3.0 | **1.1.0** |
+  | 2.3.1 | **1.1.1** |
+  | 2.3.2 | **1.2.0** |
+  | 2.4.0 | **1.3.0** |
+  | 2.5.0 | **1.4.0** |
+  | 2.6.0 | **1.5.0** |
+  | 2.7.0 | **1.6.0** |

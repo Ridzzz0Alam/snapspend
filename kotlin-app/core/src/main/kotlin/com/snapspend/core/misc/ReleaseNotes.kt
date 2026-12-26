@@ -9,12 +9,12 @@ data class ReleaseNote(
 
 /**
  * Every version, newest first. The first entry must be the version in `app/build.gradle.kts` (a test checks it).
- * Before the Kotlin app every build called itself 1.0.0; those got their own numbers later (D166).
+ * Counted from 0.0.0 since 1.6.0 (D167); an older APK shows the number it had at the time.
  */
 val RELEASE_NOTES: List<ReleaseNote> =
     listOf(
         ReleaseNote(
-            "2.7.0",
+            "1.6.0",
             "2026-12-26",
             listOf(
                 "Logos for the stores and services you use most, such as Tesco, Lidl, Aldi, SPAR, TEDi, McDonald's, the University of Debrecen, Telekom and Yettel, and local shops such as Kohinoor and Kashmiri Bazar.",
@@ -31,7 +31,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.6.0",
+            "1.5.0",
             "2026-12-26",
             listOf(
                 "A card at the top tells you when the phone is offline. Tap it for the reason and the way back online.",
@@ -40,14 +40,14 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.5.0",
+            "1.4.0",
             "2026-12-22",
             listOf(
                 "Settings shows the version of the app and what changed in each version.",
             ),
         ),
         ReleaseNote(
-            "2.4.0",
+            "1.3.0",
             "2026-12-22",
             listOf(
                 "Every card has its own balance and currency. The main balance is all cards together.",
@@ -60,7 +60,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.3.2",
+            "1.2.0",
             "2026-12-18",
             listOf(
                 "Screens slide in from the right, and the back gesture follows your finger.",
@@ -68,7 +68,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.3.1",
+            "1.1.1",
             "2026-12-18",
             listOf(
                 "The daily total notification makes a sound again.",
@@ -76,7 +76,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.3.0",
+            "1.1.0",
             "2026-12-17",
             listOf(
                 "New honey and black look, in light and dark mode, with one main card on Home.",
@@ -86,7 +86,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "2.1.1",
+            "1.0.0",
             "2026-12-17",
             listOf(
                 "The app was rebuilt as a native Android app.",
@@ -97,7 +97,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.10.1",
+            "0.10.1",
             "2026-12-11",
             listOf(
                 "Smaller buttons on notifications.",
@@ -105,7 +105,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.10.0",
+            "0.10.0",
             "2026-12-11",
             listOf(
                 "Expenses in EUR and USD, kept apart from the forint totals.",
@@ -115,7 +115,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.9.0",
+            "0.9.0",
             "2026-12-11",
             listOf(
                 "New look for the whole app, with a bottom bar and a raised + button.",
@@ -123,7 +123,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.8.0",
+            "0.8.0",
             "2026-12-09",
             listOf(
                 "Match a payment with a receipt photo from either phone via From Cloud.",
@@ -131,7 +131,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.7.0",
+            "0.7.0",
             "2026-12-09",
             listOf(
                 "Transfers and passes, with a reminder before a pass ends.",
@@ -139,7 +139,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.6.0",
+            "0.6.0",
             "2026-12-09",
             listOf(
                 "System, light and dark mode.",
@@ -147,7 +147,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.5.0",
+            "0.5.0",
             "2026-12-09",
             listOf(
                 "New notifications pop up once when you open the app.",
@@ -155,7 +155,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.4.0",
+            "0.4.0",
             "2026-12-09",
             listOf(
                 "A bell on Home for Google Wallet payments that need a receipt or may be counted twice.",
@@ -163,21 +163,21 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.3.0",
+            "0.3.0",
             "2026-12-01",
             listOf(
                 "New Home with the main balance, the month's expenses and round buttons.",
             ),
         ),
         ReleaseNote(
-            "1.2.0",
+            "0.2.0",
             "2026-12-01",
             listOf(
                 "Main balance with Set balance and Add money, synced between phones.",
             ),
         ),
         ReleaseNote(
-            "1.1.0",
+            "0.1.0",
             "2026-12-01",
             listOf(
                 "Scan receipt, From gallery and Add expense on Home.",
@@ -185,7 +185,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.0.0",
+            "0.0.0",
             "2026-12-01",
             listOf(
                 "Daily total notification at 23:30.",
