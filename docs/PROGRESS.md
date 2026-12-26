@@ -11,7 +11,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 - **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the 2.7.0 entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
 - **Not seen for real yet:** the receipt reminder after a real Wallet payment without a receipt; the offline card and page while really offline; a notification ticket for a payment that may be counted twice.
 - **29 bugs fixed (D164, 2026-12-26).** How to verify: Settings, Data, Excel export (extra sheets for EUR and USD and for transfers); Sync, sign out and in again; edit an expense by hand with one item of 0.792 kg, it keeps its weight.
-- **Waits for the owner's yes:** deploying the Worker (request limits), and running the `receipts_view` part of `server/schema.sql` once in Neon (`drop view`, `create view`; no data changes).
+- **Done 2026-12-26 with the owner's yes:** the Worker with the request limits is deployed, and `receipts_view` is recreated in Neon.
 - **No logo yet:** Non Stop Family. "Crown Express": ask the owner if it is Asia Mart.
 
 Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
@@ -21,8 +21,8 @@ Before that: version **2.5.0** (versionCode 12, D148: version and What's new in 
 | OnePlus, real app | 2.7.0 since 2026-12-26 18:00 with D164, installed in place |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.5.0 with D149 and D150, without the smaller buttons |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
-| Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |
-| Worker | deployed, version `69104dc7-8f80-4868-9510-3c22e99ebbf6` |
+| Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card`; `receipts_view` has the bigint total (D164) |
+| Worker | deployed, version `41e83cfa-31d6-4ac4-8e62-82ba06eaf36f` (2026-12-26, request limits of D164) |
 
 **Cards are used in the real app now** (the owner's choice, 2026-12-22), while the S23 stays on 2.3.2. That version shows the newest "set" entry of any card as the main balance, so its balance can be wrong until its rework.
 
