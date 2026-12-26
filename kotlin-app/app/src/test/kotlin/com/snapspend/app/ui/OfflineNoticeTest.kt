@@ -172,7 +172,8 @@ class OfflineNoticeTest {
     fun drawsEveryStoreLogo() {
         val stores =
             listOf("Tesco", "Lidl", "Aldi", "SPAR", "TEDi", "Telekomfelt", "Yettel", "Eleven Labs") +
-                listOf("Google API", "Google Play", "Google", "Auchan", "dm", "Penny", "Rossmann", "Kashmiri Bazar")
+                listOf("Google API", "Google Play", "Google", "Auchan", "dm", "Penny", "Rossmann", "Kashmiri Bazar") +
+                listOf("Mcd Debrecen", "Nyx*aloisdallmayrautomat")
         assertEquals(StoreLogo.entries.toSet(), stores.mapNotNull { storeVisual(it).logo }.toSet())
         for (mode in listOf(ColorMode.DARK, ColorMode.LIGHT)) {
             show("logos-$mode", mode) {

@@ -5,14 +5,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Shader
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -22,15 +14,13 @@ import com.snapspend.app.dailytotal.DailyTotalNotifier
 import com.snapspend.app.data.WalletExpense
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.listNeedsReceipt
-import com.snapspend.app.ui.components.storeLogoRes
-import com.snapspend.core.misc.storeVisual
+import com.snapspend.app.ui.components.storeIconBitmap
 
 /** "650 Ft at TEDi. No receipt yet." in Android's notification shade (D153). One per payment. */
 object ReceiptReminderNotifier {
     internal const val CHANNEL_ID = "receipt_reminder"
     internal const val NOTIFICATION_ID = 2331
     private const val EXAMPLE = "example"
-    private const val ICON_PX = 192
 
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -87,7 +77,7 @@ object ReceiptReminderNotifier {
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.snapspend_ic_receipt)
-                .setLargeIcon(storeIcon(context, store))
+                .setLargeIcon(storeIconBitmap(context, store))
                 .setColor(0xFF2F6FED.toInt())
                 // A payment in another currency has no forint amount yet.
                 .setContentTitle(if (total > 0) "${DailyTotalNotifier.formatFt(total)} at $store" else store)
@@ -127,32 +117,5 @@ object ReceiptReminderNotifier {
         if (shown.isEmpty()) return
         val waiting = listNeedsReceipt(db).map { it.id }.toSet()
         for (n in shown) if (n.tag !in waiting) cancel(context, n.tag ?: continue)
-    }
-
-    /** The store's logo, or its initials, in a circle, as in the app (D152). */
-    private fun storeIcon(
-        context: Context,
-        store: String,
-    ): Bitmap {
-        val visual = storeVisual(store)
-        val icon = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(icon)
-        val half = ICON_PX / 2f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val logo = visual.logo?.let { BitmapFactory.decodeResource(context.resources, storeLogoRes(it)) }
-        if (logo != null) {
-            val square = Bitmap.createScaledBitmap(logo, ICON_PX, ICON_PX, true)
-            paint.shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-            canvas.drawCircle(half, half, half, paint)
-            return icon
-        }
-        paint.color = Color.parseColor(visual.color)
-        canvas.drawCircle(half, half, half, paint)
-        paint.color = Color.WHITE
-        paint.textSize = ICON_PX * 0.4f
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.DEFAULT_BOLD
-        canvas.drawText(visual.initials, half, half - (paint.ascent() + paint.descent()) / 2, paint)
-        return icon
     }
 }

@@ -37,7 +37,6 @@ import com.snapspend.app.ui.components.SettingsRow
 import com.snapspend.app.ui.components.TimePickerOptions
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
-import com.snapspend.core.money.formatAmount
 import com.snapspend.core.totals.formatClock
 import kotlinx.coroutines.launch
 
@@ -111,11 +110,11 @@ fun DailyTotalSettingsScreen(
             return
         }
         try {
-            val r = showDailyTotalNow(context)
+            showDailyTotalNow(context)
             message =
                 DailyMessage(
                     BannerTone.OK,
-                    "Sent. Today is ${formatAmount(r.total)} Ft.",
+                    "Sent. Pull down from the top to see it.",
                 )
         } catch (e: Exception) {
             message = DailyMessage(BannerTone.ERROR, "Could not send it. ${e.message}")
@@ -157,7 +156,7 @@ fun DailyTotalSettingsScreen(
                 SettingsRow(
                     icon = "send",
                     title = "Send a test now",
-                    subtitle = "Shows today's total straight away",
+                    subtitle = "Shows today, or the last day with expenses",
                     chevron = false,
                     onPress = ::sendTest,
                 )

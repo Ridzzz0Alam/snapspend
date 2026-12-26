@@ -547,3 +547,8 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Also with the app closed:** the Wallet listener plans an alarm, and the alarm first saves the payment as an expense (so the 23:30 total counts it), then notifies if it still needs a receipt. OxygenOS can make it a few minutes late (D98).
   - **Not shown:** for refunds, for payments that match a saved expense (the app asks to merge those), and while the app is open (the card of D150 shows it). Handling the payment in the app takes the notification away.
   - **Settings, Google Wallet:** switch and "Show an example". On by default; its own Android channel, "Payments without a receipt".
+- **D154. New look for the daily total, two more logos** (owner's request 2026-12-26, changes the texts of D98 and D105).
+  - **Closed:** "3,540 Ft spent today" and "Balance 78,000 Ft". A day without expenses says "Nothing spent today". Expenses in EUR or USD stand in the title too, not converted.
+  - **Opened:** the day's stores with logo and amount (three and "2 more stores", or four), the balance, and the month so far. Different names of one known store are one line. A waiting Wallet payment or a pass that ends tomorrow takes the place of the month, because Android limits the height.
+  - **Send a test now** shows the last day with expenses when today has none, with its date.
+  - **Logos:** McDonald's ("Mcd Debrecen") and the University of Debrecen, also for its Dallmayr coffee machines ("Nyx*aloisdallmayrautomat"). Sources: Simple Icons and unideb.hu. No logo was found online for Kashmir Bazar, Kohinoor Bazár, Jójó Market, Market Point, Non Stop Family and Crown; they keep their initials.

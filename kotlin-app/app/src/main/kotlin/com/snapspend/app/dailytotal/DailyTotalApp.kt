@@ -32,4 +32,4 @@ fun openNotificationSettings(context: Context) {
 }
 
 fun showDailyTotalNow(context: Context): DailyTotalNotifier.DayTotal =
-    DailyTotalNotifier.post(context, DailyTotalNotifier.isoDate(Calendar.getInstance()))
+    DailyTotalNotifier.post(context, DailyTotalNotifier.isoDate(Calendar.getInstance()), test = true)

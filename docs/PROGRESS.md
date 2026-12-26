@@ -7,7 +7,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment. The owner also wants to go on with the design of the notifications (the Notifications screen, the 23:30 one, an Android one for a payment without a receipt); ask which.
 
-**Since the release, not released yet:** store logos (D152) and the receipt reminder (D153) are committed and on the OnePlus as 2.7.0. The owner wants each change installed and committed, and the version list, push and release once, when they call it a day.
+**Since the release, not released yet:** store logos (D152), the receipt reminder (D153) and the new daily total (D154) are committed and on the OnePlus as 2.7.0. The owner wants each change installed and committed, and the version list, push and release once, when they call it a day.
 
 Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 
@@ -47,6 +47,8 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 - [x] Paid with on expenses added by hand (D143): the field was seen on the OnePlus, no expense saved with it yet. How to verify: +, **Add expense**, pick a card under **Paid with**, save; that card and the main balance go down, the others stay. A card needs its last 4 digits first.
 
 - [x] Drawn green Wise card (D144): in the real app on the OnePlus. The owner's cards are now "Wise card" (green, 5713) and "Wise Virtual" (the yellow built-in one). How to verify: Cards, **Show all**; the green card is drawn, without a photo.
+
+- [x] New look for the daily total notification, logos of McDonald's and the University of Debrecen (D154, 2026-12-26): in the real app on the OnePlus, checked with the test notification. How to verify: Settings, Notifications, Daily total, **Send a test now**, then open the notification up.
 
 - [ ] Android notification for a payment without a receipt (D153, 2026-12-26): in the real app on the OnePlus; the example and its tap were checked, a real payment not yet. How to verify: Settings, Google Wallet, **Show an example**; or pay with Wallet, close the app and wait 10 to 15 minutes.
 

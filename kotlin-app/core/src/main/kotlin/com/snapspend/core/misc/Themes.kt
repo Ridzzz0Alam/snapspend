@@ -188,6 +188,8 @@ enum class StoreLogo {
     GOOGLE_CLOUD,
     GOOGLE_PLAY,
     GOOGLE,
+    MCDONALDS,
+    UNIDEB,
 }
 
 private data class KnownStore(
@@ -216,6 +218,14 @@ private val KNOWN_STORES: List<KnownStore> =
         KnownStore(Regex("\\bgoogle play\\b", RegexOption.IGNORE_CASE), "#34A853", "GP", StoreLogo.GOOGLE_PLAY),
         KnownStore(Regex("\\bgoogle (cloud|api)|\\bgcp\\b", RegexOption.IGNORE_CASE), "#4285F4", "GC", StoreLogo.GOOGLE_CLOUD),
         KnownStore(Regex("\\bgoogle\\b", RegexOption.IGNORE_CASE), "#4285F4", "GO", StoreLogo.GOOGLE),
+        KnownStore(Regex("\\bmcd\\b|\\bmcdonald", RegexOption.IGNORE_CASE), "#DA291C", "MC", StoreLogo.MCDONALDS),
+        // Also the Dallmayr coffee machines at the university, as Wallet names them (owner, D154).
+        KnownStore(
+            Regex("dallmayr|\\bunideb\\b|debreceni egyetem|university of debrecen", RegexOption.IGNORE_CASE),
+            "#054434",
+            "UD",
+            StoreLogo.UNIDEB,
+        ),
         KnownStore(Regex("\\b(kashmiri|kohinoor)\\b", RegexOption.IGNORE_CASE), "#D97706", null),
     )
 

@@ -11,9 +11,12 @@ import android.database.sqlite.SQLiteDatabase
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.snapspend.app.R
+import com.snapspend.app.ui.components.storeIconBitmap
 import com.snapspend.core.balance.BalanceEntry
 import com.snapspend.core.balance.BalanceExpense
 import com.snapspend.core.balance.FIRST_DEFAULT_CARD
@@ -27,9 +30,14 @@ import com.snapspend.core.balance.mainBalance
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.money.formatMoney
+import com.snapspend.core.totals.OtherTotal
+import com.snapspend.core.totals.StoreTotal
 import com.snapspend.core.totals.otherTotalsText
+import com.snapspend.core.totals.spentTitle
+import com.snapspend.core.totals.storeLines
 import org.json.JSONObject
 import java.io.File
+import java.text.DateFormatSymbols
 import java.util.Calendar
 import java.util.Locale
 
@@ -47,6 +55,7 @@ object DailyTotalNotifier {
     internal const val CHANNEL_ID = "daily_total_coins"
     internal val OLD_CHANNEL_IDS = listOf("daily_total", "daily_total_ka_ching", "daily_total_sound")
     private const val NOTIFICATION_ID = 2330
+    private const val MAX_STORES = 3
 
     /**
      * Same rule as `receiptTotal` in `src/lib/totals.ts` (D13): a scanned receipt counts its
@@ -283,22 +292,124 @@ object DailyTotalNotifier {
     internal fun soundUri(context: Context): Uri =
         Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/snapspend_cash_coins")
 
-    private fun balanceLine(b: MainBalance): String {
-        val text = if (b.currency == Currency.HUF) formatFt(b.total) else formatMoney(b.total, b.currency)
-        val others = if (b.others.isEmpty()) "" else " + ${otherTotalsText(b.others)}"
-        return "Your current balance is $text$others"
+    private const val COUNTED = "SUM(CASE WHEN kind = 'scanned' THEN computed_total ELSE printed_total END)"
+
+    /** What the notification tells about a day besides its total (D154). */
+    internal data class DayDetails(
+        val stores: List<StoreTotal>,
+        val others: List<OtherTotal>,
+        /** Spent this month up to and including the day. */
+        val month: Long,
+    )
+
+    internal fun dayDetails(
+        context: Context,
+        iso: String,
+    ): DayDetails {
+        val db = openDb(context) ?: return DayDetails(emptyList(), emptyList(), 0)
+        db.use {
+            val spent = "FROM receipts WHERE deleted_at IS NULL AND kind <> 'transfer'"
+            val huf = hufOnly(it)
+            val stores =
+                it.rawQuery("SELECT store, $COUNTED $spent AND date = ?$huf GROUP BY store", arrayOf(iso)).use { c ->
+                    buildList { while (c.moveToNext()) add(StoreTotal(c.getString(0) ?: "", c.getLong(1))) }
+                }
+            val others =
+                if (huf.isEmpty()) {
+                    emptyList()
+                } else {
+                    it
+                        .rawQuery(
+                            "SELECT currency, $COUNTED $spent AND date = ? AND currency <> 'HUF' GROUP BY currency ORDER BY currency",
+                            arrayOf(iso),
+                        ).use { c ->
+                            buildList { while (c.moveToNext()) add(OtherTotal(currencyOf(c.getString(0)), c.getLong(1))) }
+                        }
+                }
+            val month =
+                it.rawQuery("SELECT $COUNTED $spent AND date BETWEEN ? AND ?$huf", arrayOf(iso.take(8) + "01", iso)).use { c ->
+                    if (c.moveToFirst()) c.getLong(0) else 0
+                }
+            return DayDetails(stores, others, month)
+        }
     }
 
-    /** Posts the notification for `iso`; returns the total it showed. */
+    /** The last day up to `iso` with an expense in forints, for the test in Settings. */
+    private fun lastDayWithExpenses(
+        context: Context,
+        iso: String,
+    ): String? {
+        val db = openDb(context) ?: return null
+        db.use {
+            val sql = "SELECT MAX(date) FROM receipts WHERE deleted_at IS NULL AND kind <> 'transfer' AND date <= ?" + hufOnly(it)
+            return it.rawQuery(sql, arrayOf(iso)).use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }
+    }
+
+    private fun balanceText(b: MainBalance): String {
+        val text = if (b.currency == Currency.HUF) formatFt(b.total) else formatMoney(b.total, b.currency)
+        return if (b.others.isEmpty()) text else "$text + ${otherTotalsText(b.others)}"
+    }
+
+    private fun row(
+        context: Context,
+        name: String,
+        amount: String,
+        store: String? = null,
+    ): RemoteViews =
+        RemoteViews(context.packageName, R.layout.daily_total_row).apply {
+            setTextViewText(R.id.daily_total_name, name)
+            setTextViewText(R.id.daily_total_amount, amount)
+            if (store != null) {
+                setImageViewBitmap(R.id.daily_total_icon, storeIconBitmap(context, store))
+            } else {
+                setViewVisibility(R.id.daily_total_icon, View.GONE)
+            }
+        }
+
+    /** Opened up: the day's stores with their logos, the balance, and the month so far. */
+    private fun openedView(
+        context: Context,
+        title: String,
+        details: DayDetails,
+        balance: String?,
+        monthName: String,
+        note: String?,
+    ): RemoteViews =
+        RemoteViews(context.packageName, R.layout.daily_total).apply {
+            setTextViewText(R.id.daily_total_title, title)
+            val lines = storeLines(details.stores, MAX_STORES)
+            for (s in lines.shown) addView(R.id.daily_total_stores, row(context, s.store, formatFt(s.total), s.store))
+            if (lines.moreCount > 0) {
+                addView(R.id.daily_total_stores, row(context, "${lines.moreCount} more stores", formatFt(lines.moreTotal)))
+            }
+            if (balance != null) addView(R.id.daily_total_sums, row(context, "Balance", balance))
+            // Android cuts a notification off at 256 dp, and a note matters more than the month.
+            if (note == null) {
+                addView(R.id.daily_total_sums, row(context, "$monthName so far", formatFt(details.month)))
+                setViewVisibility(R.id.daily_total_note, View.GONE)
+            } else {
+                setTextViewText(R.id.daily_total_note, note)
+            }
+        }
+
+    /**
+     * Posts the notification for `iso`; returns the total it showed. As a [test] on a day without
+     * expenses it shows the last day that has some, so there is something to see.
+     */
     fun post(
         context: Context,
         iso: String,
+        test: Boolean = false,
     ): DayTotal {
-        val day = dayTotal(context, iso)
+        val shown = if (test) lastDayWithExpenses(context, iso) ?: iso else iso
+        val day = dayTotal(context, shown)
+        val details = dayDetails(context, shown)
         val pending = pendingWalletPayments(context, iso)
         ensureChannel(context)
 
-        val title = "Today's total expense is ${formatFt(day.total)}"
+        val (year, month, dayOfMonth) = shown.split("-")
+        val title = spentTitle(day.total, details.others, if (shown == iso) "today" else "on $dayOfMonth/$month/$year")
         val balance =
             try {
                 mainBalance(context)
@@ -323,16 +434,15 @@ object DailyTotalNotifier {
                 1 -> "Your ${passes[0]} ends tomorrow."
                 else -> "These passes end tomorrow: ${passes.joinToString(", ")}."
             }
-        val text =
-            listOfNotNull(
-                balance?.let(::balanceLine),
-                walletNote,
-                passNote,
-            ).joinToString("\n").ifEmpty { null }
+        val note = listOfNotNull(walletNote, passNote).joinToString("\n").ifEmpty { null }
+        val amount = balance?.let(::balanceText)
+        val monthName = DateFormatSymbols(Locale.US).months[month.toInt() - 1]
+        // One line while closed; Android shows the rest when the notification is opened up.
+        val text = amount?.let { "Balance $it" } ?: note ?: "$monthName so far ${formatFt(details.month)}"
 
         // Tapping opens Home on that day (`app/(tabs)/index.tsx` reads `?day=`).
         val open =
-            Intent(Intent.ACTION_VIEW, Uri.parse("snapspend:///?day=$iso"))
+            Intent(Intent.ACTION_VIEW, Uri.parse("snapspend:///?day=$shown"))
                 .setPackage(context.packageName)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tap =
@@ -349,14 +459,14 @@ object DailyTotalNotifier {
                 .setSmallIcon(R.drawable.snapspend_ic_receipt)
                 .setColor(0xFF2F6FED.toInt())
                 .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomBigContentView(openedView(context, title, details, amount, monthName, note))
                 .setContentIntent(tap)
                 .setAutoCancel(true)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setSound(soundUri(context)) // Android 7 (no channels); 8+ uses the channel's sound
-        if (text != null) {
-            builder.setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-        }
 
         val nm = NotificationManagerCompat.from(context)
         if (nm.areNotificationsEnabled()) {

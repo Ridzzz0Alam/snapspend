@@ -72,6 +72,14 @@ class Phase8DataTest {
             adjustments = emptyList(),
         )
 
+    private fun texts(view: android.view.View): List<String> =
+        when {
+            view.visibility != android.view.View.VISIBLE -> emptyList()
+            view is android.widget.TextView -> listOf(view.text.toString())
+            view is android.view.ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+
     @Test
     fun dailyTotalReadsRoomWithHufOnlyAndExcludesTransfersAndDeleted() {
         val db = fileDb()
@@ -145,6 +153,25 @@ class Phase8DataTest {
         assertEquals(listOf("BKV pass"), DailyTotalNotifier.passesEnding(context, "2026-12-17"))
         assertEquals(108_610L, DailyTotalNotifier.mainBalance(context)?.total)
         assertEquals("3,540 Ft", DailyTotalNotifier.formatFt(3540))
+        // The notification itself (D154): stores, balance, and the pass that ends the next day.
+        DailyTotalNotifier.post(context, "2026-12-16")
+        val shade = context.getSystemService(android.app.NotificationManager::class.java)
+        val posted = shade.activeNotifications.single().notification
+        assertEquals("1,390 Ft, 12.50 EUR spent today", posted.extras.getString("android.title"))
+        assertEquals("Balance 108,610 Ft", posted.extras.getString("android.text"))
+        assertEquals(
+            listOf(
+                "1,390 Ft, 12.50 EUR spent today",
+                "SPAR",
+                "890 Ft",
+                "Manual shop",
+                "500 Ft",
+                "Balance",
+                "108,610 Ft",
+                "Your BKV pass ends tomorrow.",
+            ),
+            texts(posted.bigContentView.apply(context, android.widget.FrameLayout(context))),
+        )
         context.deleteDatabase("snapspend-room.db")
     }
 

@@ -120,6 +120,9 @@ class ThemesTest {
                 "Jójó Market" to null,
                 "Sparkling Shop" to null,
                 "Kashmiri Bazar Debrecen" to null,
+                "Mcd Debrecen" to StoreLogo.MCDONALDS,
+                "Nyx*aloisdallmayrautomat" to StoreLogo.UNIDEB,
+                "Debreceni Egyetem" to StoreLogo.UNIDEB,
             )
         for ((store, logo) in expected) assertEquals(logo, storeVisual(store).logo, store)
     }
