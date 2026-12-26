@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.snapspend.app.SnapSpendApp
+import com.snapspend.app.data.WalletExpense
 import com.snapspend.app.data.db.LegacyImportResult
 import com.snapspend.app.data.parseStringSet
 import com.snapspend.app.data.prefs.PrefKeys
@@ -43,14 +44,14 @@ class ReceiptReminderReceiver : BroadcastReceiver() {
     private suspend fun remind(app: SnapSpendApp) {
         val container = app.container
         val keepBoth = parseStringSet(container.preferences.getString(PrefKeys.WALLET_KEEP_BOTH))
-        val payments =
-            ReceiptReminder.takeDue(app, container.database, keepBoth) {
-                check(container.initialize() !is LegacyImportResult.Failed)
-                container.walletImport.importNow()
-            }
         // With the app open the card at the top has told it (D150).
-        if (container.walletImport.isForeground) return
-        payments.forEach { ReceiptReminderNotifier.post(app, it) }
+        val post = { payment: WalletExpense ->
+            if (!container.walletImport.isForeground) ReceiptReminderNotifier.post(app, payment)
+        }
+        ReceiptReminder.takeDue(app, container.database, keepBoth, remind = post) {
+            check(container.initialize() !is LegacyImportResult.Failed)
+            container.walletImport.importNow()
+        }
     }
 
     private suspend fun noReceipt(

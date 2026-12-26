@@ -1,6 +1,7 @@
 package com.snapspend.app.wallet
 
 import android.content.Context
+import com.snapspend.app.media.writeAtomically
 import org.json.JSONObject
 import java.io.File
 
@@ -28,7 +29,7 @@ object WalletQueue {
             val existing = if (f.exists()) f.readLines().filter { it.isNotBlank() } else emptyList()
             if (existing.contains(line)) return
             val kept = (existing + line).takeLast(MAX_LINES)
-            f.writeText(kept.joinToString("\n", postfix = "\n"))
+            write(f, kept)
         }
     }
 
@@ -39,16 +40,25 @@ object WalletQueue {
         }
     }
 
-    /** Drops the first `count` lines (the ones the app has saved). */
+    private fun write(
+        file: File,
+        lines: List<String>,
+    ) = file.writeAtomically { it.write(lines.joinToString("\n", postfix = "\n").toByteArray()) }
+
+    /**
+     * Drops the lines the app has saved. By their text, not their number: a full queue may have lost
+     * its oldest lines since they were read. No two lines are the same.
+     */
     fun drop(
         context: Context,
-        count: Int,
+        handled: Collection<String>,
     ) {
         synchronized(lock) {
             val f = file(context)
             if (!f.exists()) return
-            val rest = f.readLines().filter { it.isNotBlank() }.drop(count)
-            if (rest.isEmpty()) f.delete() else f.writeText(rest.joinToString("\n", postfix = "\n"))
+            val done = handled.toSet()
+            val rest = f.readLines().filter { it.isNotBlank() }.filter { it !in done }
+            if (rest.isEmpty()) f.delete() else write(f, rest)
         }
     }
 }

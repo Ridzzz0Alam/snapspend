@@ -67,6 +67,24 @@ class ReceiptReminderTest {
     }
 
     @Test
+    fun `tries again when the import failed`() {
+        ReceiptReminder.onWalletNotification(context, payment(), paid)
+        assertEquals(emptyList(), due(paid + 10 * minute))
+        assertEquals(setOf("wallet|1"), ReceiptReminder.pending(context).keys)
+        // Not again at once, or the alarm would go round and round.
+        assertEquals(emptyList(), due(paid + 11 * minute, payment()))
+        assertEquals(listOf(650L), due(paid + 20 * minute, payment()).map { it.total })
+        assertEquals(emptyMap(), ReceiptReminder.pending(context))
+    }
+
+    @Test
+    fun `gives up on a payment that never arrives`() {
+        ReceiptReminder.onWalletNotification(context, payment(), paid)
+        due(paid + 13 * 60 * minute)
+        assertEquals(emptyMap(), ReceiptReminder.pending(context))
+    }
+
+    @Test
     fun `no reminder once the payment is marked`() {
         ReceiptReminder.onWalletNotification(context, payment(), paid)
         importWalletPayment(db, payment())

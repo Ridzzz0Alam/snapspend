@@ -32,6 +32,13 @@ object ReceiptReminder {
     /** Payments already planned: the listener sees a notification again each time it connects. */
     private const val KEY_SEEN = "seen"
     private const val MAX_SEEN = 100
+
+    /** Not before this time again, after an import that failed or was cut off. */
+    private const val KEY_RETRY_AT = "retry_at"
+    private const val RETRY_MS = 10 * 60_000L
+
+    /** A payment that never arrives in the database isn't tried for ever. */
+    private const val GIVE_UP_MS = 12 * 3_600_000L
     private val lock = Any()
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -85,7 +92,8 @@ object ReceiptReminder {
         val intent = Intent(context, ReceiptReminderReceiver::class.java).setAction(ACTION_FIRE)
         val alarm = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         alarms.cancel(alarm)
-        val next = pending(context).values.minOrNull() ?: return
+        val first = pending(context).values.minOrNull() ?: return
+        val next = maxOf(first, prefs(context).getLong(KEY_RETRY_AT, 0))
         // In steps, because OxygenOS delays alarms (D98).
         val at = DailyTotalScheduler.wakeAt(now, maxOf(next, now))
         if (DailyTotalScheduler.exactAllowed(context)) {
@@ -96,27 +104,45 @@ object ReceiptReminder {
     }
 
     /**
-     * Saves the payments that are due with [importPayments] and returns those that still need a
-     * receipt. Payments that look like a saved expense are left to the app, which asks to merge them.
+     * Saves the payments that are due with [importPayments], then calls [remind] with those that
+     * still need a receipt and returns them. Payments that look like a saved expense are left to the
+     * app, which asks to merge them. A payment is forgotten only after that, so when the import fails
+     * or Android stops the app meanwhile, it is tried again.
      */
     suspend fun takeDue(
         context: Context,
         db: SnapSpendDatabase,
         keepBoth: Set<String>,
         now: Long = System.currentTimeMillis(),
+        remind: (WalletExpense) -> Unit = {},
         importPayments: suspend () -> Unit,
     ): List<WalletExpense> {
-        val due =
-            synchronized(lock) {
-                val all = pending(context)
-                val due = all.filterValues { it <= now + DailyTotalScheduler.ON_TIME_MS }.keys
-                if (due.isNotEmpty()) savePending(context, all - due)
-                due
-            }
-        if (due.isEmpty() || !isEnabled(context)) return emptyList()
+        val soon = now + DailyTotalScheduler.ON_TIME_MS
+        if (prefs(context).getLong(KEY_RETRY_AT, 0) > soon) return emptyList()
+        val due = pending(context).filterValues { it <= soon }
+        if (due.isEmpty()) return emptyList()
+        if (!isEnabled(context)) {
+            forget(context, due.keys)
+            return emptyList()
+        }
+        // Set before the work, so there is an alarm left if Android stops the app during it.
+        prefs(context).edit().putLong(KEY_RETRY_AT, now + RETRY_MS).commit()
+        schedule(context, now)
         importPayments()
-        val ids = due.mapNotNull { db.receiptDao().findByWalletKey(it)?.id }.toSet()
+        val saved = due.keys.mapNotNull { key -> db.receiptDao().findByWalletKey(key)?.let { key to it.id } }.toMap()
         val duplicates = findWalletDuplicates(db, keepBoth).map { it.wallet.id }.toSet()
-        return listNeedsReceipt(db).filter { it.id in ids && it.id !in duplicates }
+        val waiting = listNeedsReceipt(db).filter { it.id in saved.values && it.id !in duplicates }
+        waiting.forEach(remind)
+        val tooOld = due.filterValues { now - it > GIVE_UP_MS }.keys
+        forget(context, saved.keys + tooOld)
+        if ((due.keys - saved.keys - tooOld).isEmpty()) prefs(context).edit().remove(KEY_RETRY_AT).apply()
+        return waiting
+    }
+
+    private fun forget(
+        context: Context,
+        keys: Set<String>,
+    ) {
+        synchronized(lock) { savePending(context, pending(context) - keys) }
     }
 }

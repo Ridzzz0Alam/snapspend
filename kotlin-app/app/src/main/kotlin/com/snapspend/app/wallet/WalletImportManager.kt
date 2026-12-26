@@ -51,7 +51,7 @@ class WalletImportManager(
                         }
                     if (lines.isEmpty()) return@withContext emptyList()
                     val out = importWalletQueue(db, lines)
-                    WalletQueue.drop(appContext, lines.size)
+                    WalletQueue.drop(appContext, lines)
                     out
                 } catch (_: Exception) {
                     emptyList()

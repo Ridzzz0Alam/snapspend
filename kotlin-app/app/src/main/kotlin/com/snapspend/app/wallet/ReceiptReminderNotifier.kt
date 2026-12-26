@@ -15,6 +15,8 @@ import com.snapspend.app.data.WalletExpense
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.app.data.listNeedsReceipt
 import com.snapspend.app.ui.components.storeIconBitmap
+import com.snapspend.core.money.Currency
+import com.snapspend.core.money.formatMoney
 
 /** "650 Ft at TEDi. No receipt yet." in Android's notification shade (D153). One per payment. */
 object ReceiptReminderNotifier {
@@ -40,7 +42,7 @@ object ReceiptReminderNotifier {
                 // In the data, so each payment has its own button.
                 .setData(Uri.parse("snapspend:///?receipt=${payment.id}"))
         val button = PendingIntent.getBroadcast(context, 0, noReceipt, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        show(context, payment.id, payment.store, payment.total, open) { addAction(0, "No receipt", button) }
+        show(context, payment.id, payment.store, amountText(payment), open) { addAction(0, "No receipt", button) }
     }
 
     /** From Settings: the newest payment that waits for a receipt, or a made up one. */
@@ -52,15 +54,23 @@ object ReceiptReminderNotifier {
         if (waiting != null) {
             post(context, waiting)
         } else {
-            show(context, EXAMPLE, "TESCO", 1_290, Intent(Intent.ACTION_VIEW, Uri.parse("snapspend:///"))) {}
+            show(context, EXAMPLE, "TESCO", DailyTotalNotifier.formatFt(1_290), Intent(Intent.ACTION_VIEW, Uri.parse("snapspend:///"))) {}
         }
     }
+
+    /** Null for a payment in a currency the app doesn't store: its forint amount isn't known yet. */
+    private fun amountText(payment: WalletExpense): String? =
+        when {
+            payment.total <= 0 -> null
+            payment.currency == Currency.HUF -> DailyTotalNotifier.formatFt(payment.total)
+            else -> formatMoney(payment.total, payment.currency)
+        }
 
     private fun show(
         context: Context,
         tag: String,
         store: String,
-        total: Long,
+        amount: String?,
         open: Intent,
         extra: NotificationCompat.Builder.() -> Unit,
     ) {
@@ -79,8 +89,7 @@ object ReceiptReminderNotifier {
                 .setSmallIcon(R.drawable.snapspend_ic_receipt)
                 .setLargeIcon(storeIconBitmap(context, store))
                 .setColor(0xFF2F6FED.toInt())
-                // A payment in another currency has no forint amount yet.
-                .setContentTitle(if (total > 0) "${DailyTotalNotifier.formatFt(total)} at $store" else store)
+                .setContentTitle(if (amount != null) "$amount at $store" else store)
                 .setContentText("No receipt yet. Tap to add it.")
                 .setContentIntent(tap)
                 .setAutoCancel(true)
