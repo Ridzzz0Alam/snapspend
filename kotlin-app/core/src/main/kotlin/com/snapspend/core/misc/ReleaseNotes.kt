@@ -22,6 +22,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
                 "The daily total lists the day's stores with their logos, your balance and the month so far.",
                 "Insights is now called Analytics.",
                 "Fine banknote lines on the balance card and the offline page instead of the honeycomb.",
+                "Home shows the days by week, with a small chart, the week's total and the logos of the stores. Latest lists every expense of the month.",
             ),
         ),
         ReleaseNote(

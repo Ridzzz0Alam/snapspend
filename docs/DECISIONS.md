@@ -560,3 +560,7 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
 - **D156. Insights is called Analytics** (owner's request 2026-12-26). Only the visible name changed; the code keeps `Insights`. Older entries say Insights.
 - **D157. Banknote lines instead of the honeycomb** (owner's request 2026-12-26: a honeycomb doesn't suit a finance app; changes the look of D150). The cards with the big amount on Home and Analytics have fine crossing waves that fade out behind the amount. The offline page has a banknote rosette with the same outward wave, green when back online. Colours are the same.
   - A honeycomb behind every screen was tried the same day and taken out again: patterns behind the content make headings harder to read. Screens keep a plain background.
+- **D158. Days by week on Home** (owner's request 2026-12-26: the list of dates looked dull). One card per week, Monday to Sunday and cut at the month: its name or dates, seven bars in the colours of the days, and the total. A line joins the days.
+  - **A day** has its name (Today, Yesterday, Wednesday), the logos of its stores and the amount. The full date stood there twice and is gone; the share of the month shows when the day is open. Tapping, "Copy day" and the Daily Log lines are as before (D86).
+  - **Bars** compare forints with the biggest day of that week. A day with only EUR or USD has the smallest bar, as nothing is converted (D117).
+  - **Latest** lists all expenses of the month; "Show all" is gone.
