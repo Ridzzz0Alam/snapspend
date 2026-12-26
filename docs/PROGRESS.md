@@ -7,7 +7,7 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 
 **Where we stopped:** version **2.6.0** (versionCode 13, D149 to D151: offline notice and page, new notifications as a card at the top, smaller buttons) is on `main` and released as `v2026.12.26`, the same APK as on the OnePlus. Not seen on a phone yet: the offline card and page while really offline, and the notification card with a real new payment. The owner also wants to go on with the design of the notifications (the Notifications screen, the 23:30 one, an Android one for a payment without a receipt); ask which.
 
-**Since the release, not released yet:** store logos (D152), the receipt reminder (D153), the new daily total (D154) more shop logos (D155), Analytics (D156) the banknote lines (D157) and the days by week (D158, D159) are committed and on the OnePlus as 2.7.0. The owner wants each change installed and committed, and the version list, push and release once, when they call it a day.
+**Since the release, not released yet:** store logos (D152), the receipt reminder (D153), the new daily total (D154) more shop logos (D155, D160), Analytics (D156) the banknote lines (D157) and the days by week (D158, D159) are committed and on the OnePlus as 2.7.0. The owner wants each change installed and committed, and the version list, push and release once, when they call it a day.
 
 Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 

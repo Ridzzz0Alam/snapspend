@@ -44,6 +44,7 @@ fun storeLogoRes(logo: StoreLogo): Int =
         StoreLogo.MARKET_POINT -> R.drawable.store_market_point
         StoreLogo.JO_ASIA -> R.drawable.store_jo_asia
         StoreLogo.MAV -> R.drawable.store_mav
+        StoreLogo.ASIA_MART -> R.drawable.store_asia_mart
     }
 
 /** The store's logo, or its initials, in a circle, for Android's own notifications. */
