@@ -1,6 +1,6 @@
 # Changelog
 
-The same texts as Settings, What's new. Builds before 2.1.1 were all called 1.0.0.
+The same texts as Settings, What's new. Every version has a [release](https://github.com/Ridzzz0Alam/snapspend/releases) with its APK.
 
 ## [2.7.0] - Unreleased
 
@@ -61,26 +61,63 @@ The same texts as Settings, What's new. Builds before 2.1.1 were all called 1.0.
 - Expenses show the real card number instead of the Google Wallet one.
 - New app icon.
 
-## [1.0.0] - 2026-12-11
+## [1.10.1] - 2026-12-11
+
+- Smaller buttons on notifications.
+- Texts in the whole app have one size and weight.
+
+## [1.10.0] - 2026-12-11
+
+- Expenses in EUR and USD, kept apart from the forint totals.
+- Add expense asks for the item first, then the category and store.
+- The time is filled in by itself and shown as AM or PM.
+- Daily Log, Insights, Items and Settings in the new style.
+
+## [1.9.0] - 2026-12-11
 
 - New look for the whole app, with a bottom bar and a raised + button.
-- Add expense asks for the item first, then the category and store.
-- Expenses in EUR and USD, kept apart from the forint totals.
-- Smaller buttons on notifications.
+- Home is an overview with the day list.
 
-## [1.0.0] - 2026-12-09
+## [1.8.0] - 2026-12-09
+
+- Match a payment with a receipt photo from either phone via From Cloud.
+- Receipt photos that are no longer on the phone load from the cloud.
+
+## [1.7.0] - 2026-12-09
+
+- Transfers and passes, with a reminder before a pass ends.
+- Eight new categories.
+
+## [1.6.0] - 2026-12-09
+
+- System, light and dark mode.
+- The refreshed look on Daily Log, Items, Insights, Settings and Sync.
+
+## [1.5.0] - 2026-12-09
+
+- New notifications pop up once when you open the app.
+- Icons for stores, and redesigned Settings.
+
+## [1.4.0] - 2026-12-09
 
 - A bell on Home for Google Wallet payments that need a receipt or may be counted twice.
 - Google Wallet payments wait 3 minutes, so a receipt scanned right away is linked to them.
-- Match a payment with a receipt photo from either phone via From Cloud.
-- Transfers and passes, with a reminder before a pass ends.
-- Eight new categories.
-- System, light and dark mode.
+
+## [1.3.0] - 2026-12-01
+
+- New Home with the main balance, the month's expenses and round buttons.
+
+## [1.2.0] - 2026-12-01
+
+- Main balance with Set balance and Add money, synced between phones.
+
+## [1.1.0] - 2026-12-01
+
+- Scan receipt, From gallery and Add expense on Home.
+- Receipt photos to compare when you match a Google Wallet payment.
 
 ## [1.0.0] - 2026-12-01
 
-- Main balance with Set balance and Add money.
 - Daily total notification at 23:30.
-- Scan receipt, From gallery and Add expense on Home.
 - Match a Google Wallet payment with a saved expense, and a check for duplicates.
 - Keep receipt photos for 1 month or 3 months.

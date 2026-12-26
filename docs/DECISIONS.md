@@ -582,3 +582,26 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **`USE_EXACT_ALARM`** stays: Google Play limits it, but the app is never in a store.
   - **Limits in sync:** at most 2,000 items and adjustments per receipt, 20,000 characters per text, 1,000,000 for the AI's raw answer. Requests over 2 MB are cut off while reading, also without a Content-Length.
 - **D165. Releases named by version** (owner's request 2026-12-26: like github.com/AdAway/AdAway). Tag `v2.7.0`, title "Version 2.7.0", file `SnapSpend-2.7.0-20261226.apk`, a short list as notes, and a `CHANGELOG.md` with the newest version marked "Unreleased" until its release. Patch is for fixes, minor for features, major for a big rework. Starts with 2.7.0; up to 2.6.0 the tags are dates.
+- **D166. All releases renumbered from 1.0.0** (owner's request 2026-12-26; changes D148 and the last sentence of D165). The first 12 releases all called themselves 1.0.0; they are 1.0.0 to 1.10.1 now, so their APKs still show 1.0.0 inside. From the Kotlin app on, the number inside the APK is kept. 2.0.0, 2.2.0 and others in between never had a release. Commits, APKs and dates are unchanged. Older entries in `docs/` use the old tags:
+
+  | Old tag | Now |
+  |---|---|
+  | `v2026.12.01` | `v1.0.0` |
+  | `v2026.12.01.2` | `v1.1.0` |
+  | `v2026.12.01.3` | `v1.2.0` |
+  | `v2026.12.01.4` | `v1.3.0` |
+  | `v2026.12.09` | `v1.4.0` |
+  | `v2026.12.09.2` | `v1.5.0` |
+  | `v2026.12.09.3` | `v1.6.0` |
+  | `v2026.12.09.4` | `v1.7.0` |
+  | `v2026.12.09.5` | `v1.8.0` |
+  | `v2026.12.11` | `v1.9.0` |
+  | `v2026.12.11.2` | `v1.10.0` |
+  | `v2026.12.11.3` | `v1.10.1` |
+  | `v2026.12.17` | `v2.1.1` |
+  | `v2026.12.17.2` | `v2.3.0` |
+  | `v2026.12.18` | `v2.3.1` |
+  | `v2026.12.18.2` | `v2.3.2` |
+  | `v2026.12.22` | `v2.4.0` |
+  | `v2026.12.22.2` | `v2.5.0` |
+  | `v2026.12.26` | `v2.6.0` |

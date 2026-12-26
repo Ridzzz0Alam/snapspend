@@ -9,7 +9,7 @@ data class ReleaseNote(
 
 /**
  * Every version, newest first. The first entry must be the version in `app/build.gradle.kts` (a test checks it).
- * Before the Kotlin app every build was called 1.0.0, so those are listed per day.
+ * Before the Kotlin app every build called itself 1.0.0; those got their own numbers later (D166).
  */
 val RELEASE_NOTES: List<ReleaseNote> =
     listOf(
@@ -97,34 +97,98 @@ val RELEASE_NOTES: List<ReleaseNote> =
             ),
         ),
         ReleaseNote(
-            "1.0.0",
+            "1.10.1",
             "2026-12-11",
             listOf(
-                "New look for the whole app, with a bottom bar and a raised + button.",
-                "Add expense asks for the item first, then the category and store.",
-                "Expenses in EUR and USD, kept apart from the forint totals.",
                 "Smaller buttons on notifications.",
+                "Texts in the whole app have one size and weight.",
             ),
         ),
         ReleaseNote(
-            "1.0.0",
+            "1.10.0",
+            "2026-12-11",
+            listOf(
+                "Expenses in EUR and USD, kept apart from the forint totals.",
+                "Add expense asks for the item first, then the category and store.",
+                "The time is filled in by itself and shown as AM or PM.",
+                "Daily Log, Insights, Items and Settings in the new style.",
+            ),
+        ),
+        ReleaseNote(
+            "1.9.0",
+            "2026-12-11",
+            listOf(
+                "New look for the whole app, with a bottom bar and a raised + button.",
+                "Home is an overview with the day list.",
+            ),
+        ),
+        ReleaseNote(
+            "1.8.0",
+            "2026-12-09",
+            listOf(
+                "Match a payment with a receipt photo from either phone via From Cloud.",
+                "Receipt photos that are no longer on the phone load from the cloud.",
+            ),
+        ),
+        ReleaseNote(
+            "1.7.0",
+            "2026-12-09",
+            listOf(
+                "Transfers and passes, with a reminder before a pass ends.",
+                "Eight new categories.",
+            ),
+        ),
+        ReleaseNote(
+            "1.6.0",
+            "2026-12-09",
+            listOf(
+                "System, light and dark mode.",
+                "The refreshed look on Daily Log, Items, Insights, Settings and Sync.",
+            ),
+        ),
+        ReleaseNote(
+            "1.5.0",
+            "2026-12-09",
+            listOf(
+                "New notifications pop up once when you open the app.",
+                "Icons for stores, and redesigned Settings.",
+            ),
+        ),
+        ReleaseNote(
+            "1.4.0",
             "2026-12-09",
             listOf(
                 "A bell on Home for Google Wallet payments that need a receipt or may be counted twice.",
                 "Google Wallet payments wait 3 minutes, so a receipt scanned right away is linked to them.",
-                "Match a payment with a receipt photo from either phone via From Cloud.",
-                "Transfers and passes, with a reminder before a pass ends.",
-                "Eight new categories.",
-                "System, light and dark mode.",
+            ),
+        ),
+        ReleaseNote(
+            "1.3.0",
+            "2026-12-01",
+            listOf(
+                "New Home with the main balance, the month's expenses and round buttons.",
+            ),
+        ),
+        ReleaseNote(
+            "1.2.0",
+            "2026-12-01",
+            listOf(
+                "Main balance with Set balance and Add money, synced between phones.",
+            ),
+        ),
+        ReleaseNote(
+            "1.1.0",
+            "2026-12-01",
+            listOf(
+                "Scan receipt, From gallery and Add expense on Home.",
+                "Receipt photos to compare when you match a Google Wallet payment.",
             ),
         ),
         ReleaseNote(
             "1.0.0",
             "2026-12-01",
             listOf(
-                "Main balance with Set balance and Add money.",
                 "Daily total notification at 23:30.",
-                "Scan receipt, From gallery and Add expense on Home.",
                 "Match a Google Wallet payment with a saved expense, and a check for duplicates.",
                 "Keep receipt photos for 1 month or 3 months.",
             ),
