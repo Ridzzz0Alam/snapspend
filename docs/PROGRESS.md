@@ -212,7 +212,7 @@ Revolut, Skrill and Wise had no last 4 digits when last seen, so Paid with can't
 **Owner's working preferences**
 - At the end of every phase, give the owner a list of files **added / changed** in that phase (e.g. `git diff --stat <commit before phase>..HEAD`), grouped, with a one-line note per file. Point out which files are worth reviewing and which are generated.
 - Ask the owner to test on the phone before ticking UI items; tick and commit once confirmed.
-- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (README "Publish a release", tag `v2.7.0`, title "Version 2.7.0", D165) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
+- Once the owner confirms a change on the phone: commit, push, and publish a new GitHub Release (`docs/DEVELOPMENT.md` "Publish a release", tag `v2.7.0`, title "Version 2.7.0", D165) so the S23 can install it. Deploy the Worker first if the sync document or the Neon schema changed.
 - Commits are conventional and small, pushed to `origin main`, with **no AI attribution**.
 
 **State checks**
