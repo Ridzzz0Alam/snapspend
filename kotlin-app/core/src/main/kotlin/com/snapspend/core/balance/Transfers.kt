@@ -1,7 +1,8 @@
 package com.snapspend.core.balance
 
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatMinorUnits
+import com.snapspend.core.money.formatMoney
 
 data class TransferLike(
     val printedTotal: Long,
@@ -38,9 +39,12 @@ fun receivedText(t: TransferLike): String? {
 }
 
 /** One line under a transfer: `Sent 50,000.00 Ft, fee 1,500.00 Ft, 25,000.50 BDT received`. */
-fun transferDetail(t: TransferLike): String {
-    val parts = mutableListOf("Sent ${formatFt(amountSent(t))}")
-    if ((t.transferFee ?: 0) != 0L) parts.add("fee ${formatFt(t.transferFee!!)}")
+fun transferDetail(
+    t: TransferLike,
+    currency: Currency = Currency.HUF,
+): String {
+    val parts = mutableListOf("Sent ${formatMoney(amountSent(t), currency)}")
+    if ((t.transferFee ?: 0) != 0L) parts.add("fee ${formatMoney(t.transferFee!!, currency)}")
     val received = receivedText(t)
     if (received != null) parts.add("$received received")
     return parts.joinToString(", ")

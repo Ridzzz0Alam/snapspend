@@ -1,5 +1,6 @@
 package com.snapspend.core.wallet
 
+import com.snapspend.core.money.Currency
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -221,5 +222,14 @@ class WalletTest {
     fun readyWalletLinesAcceptsAnotherDelay() {
         assertEquals(1, readyWalletLines(listOf(line(1.0)), now, 0L))
         assertEquals(0, readyWalletLines(listOf(line(1.0)), now, 2 * 60_000L))
+    }
+
+    @Test
+    fun theSameNumberInAnotherCurrencyIsNoMatch() {
+        val huf = MatchableExpense("a", "SPAR", "2026-12-01", null, 1250)
+        val eur = huf.copy(id = "b", currency = Currency.EUR)
+        assertEquals(listOf(huf), exactMatches(1250.0, "2026-12-01", listOf(huf, eur)))
+        assertEquals(listOf(eur), exactMatches(1250.0, "2026-12-01", listOf(huf, eur), Currency.EUR))
+        assertEquals(listOf(eur), nearMatches("SPAR", 1300.0, "2026-12-01", listOf(huf, eur), Currency.EUR))
     }
 }

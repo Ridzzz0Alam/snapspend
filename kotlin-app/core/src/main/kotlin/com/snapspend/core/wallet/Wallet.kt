@@ -1,5 +1,7 @@
 package com.snapspend.core.wallet
 
+import com.snapspend.core.money.Currency
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.text.JS_SPACE
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -15,7 +17,9 @@ data class MatchableExpense(
     val store: String,
     val date: String,
     val time: String?,
+    /** In minor units of [currency]. */
     val total: Long,
+    val currency: Currency = Currency.HUF,
 )
 
 data class RawWalletNotification(
@@ -205,11 +209,21 @@ fun daysApart(
     b: String,
 ): Long = Math.abs(dayNumber(a) - dayNumber(b))
 
+/** The amount in whole forints or cents, or null for a currency the app doesn't store. */
+fun minorAmount(payment: WalletPayment): Long? =
+    when (payment.currency) {
+        Currency.HUF.name -> Math.round(payment.amount)
+        Currency.EUR.name, Currency.USD.name -> Math.round(payment.amount * 100)
+        else -> null
+    }
+
+/** Same amount in the same currency: 1250 can be 1,250 Ft or 12.50 EUR. */
 fun exactMatches(
     amount: Double,
     date: String,
     candidates: List<MatchableExpense>,
-): List<MatchableExpense> = candidates.filter { it.total.toDouble() == amount && daysApart(it.date, date) <= 1L }
+    currency: Currency = Currency.HUF,
+): List<MatchableExpense> = candidates.filter { it.currency == currency && it.total.toDouble() == amount && daysApart(it.date, date) <= 1L }
 
 private fun sameStore(
     a: String,
@@ -226,21 +240,22 @@ fun nearMatches(
     amount: Double,
     date: String,
     candidates: List<MatchableExpense>,
+    currency: Currency = Currency.HUF,
 ): List<MatchableExpense> =
     candidates.filter {
-        it.total.toDouble() != amount && it.date == date && sameStore(it.store, store)
+        it.currency == currency &&
+            it.total.toDouble() != amount &&
+            it.date == date &&
+            sameStore(it.store, store)
     }
 
-fun describeWalletMatch(
-    c: MatchableExpense,
-    formatFt: (Long) -> String,
-): String {
+fun describeWalletMatch(c: MatchableExpense): String {
     val parts = c.date.split("-")
     val y = parts.getOrElse(0) { "" }
     val m = parts.getOrElse(1) { "" }
     val d = parts.getOrElse(2) { "" }
     val time = c.time?.let { " $it" } ?: ""
-    return "${c.store}, $d/$m/$y$time, ${formatFt(c.total)}"
+    return "${c.store}, $d/$m/$y$time, ${formatMoney(c.total, c.currency)}"
 }
 
 private val QUEUE_JSON = Json { isLenient = false }

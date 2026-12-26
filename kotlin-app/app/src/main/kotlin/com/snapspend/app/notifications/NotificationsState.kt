@@ -10,10 +10,10 @@ import com.snapspend.app.data.findWalletDuplicates
 import com.snapspend.app.data.listNeedsReceipt
 import com.snapspend.app.data.parseStringSet
 import com.snapspend.app.data.prefs.PrefKeys
+import com.snapspend.app.data.toMatchable
 import com.snapspend.core.misc.AppNotification
 import com.snapspend.core.misc.DuplicateCandidate
 import com.snapspend.core.misc.buildNotifications
-import com.snapspend.core.wallet.MatchableExpense
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,20 +23,11 @@ fun buildWalletNotifications(
 ): List<AppNotification> {
     val skip = parseStringSet(keepBothRaw)
     val needs =
-        listNeedsReceipt(db).map {
-            MatchableExpense(it.id, it.store, it.date, it.time, it.total)
-        }
+        listNeedsReceipt(db).map { it.toMatchable() }
     val duplicates =
         findWalletDuplicates(db, skip).map { duplicate ->
             DuplicateCandidate(
-                wallet =
-                    MatchableExpense(
-                        duplicate.wallet.id,
-                        duplicate.wallet.store,
-                        duplicate.wallet.date,
-                        duplicate.wallet.time,
-                        duplicate.wallet.total,
-                    ),
+                wallet = duplicate.wallet.toMatchable(),
                 receipts = duplicate.receipts,
             )
         }

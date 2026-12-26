@@ -49,8 +49,10 @@ private fun reassign(
     if (ids.isEmpty()) return 0
     db.itemDao().reassignCategory(from, to)
     db.receiptDao().reassignReceiptCategory(from, to)
-    db.receiptDao().bumpUpdatedAt(ids, now)
-    return db.receiptDao().liveCountByIds(ids)
+    return ids.chunked(MAX_SQL_IDS).sumOf { part ->
+        db.receiptDao().bumpUpdatedAt(part, now)
+        db.receiptDao().liveCountByIds(part)
+    }
 }
 
 fun categoryUsage(
@@ -224,8 +226,7 @@ fun applyAliasToReceipts(
 ): Int =
     db.inTx {
         val ids = receiptsWithStore(db, alias.raw)
-        if (ids.isNotEmpty()) {
-            db.receiptDao().updateStoreForIds(ids, cleanName(alias.canonical), now())
-        }
+        val at = now()
+        ids.chunked(MAX_SQL_IDS).forEach { db.receiptDao().updateStoreForIds(it, cleanName(alias.canonical), at) }
         ids.size
     }

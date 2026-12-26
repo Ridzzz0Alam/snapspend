@@ -1,6 +1,8 @@
 package com.snapspend.core.misc
 
+import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.wallet.MatchableExpense
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,5 +146,14 @@ class NotificationsTest {
         assertEquals("", daysAgo("2026-12-25", "2026-12-26"))
         assertEquals("3 days ago", daysAgo("2026-12-23", "2026-12-26"))
         assertEquals("", daysAgo("2026-12-28", "2026-12-26"))
+    }
+
+    @Test
+    fun `euros aren't shown or added as forints`() {
+        val forints = AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:a", pay("a"))
+        val euros = AppNotification(NotificationKind.NEEDS_RECEIPT, "needs:b", pay("b").copy(total = 1250, currency = Currency.EUR))
+        val main = notificationSummary(listOf(forints, euros))?.main
+        assertEquals("${formatFt(958)} + ${formatMoney(1250, Currency.EUR)}", main)
+        assertEquals("Store b, ${formatMoney(1250, Currency.EUR)}", notificationNotice(listOf(euros))?.text)
     }
 }

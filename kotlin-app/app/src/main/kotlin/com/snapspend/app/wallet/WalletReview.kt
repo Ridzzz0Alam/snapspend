@@ -10,10 +10,10 @@ import com.snapspend.app.data.parseStringList
 import com.snapspend.app.data.parseStringSet
 import com.snapspend.app.data.prefs.AppPreferences
 import com.snapspend.app.data.prefs.PrefKeys
+import com.snapspend.app.data.toMatchable
 import com.snapspend.app.ui.components.AlertButton
 import com.snapspend.app.ui.components.AlertButtonStyle
 import com.snapspend.app.ui.components.Dialogs
-import com.snapspend.core.money.formatFt
 import com.snapspend.core.wallet.MatchableExpense
 import com.snapspend.core.wallet.describeWalletMatch
 import kotlinx.coroutines.CoroutineScope
@@ -51,11 +51,7 @@ suspend fun listWalletDuplicates(
     }
 }
 
-private fun line(w: WalletExpense): String =
-    describeWalletMatch(
-        MatchableExpense(w.id, w.store, w.date, w.time, w.total),
-        ::formatFt,
-    )
+private fun line(w: WalletExpense): String = describeWalletMatch(w.toMatchable())
 
 private fun shortLabel(e: MatchableExpense): String {
     val parts = e.date.split('-')
@@ -112,7 +108,7 @@ fun reviewWalletDuplicates(
                             title = "Same purchase?",
                             message =
                                 "Google Wallet\n${line(dup.wallet)}\n\nSaved expense\n" +
-                                    "${describeWalletMatch(r, ::formatFt)}\n\n" +
+                                    "${describeWalletMatch(r)}\n\n" +
                                     "Merge so it's counted once?",
                             buttons =
                                 listOf(

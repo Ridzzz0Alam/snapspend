@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.StoredReceipt
+import com.snapspend.app.data.fitsCurrency
 import com.snapspend.app.data.getReceipt
 import com.snapspend.app.data.listGalleryRows
 import com.snapspend.app.data.mergeWalletIntoReceipt
@@ -64,7 +65,8 @@ import com.snapspend.core.misc.GalleryMonth
 import com.snapspend.core.misc.GalleryTile
 import com.snapspend.core.misc.buildGallery
 import com.snapspend.core.misc.photoCountLabel
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.currencyOf
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.totals.monthLabel
 import com.snapspend.core.totals.receiptTotal
 import kotlinx.coroutines.Dispatchers
@@ -87,9 +89,11 @@ fun WalletCloudScreen(
     val scope = rememberCoroutineScope()
     val version by db.receiptDao().liveVersionFlow().collectAsStateWithLifecycle(initialValue = "")
     var attempt by remember { mutableStateOf(0) }
+    var loaded by remember(id) { mutableStateOf(false) }
     val wallet by
         produceState<StoredReceipt?>(initialValue = null, id) {
             value = withContext(Dispatchers.IO) { if (id.isEmpty()) null else getReceipt(db, id) }
+            loaded = true
         }
     val months by
         produceState<List<GalleryMonth>>(initialValue = emptyList(), version, attempt) {
@@ -112,11 +116,11 @@ fun WalletCloudScreen(
     val currentWallet = wallet
     Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
         TopBar(title = "From Cloud", onBack = onBack)
-        if (currentWallet == null) {
+        if (!loaded) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.primary)
             }
-        } else if (currentWallet.walletKey == null) {
+        } else if (currentWallet?.walletKey == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 SnapText(text = "This payment no longer exists.")
             }
@@ -145,15 +149,29 @@ fun WalletCloudScreen(
                 scope.launch {
                     val r = withContext(Dispatchers.IO) { getReceipt(db, tile.receiptId) } ?: return@launch
                     val total = receiptTotal(r.toReceiptData())
+                    val currency = currencyOf(r.currency)
+                    if (!fitsCurrency(currentWallet, r)) {
+                        Dialogs.showAlert(
+                            title = "Different currency",
+                            message =
+                                "This expense is in ${currency.name}, the payment in ${currentWallet.currency}. " +
+                                    "They can't be the same purchase.",
+                            buttons = viewButtons + AlertButton("OK", AlertButtonStyle.CANCEL),
+                        )
+                        return@launch
+                    }
                     val differs = r.printedTotal != currentWallet.printedTotal
                     Dialogs.showAlert(
                         title = "Use this receipt?",
                         message =
-                            "${r.store}, ${formatFt(total)}, ${whenText(r)}\n\n" +
-                                "Merges the ${formatFt(currentWallet.printedTotal)} Wallet payment into this expense." +
+                            "${r.store}, ${formatMoney(total, currency)}, ${whenText(r)}\n\n" +
+                                "Merges the ${formatMoney(
+                                    currentWallet.printedTotal,
+                                    currencyOf(currentWallet.currency),
+                                )} Wallet payment into this expense." +
                                 (
                                     if (differs) {
-                                        "\n\nAmounts differ. Keeps ${formatFt(total)}."
+                                        "\n\nAmounts differ. Keeps ${formatMoney(total, currency)}."
                                     } else {
                                         ""
                                     }
@@ -219,7 +237,7 @@ fun WalletCloudScreen(
                             fontWeight = 600,
                         )
                         SnapText(
-                            text = formatFt(currentWallet.printedTotal),
+                            text = formatMoney(currentWallet.printedTotal, currencyOf(currentWallet.currency)),
                             color = c.text,
                             fontSize = 28f,
                             fontWeight = 700,

@@ -52,7 +52,8 @@ import com.snapspend.app.ui.components.StoreAvatar
 import com.snapspend.app.ui.components.TopBar
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.core.format.formatLogDate
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.currencyOf
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.totals.receiptTotal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,9 +85,11 @@ fun WalletMatchScreen(
     val c = LocalSnapPalette.current
     val db = container.database
     val scope = rememberCoroutineScope()
+    var loaded by remember(id) { mutableStateOf(false) }
     val wallet by
         produceState<StoredReceipt?>(initialValue = null, id) {
             value = withContext(Dispatchers.IO) { if (id.isEmpty()) null else getReceipt(db, id) }
+            loaded = true
         }
     var days by remember { mutableIntStateOf(7) }
     var candidates by remember { mutableStateOf<List<StoredReceipt>?>(null) }
@@ -101,11 +104,11 @@ fun WalletMatchScreen(
     val currentWallet = wallet
     Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
         TopBar(title = "Match a saved expense", onBack = onBack)
-        if (currentWallet == null) {
+        if (!loaded) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.primary)
             }
-        } else if (currentWallet.walletKey == null) {
+        } else if (currentWallet?.walletKey == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 SnapText(text = "This payment no longer exists.")
             }
@@ -144,7 +147,7 @@ fun WalletMatchScreen(
                         fontWeight = 600,
                     )
                     SnapText(
-                        text = formatFt(currentWallet.printedTotal),
+                        text = formatMoney(currentWallet.printedTotal, currencyOf(currentWallet.currency)),
                         color = c.text,
                         fontSize = 28f,
                         fontWeight = 700,
@@ -204,17 +207,21 @@ fun WalletMatchScreen(
                         val photos = remember(item.imagePaths) { localPhotoUris(item.imagePaths) }
                         val same = item.printedTotal == currentWallet.printedTotal
                         val total = receiptTotal(item.toReceiptData())
+                        val currency = currencyOf(item.currency)
 
                         fun confirm() {
                             val differs = item.printedTotal != currentWallet.printedTotal
                             Dialogs.showAlert(
                                 title = "Match this expense?",
                                 message =
-                                    "${item.store}, ${formatFt(total)}, ${whenText(item)}\n\n" +
-                                        "Merges the ${formatFt(currentWallet.printedTotal)} Wallet payment into it." +
+                                    "${item.store}, ${formatMoney(total, currency)}, ${whenText(item)}\n\n" +
+                                        "Merges the ${formatMoney(
+                                            currentWallet.printedTotal,
+                                            currencyOf(currentWallet.currency),
+                                        )} Wallet payment into it." +
                                         (
                                             if (differs) {
-                                                "\n\nAmounts differ. Keeps ${formatFt(total)}."
+                                                "\n\nAmounts differ. Keeps ${formatMoney(total, currency)}."
                                             } else {
                                                 ""
                                             }
@@ -254,7 +261,7 @@ fun WalletMatchScreen(
                                     ).clickable(role = Role.Button) { confirm() }
                                     .semantics {
                                         contentDescription =
-                                            "${item.store}, ${formatFt(total)}, ${whenText(item)}. Match"
+                                            "${item.store}, ${formatMoney(total, currency)}, ${whenText(item)}. Match"
                                     }.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -326,7 +333,7 @@ fun WalletMatchScreen(
                                 }
                             }
                             SnapText(
-                                text = formatFt(total),
+                                text = formatMoney(total, currency),
                                 color = c.text,
                                 fontSize = 16f,
                                 fontWeight = 600,

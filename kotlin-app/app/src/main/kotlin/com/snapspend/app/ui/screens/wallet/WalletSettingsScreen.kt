@@ -43,7 +43,7 @@ import com.snapspend.app.wallet.ReceiptReminder
 import com.snapspend.app.wallet.ReceiptReminderNotifier
 import com.snapspend.app.wallet.reviewWalletDuplicates
 import com.snapspend.core.format.formatLogDate
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -248,7 +248,7 @@ fun WalletSettingsScreen(
                         if (index > 0) SettingsDivider()
                         SettingsRow(
                             store = w.store,
-                            title = "${w.store}, ${formatFt(w.total)}",
+                            title = "${w.store}, ${formatMoney(w.total, w.currency)}",
                             subtitle =
                                 formatLogDate(w.date) +
                                     (if (w.time != null) " at ${w.time}" else ""),

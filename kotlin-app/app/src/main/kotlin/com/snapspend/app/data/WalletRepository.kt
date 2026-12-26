@@ -3,6 +3,8 @@ package com.snapspend.app.data
 import com.snapspend.app.data.db.ReceiptEntity
 import com.snapspend.app.data.db.SnapSpendDatabase
 import com.snapspend.core.items.FALLBACK_CATEGORY
+import com.snapspend.core.money.Currency
+import com.snapspend.core.money.currencyOf
 import com.snapspend.core.text.LOCALE_ORDER
 import com.snapspend.core.text.jsTrim
 import com.snapspend.core.wallet.MatchableExpense
@@ -11,6 +13,7 @@ import com.snapspend.core.wallet.StoreAlias
 import com.snapspend.core.wallet.WalletPayment
 import com.snapspend.core.wallet.daysApart
 import com.snapspend.core.wallet.exactMatches
+import com.snapspend.core.wallet.minorAmount
 import com.snapspend.core.wallet.nearMatches
 import com.snapspend.core.wallet.parseWalletNotification
 import com.snapspend.core.wallet.storeFromDescriptor
@@ -63,6 +66,7 @@ private fun unlinkedReceipts(
             date = r.date,
             time = r.time,
             total = r.printedTotal,
+            currency = currencyOf(r.currency),
         )
     }
 
@@ -93,10 +97,12 @@ fun importWalletPayment(
     if (knownWalletKey(db, payment.walletKey)) return WalletImportOutcome(WalletImportKind.DUPLICATE)
     if (payment.refund) return WalletImportOutcome(WalletImportKind.REFUND)
 
-    val huf = payment.currency == "HUF"
-    if (huf) {
+    // Null for a currency the app doesn't store, such as GBP.
+    val amount = minorAmount(payment)
+    val currency = if (amount == null) Currency.HUF else currencyOf(payment.currency)
+    if (amount != null) {
         val near = unlinkedReceipts(db, shiftDay(payment.date, -1), shiftDay(payment.date, 1))
-        val matches = exactMatches(payment.amount, payment.date, near)
+        val matches = exactMatches(amount.toDouble(), payment.date, near, currency)
         if (matches.size == 1) {
             val id = matches[0].id
             val now = deps.now()
@@ -126,17 +132,18 @@ fun importWalletPayment(
             store = store,
             date = payment.date,
             time = payment.time,
-            printedTotal = if (huf) payment.amount.toLong() else 0L,
+            printedTotal = amount ?: 0L,
             cardLast4 = payment.cardLast4,
             paymentMethod = "card",
             note =
-                if (huf) {
+                if (amount != null) {
                     null
                 } else {
                     "Paid ${payment.currency} ${numberText(payment.amount)} by Google Wallet: " +
                         "enter the forint amount."
                 },
             category = lastCategoryForStore(db, store),
+            currency = currency.name,
             items = emptyList(),
             adjustments = emptyList(),
         )
@@ -223,10 +230,11 @@ data class WalletExpense(
     val time: String?,
     val total: Long,
     val walletDescriptor: String?,
+    val currency: Currency = Currency.HUF,
 )
 
-private fun WalletExpense.toMatchable(): MatchableExpense =
-    MatchableExpense(id = id, store = store, date = date, time = time, total = total)
+fun WalletExpense.toMatchable(): MatchableExpense =
+    MatchableExpense(id = id, store = store, date = date, time = time, total = total, currency = currency)
 
 fun listNeedsReceipt(db: SnapSpendDatabase): List<WalletExpense> =
     db.receiptDao().needsReceipt().map { r ->
@@ -237,6 +245,7 @@ fun listNeedsReceipt(db: SnapSpendDatabase): List<WalletExpense> =
             time = r.time,
             total = r.printedTotal,
             walletDescriptor = r.walletDescriptor,
+            currency = currencyOf(r.currency),
         )
     }
 
@@ -273,12 +282,21 @@ fun findWalletDuplicates(
             unlinkedReceipts(db, shiftDay(wallet.date, -1), shiftDay(wallet.date, 1))
                 .filter { r -> r.id != wallet.id && !skip.contains("${wallet.id}|${r.id}") }
         val matches =
-            exactMatches(wallet.total.toDouble(), wallet.date, near)
+            exactMatches(wallet.total.toDouble(), wallet.date, near, wallet.currency)
                 .sortedBy { daysApart(it.date, wallet.date) }
         if (matches.isNotEmpty()) out.add(WalletDuplicate(wallet, matches))
     }
     return out
 }
+
+/**
+ * Whether a payment can be the same purchase as a saved expense. A payment without an amount was in
+ * a currency the app couldn't store (its note has it), so that one can be anything.
+ */
+fun fitsCurrency(
+    wallet: StoredReceipt,
+    receipt: StoredReceipt,
+): Boolean = wallet.currency == receipt.currency || wallet.printedTotal == 0L
 
 fun matchCandidates(
     db: SnapSpendDatabase,
@@ -286,8 +304,12 @@ fun matchCandidates(
     days: Int = 1,
 ): List<StoredReceipt> {
     val wallet = getReceipt(db, walletId) ?: return emptyList()
-    return listByDateRange(db, shiftDay(wallet.date, -days), shiftDay(wallet.date, days))
-        .filter { r -> r.id != walletId && r.walletKey == null }
+    return listByDateRange(
+        db,
+        shiftDay(wallet.date, -days),
+        shiftDay(wallet.date, days),
+        currencies = CurrencyFilter.ALL,
+    ).filter { r -> r.id != walletId && r.walletKey == null && fitsCurrency(wallet, r) }
         .sortedWith(
             Comparator { a, b ->
                 val bSame = b.printedTotal == wallet.printedTotal
@@ -313,7 +335,8 @@ fun mergeWalletIntoReceipt(
         wallet.walletKey == null ||
         wallet.kind != "manual" ||
         receipt == null ||
-        receipt.walletKey != null
+        receipt.walletKey != null ||
+        !fitsCurrency(wallet, receipt)
     ) {
         return false
     }
@@ -356,16 +379,17 @@ fun walletCandidatesFor(
     store: String,
     date: String,
     printedTotal: Long,
+    currency: Currency = Currency.HUF,
 ): WalletCandidates {
     val open = listNeedsReceipt(db)
     val byId = open.associateBy { it.id }
     val matchable = open.map { it.toMatchable() }
-    val exact = exactMatches(printedTotal.toDouble(), date, matchable).mapNotNull { byId[it.id] }
+    val exact = exactMatches(printedTotal.toDouble(), date, matchable, currency).mapNotNull { byId[it.id] }
     val near =
         if (exact.isNotEmpty()) {
             emptyList()
         } else {
-            nearMatches(store, printedTotal.toDouble(), date, matchable).mapNotNull { byId[it.id] }
+            nearMatches(store, printedTotal.toDouble(), date, matchable, currency).mapNotNull { byId[it.id] }
         }
     return WalletCandidates(exact, near)
 }

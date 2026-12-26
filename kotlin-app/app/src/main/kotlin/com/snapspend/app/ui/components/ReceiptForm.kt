@@ -43,6 +43,7 @@ import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatFt
 import com.snapspend.core.money.formatMoney
 import com.snapspend.core.money.parseHuf
+import com.snapspend.core.money.parseMoney
 import com.snapspend.core.receipt.AdjustmentDraft
 import com.snapspend.core.receipt.ItemDraft
 import com.snapspend.core.receipt.PASS_CHOICE
@@ -86,11 +87,11 @@ fun ReceiptForm(
     val totals = draftTotals(draft)
     var duplicates by remember { mutableStateOf<List<ReceiptEntity>>(emptyList()) }
 
-    LaunchedEffect(draft.kind, draft.store, draft.date, draft.printedTotal, excludeId, lists.aliases) {
+    LaunchedEffect(draft.kind, draft.store, draft.date, draft.printedTotal, draft.currency, excludeId, lists.aliases) {
         duplicates =
             withContext(Dispatchers.IO) {
                 val date = parseDisplayDate(draft.date)
-                val total = parseHuf(draft.printedTotal)
+                val total = parseMoney(draft.printedTotal, draft.currency)
                 if (
                     draft.kind == ReceiptKind.TRANSFER ||
                     draft.store.trim().isEmpty() ||
@@ -106,6 +107,7 @@ fun ReceiptForm(
                                 store = applyStoreAlias(draft.store, lists.aliases),
                                 date = date,
                                 printedTotal = total,
+                                currency = draft.currency,
                             ),
                             excludeId,
                         )

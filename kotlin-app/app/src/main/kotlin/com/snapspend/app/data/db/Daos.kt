@@ -22,9 +22,6 @@ interface ReceiptDao {
     @Query("DELETE FROM receipts WHERE id = :id")
     fun deleteById(id: String)
 
-    @Query("DELETE FROM receipts WHERE id IN (:ids)")
-    fun deleteByIds(ids: List<String>)
-
     @Query("DELETE FROM receipts WHERE note = :note")
     fun deleteByNote(note: String): Int
 
@@ -36,9 +33,6 @@ interface ReceiptDao {
 
     @Query("SELECT * FROM receipts WHERE id = :id AND deleted_at IS NULL")
     fun getLive(id: String): ReceiptEntity?
-
-    @Query("SELECT * FROM receipts WHERE id IN (:ids)")
-    fun byIds(ids: List<String>): List<ReceiptEntity>
 
     @Query("SELECT * FROM receipts ORDER BY date ASC, created_at ASC")
     fun allOrderedForDocs(): List<ReceiptEntity>
@@ -82,7 +76,7 @@ interface ReceiptDao {
         """
         SELECT * FROM receipts
         WHERE deleted_at IS NULL AND date = :date AND printed_total = :printedTotal
-          AND LOWER(TRIM(store)) = :store
+          AND currency = :currency AND LOWER(TRIM(store)) = :store
           AND (:excludeId IS NULL OR id <> :excludeId)
         """,
     )
@@ -90,6 +84,7 @@ interface ReceiptDao {
         store: String,
         date: String,
         printedTotal: Long,
+        currency: String,
         excludeId: String?,
     ): List<ReceiptEntity>
 
@@ -287,9 +282,6 @@ interface ItemDao {
 
     @Query("SELECT DISTINCT category FROM items")
     fun distinctCategories(): List<String>
-
-    @Query("SELECT * FROM items WHERE receipt_id IN (:receiptIds) ORDER BY position ASC")
-    fun byReceiptIds(receiptIds: List<String>): List<ItemEntity>
 
     @Query("SELECT COUNT(*) FROM items")
     fun count(): Int

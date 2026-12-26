@@ -10,6 +10,7 @@ import com.snapspend.core.items.PASS_CATEGORY
 import com.snapspend.core.model.ReceiptKind
 import com.snapspend.core.money.Currency
 import com.snapspend.core.money.formatMinorUnits
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.money.parseMinorUnits
 import com.snapspend.core.totals.passEndFor
 import kotlinx.serialization.json.Json
@@ -242,5 +243,10 @@ class NonShopTest {
         val input = ok(validateDraft(draft))
         assertEquals(Currency.HUF, input.currency)
         assertEquals(20_000L, input.printedTotal)
+    }
+
+    @Test
+    fun aTransferInEurosIsShownInEuros() {
+        assertEquals("Sent ${formatMoney(1250, Currency.EUR)}", transferDetail(TransferLike(1250, null, null, null), Currency.EUR))
     }
 }

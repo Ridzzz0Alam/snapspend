@@ -39,7 +39,7 @@ import com.snapspend.core.misc.NotificationKind
 import com.snapspend.core.misc.NotificationSummary
 import com.snapspend.core.misc.daysAgo
 import com.snapspend.core.misc.whenLabel
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.wallet.MatchableExpense
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -167,7 +167,7 @@ private fun TicketHead(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                 .clickable(role = Role.Button, onClick = onOpen)
-                .semantics { contentDescription = "${w.store}, ${formatFt(w.total)}, $day. Open" }
+                .semantics { contentDescription = "${w.store}, ${formatMoney(w.total, w.currency)}, $day. Open" }
                 .padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -201,7 +201,7 @@ private fun TicketHead(
             SnapText(text = day, color = c.muted, fontSize = 12.5f, lineHeight = 16f, maxLines = 1)
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SnapText(text = formatFt(w.total), color = c.text, fontSize = 15f, fontWeight = 700, lineHeight = 20f)
+            SnapText(text = formatMoney(w.total, w.currency), color = c.text, fontSize = 15f, fontWeight = 700, lineHeight = 20f)
             if (ago.isNotEmpty()) SnapText(text = ago, color = c.warn, fontSize = 12.5f, lineHeight = 16f)
         }
         MaterialSymbol(name = "chevron_right", tint = c.muted, size = 18.dp)
@@ -277,7 +277,7 @@ private fun SavedExpense(
             )
             SnapText(text = whenLabel(expense.date, expense.time, today), color = c.muted, fontSize = 12f, lineHeight = 16f, maxLines = 1)
         }
-        SnapText(text = formatFt(expense.total), color = c.text, fontSize = 13.5f, fontWeight = 600, lineHeight = 18f)
+        SnapText(text = formatMoney(expense.total, expense.currency), color = c.text, fontSize = 13.5f, fontWeight = 600, lineHeight = 18f)
         if (onMerge != null) SnapButton(label = "Merge", size = ButtonSize.SMALL, onClick = onMerge)
     }
 }

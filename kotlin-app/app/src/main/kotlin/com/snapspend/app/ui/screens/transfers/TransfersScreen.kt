@@ -47,7 +47,9 @@ import com.snapspend.core.balance.TransferLike
 import com.snapspend.core.balance.summarizeTransfers
 import com.snapspend.core.balance.transferDetail
 import com.snapspend.core.format.formatLogDate
+import com.snapspend.core.money.currencyOf
 import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.totals.monthLabel
 import com.snapspend.core.totals.shiftMonth
 import kotlinx.coroutines.Dispatchers
@@ -185,10 +187,10 @@ fun TransfersScreen(
                         if (index > 0) SettingsDivider()
                         SettingsRow(
                             icon = "send_money",
-                            title = "${transfer.store}, ${formatFt(transfer.printedTotal)}",
+                            title = "${transfer.store}, ${formatMoney(transfer.printedTotal, currencyOf(transfer.currency))}",
                             subtitle =
                                 "${formatLogDate(transfer.date)}${transfer.time?.let { " at $it" } ?: ""}. " +
-                                    transferDetail(transfer.toTransferLike()),
+                                    transferDetail(transfer.toTransferLike(), currencyOf(transfer.currency)),
                             onPress = { onOpenReceipt(transfer.id) },
                         )
                     }

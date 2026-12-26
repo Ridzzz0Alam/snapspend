@@ -8,6 +8,7 @@ import com.snapspend.core.items.FALLBACK_CATEGORY
 import com.snapspend.core.items.matchesSearch
 import com.snapspend.core.model.Adjustment
 import com.snapspend.core.model.LineItem
+import com.snapspend.core.money.Currency
 import com.snapspend.core.money.currencyOf
 import com.snapspend.core.receipt.normalizedKey
 import com.snapspend.core.sync.mergePhotosColumns
@@ -34,6 +35,7 @@ data class DuplicateProbe(
     val store: String,
     val date: String,
     val printedTotal: Long,
+    val currency: Currency = Currency.HUF,
 )
 
 enum class ItemSortKey {
@@ -327,7 +329,7 @@ fun findDuplicates(
             .jsTrim()
             .replace(JS_SPACES, " ")
             .lowercase()
-    return db.receiptDao().findDuplicates(store, probe.date, probe.printedTotal, excludeId)
+    return db.receiptDao().findDuplicates(store, probe.date, probe.printedTotal, probe.currency.name, excludeId)
 }
 
 private const val ITEM_SELECT =
@@ -470,5 +472,5 @@ fun clearImagePaths(
     ids: List<String>,
 ) {
     if (ids.isEmpty()) return
-    db.receiptDao().clearImagePaths(ids)
+    db.inTx { ids.chunked(MAX_SQL_IDS).forEach { db.receiptDao().clearImagePaths(it) } }
 }

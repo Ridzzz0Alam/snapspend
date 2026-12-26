@@ -7,6 +7,7 @@ import com.snapspend.core.format.DailyLogOptions
 import com.snapspend.core.format.formatDailyLog
 import com.snapspend.core.model.ItemUnit
 import com.snapspend.core.model.ReceiptKind
+import com.snapspend.core.money.Currency
 import com.snapspend.core.receipt.StoreAlias
 import com.snapspend.core.wallet.RawWalletNotification
 import kotlinx.serialization.json.JsonObject
@@ -163,17 +164,40 @@ class WalletDbTest {
         )
     }
 
+    private fun payEuros(amount: String = "4.20"): String =
+        importWalletPayment(
+            db,
+            tesco.copy(key = "eur", title = "CAFE WIEN 12", text = "EUR $amount with VISA ••8061"),
+            deps,
+        ).id!!
+
     @Test
-    fun savesOtherCurrenciesWithZeroForintsAndANoteToFillIn() {
-        val out =
-            importWalletPayment(
-                db,
-                tesco.copy(key = "eur", title = "CAFE WIEN 12", text = "EUR 4.20 with VISA ••8061"),
-                deps,
-            )
+    fun savesEurosInCents() {
+        val r = getReceipt(db, payEuros())!!
+        assertEquals(420L, r.printedTotal)
+        assertEquals("EUR", r.currency)
+        assertEquals(null, r.note)
+        assertEquals(Currency.EUR, listNeedsReceipt(db).single().currency)
+    }
+
+    @Test
+    fun savesUnknownCurrenciesWithZeroForintsAndANoteToFillIn() {
+        val out = importWalletPayment(db, tesco.copy(key = "gbp", text = "GBP 4.20 with VISA ••8061"), deps)
         val r = getReceipt(db, out.id!!)!!
         assertEquals(0L, r.printedTotal)
-        assertTrue(Regex("EUR 4\\.2").containsMatchIn(r.note ?: ""))
+        assertEquals("HUF", r.currency)
+        assertTrue(Regex("GBP 4\\.2").containsMatchIn(r.note ?: ""))
+    }
+
+    @Test
+    fun aEuroExpenseWithTheSameNumberIsNoDuplicateOfAForintPayment() {
+        createReceiptWithItems(db, scanned().copy(currency = "EUR", printedTotal = 958), deps)
+        val forints = importWalletPayment(db, tesco, deps)
+        assertEquals("manual", getReceipt(db, forints.id!!)!!.kind)
+        assertTrue(findWalletDuplicates(db, emptySet()).isEmpty())
+        assertTrue(matchCandidates(db, forints.id, 7).isEmpty())
+        val euro = listByDateRange(db, "0000-01-01", "9999-12-31", currencies = CurrencyFilter.ALL).single { it.currency == "EUR" }
+        assertEquals(false, mergeWalletIntoReceipt(db, forints.id, euro.id))
     }
 
     @Test

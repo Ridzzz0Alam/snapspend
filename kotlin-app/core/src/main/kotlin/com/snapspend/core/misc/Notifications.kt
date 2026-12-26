@@ -1,6 +1,7 @@
 package com.snapspend.core.misc
 
-import com.snapspend.core.money.formatFt
+import com.snapspend.core.money.CURRENCIES
+import com.snapspend.core.money.formatMoney
 import com.snapspend.core.wallet.MatchableExpense
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -64,6 +65,12 @@ data class NotificationSummary(
     val sub: String,
 )
 
+/** `958.00 Ft + 12.50 EUR`: nothing is converted (D117). */
+private fun totalsText(payments: List<MatchableExpense>): String =
+    CURRENCIES
+        .mapNotNull { currency -> payments.filter { it.currency == currency }.takeIf { it.isNotEmpty() } }
+        .joinToString(" + ") { same -> formatMoney(same.sumOf { it.total }, same.first().currency) }
+
 fun notificationSummary(list: List<AppNotification>): NotificationSummary? {
     if (list.isEmpty()) return null
     val waiting = list.filter { it.kind == NotificationKind.NEEDS_RECEIPT }
@@ -75,7 +82,7 @@ fun notificationSummary(list: List<AppNotification>): NotificationSummary? {
     } else {
         NotificationSummary(
             label = "Waiting for a receipt",
-            main = formatFt(waiting.sumOf { it.wallet.total }),
+            main = totalsText(waiting.map { it.wallet }),
             sub = if (twice > 0) "$payments, $check" else payments,
         )
     }
@@ -150,7 +157,7 @@ data class NoticeText(
 fun notificationNotice(list: List<AppNotification>): NoticeText? {
     val first = list.firstOrNull() ?: return null
     val duplicates = list.count { it.kind == NotificationKind.DUPLICATE }
-    val payment = "${first.wallet.store}, ${formatFt(first.wallet.total)}"
+    val payment = "${first.wallet.store}, ${formatMoney(first.wallet.total, first.wallet.currency)}"
     val stores = list.map { it.wallet.store }.distinct().joinToString(", ")
     return when {
         list.size == 1 && duplicates == 1 -> NoticeText("Counted twice?", payment, warn = true, store = first.wallet.store)
