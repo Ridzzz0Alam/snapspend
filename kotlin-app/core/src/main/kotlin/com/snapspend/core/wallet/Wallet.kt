@@ -72,6 +72,17 @@ private val CODE_CHAR = Regex("\\d|[:*#/]")
 
 const val WALLET_IMPORT_DELAY_MS: Long = 3 * 60_000L
 
+/** How long after a payment the owner is reminded of its receipt (D153). */
+const val RECEIPT_REMINDER_DELAY_MS: Long = 10 * 60_000L
+private const val REMINDER_MAX_AGE_MS: Long = 12 * 3_600_000L
+
+/** Payments only, and not those from long ago, for example after the phone was off (D153). */
+fun wantsReminder(
+    payment: WalletPayment,
+    paidAt: Long,
+    now: Long,
+): Boolean = !payment.refund && now - paidAt < REMINDER_MAX_AGE_MS
+
 private fun pad(n: Int): String = n.toString().padStart(2, '0')
 
 fun parseAmount(raw: String): Double? {

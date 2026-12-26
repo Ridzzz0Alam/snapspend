@@ -7,7 +7,9 @@ import android.app.Notification
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.snapspend.app.wallet.ReceiptReminder
 import com.snapspend.app.wallet.WalletQueue
+import com.snapspend.core.wallet.RawWalletNotification
 import org.json.JSONObject
 
 /**
@@ -56,6 +58,21 @@ class WalletNotificationService : NotificationListenerService() {
             WalletQueue.append(applicationContext, entry)
         } catch (_: Exception) {
             // Never crash the listener over one notification.
+        }
+        try {
+            ReceiptReminder.onWalletNotification(
+                applicationContext,
+                RawWalletNotification(
+                    key = sbn.key,
+                    `when` = entry.getLong("when"),
+                    postTime = sbn.postTime,
+                    channel = channel,
+                    title = title,
+                    text = text,
+                ),
+            )
+        } catch (_: Exception) {
+            // The payment is queued all the same.
         }
     }
 }

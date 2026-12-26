@@ -44,6 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.snapspend.app.AppContainer
 import com.snapspend.app.data.prefs.PrefKeys
+import com.snapspend.app.notifications.markShownNotifications
 import com.snapspend.app.ui.components.AddSheet
 import com.snapspend.app.ui.components.DialogHost
 import com.snapspend.app.ui.components.Dialogs
@@ -85,6 +86,7 @@ import com.snapspend.app.ui.screens.wallet.WalletMatchScreen
 import com.snapspend.app.ui.screens.wallet.WalletSettingsScreen
 import com.snapspend.app.ui.theme.LocalSnapPalette
 import com.snapspend.app.ui.theme.SnapSpendTheme
+import com.snapspend.core.misc.needsReceiptKey
 import com.snapspend.core.misc.parseColorMode
 import com.snapspend.core.receipt.ExpenseMode
 
@@ -392,6 +394,14 @@ fun SnapSpendRoot(
                         screen<DeveloperRoute> {
                             DevDataScreen(container = container, onBack = { backOrHome() })
                         }
+                    }
+                    // Below the NavHost, which must exist before it can open a screen.
+                    val tapped by container.homeLaunch.receipt.collectAsStateWithLifecycle()
+                    LaunchedEffect(tapped) {
+                        val id = tapped ?: return@LaunchedEffect
+                        container.homeLaunch.consumeReceipt()
+                        navController.navigate(ReceiptRoute(id)) { launchSingleTop = true }
+                        markShownNotifications(container.preferences, listOf(needsReceiptKey(id)))
                     }
                 }
             }

@@ -18,6 +18,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
             "2026-12-26",
             listOf(
                 "Logos for the stores and services you use most, such as Tesco, Lidl, Aldi, SPAR, TEDi, Telekom and Yettel.",
+                "A notification 10 minutes after a Google Wallet payment that has no receipt, also with the app closed.",
             ),
         ),
         ReleaseNote(

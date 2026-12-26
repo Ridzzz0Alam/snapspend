@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -43,10 +44,13 @@ import com.snapspend.app.notifications.markShownNotifications
 import com.snapspend.app.notifications.rememberShownKeys
 import com.snapspend.app.notifications.rememberWalletNotifications
 import com.snapspend.app.ui.theme.LocalSnapPalette
+import com.snapspend.app.wallet.ReceiptReminderNotifier
 import com.snapspend.core.misc.NoticeText
 import com.snapspend.core.misc.notShownYet
 import com.snapspend.core.misc.notificationNotice
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The cards that slide in at the top of the app: no internet (D149) and new notifications (D150).
@@ -107,6 +111,10 @@ private fun NewNotificationsNotice(
     val scope = rememberCoroutineScope()
     val pending = remember(list, shown) { notShownYet(list, shown.toSet()) }
     val current = remember(pending) { notificationNotice(pending) }
+    val context = LocalContext.current
+    LaunchedEffect(list) {
+        withContext(Dispatchers.IO) { ReceiptReminderNotifier.cancelHandled(context, container.database) }
+    }
     // Keeps its text while it slides away.
     var last by remember { mutableStateOf<NoticeText?>(null) }
     if (current != null) last = current

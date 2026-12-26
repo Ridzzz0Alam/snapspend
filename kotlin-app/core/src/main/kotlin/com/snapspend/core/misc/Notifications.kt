@@ -27,6 +27,8 @@ data class AppNotification(
     val receipts: List<MatchableExpense> = emptyList(),
 ) : Keyed
 
+fun needsReceiptKey(id: String): String = "needs:$id"
+
 fun buildNotifications(
     needsReceipt: List<MatchableExpense>,
     duplicates: List<DuplicateCandidate>,
@@ -47,7 +49,7 @@ fun buildNotifications(
             .map { w ->
                 AppNotification(
                     kind = NotificationKind.NEEDS_RECEIPT,
-                    key = "needs:${w.id}",
+                    key = needsReceiptKey(w.id),
                     wallet = w,
                 )
             }

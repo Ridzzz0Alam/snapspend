@@ -28,6 +28,19 @@ class HomeLaunchState {
         _open.value = HomeOpen(day = day)
     }
 
+    private val _receipt = MutableStateFlow<String?>(null)
+
+    /** The payment whose notification was tapped (D153). */
+    val receipt: StateFlow<String?> = _receipt
+
+    fun openReceipt(id: String) {
+        _receipt.value = id
+    }
+
+    fun consumeReceipt() {
+        _receipt.value = null
+    }
+
     fun consume() {
         _open.value = null
     }

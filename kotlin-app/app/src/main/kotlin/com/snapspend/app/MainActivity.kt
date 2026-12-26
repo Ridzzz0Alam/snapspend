@@ -49,7 +49,8 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_SnapSpend)
         super.onCreate(savedInstanceState)
         val container = (application as SnapSpendApp).container
-        handleLaunchIntent(container, intent)
+        // Turning the phone starts the activity again with the same intent.
+        if (savedInstanceState == null) handleLaunchIntent(container, intent)
         setContent {
             SnapSpendTheme(colorMode = ColorMode.SYSTEM) {
                 var state by remember { mutableStateOf<StartupState>(StartupState.Loading) }
@@ -103,6 +104,11 @@ class MainActivity : ComponentActivity() {
     ) {
         val data = intent?.data ?: return
         if (data.scheme != "snapspend") return
+        val receipt = data.getQueryParameter("receipt")
+        if (receipt != null && Regex("^[\\w-]{1,64}$").matches(receipt)) {
+            container.homeLaunch.openReceipt(receipt)
+            return
+        }
         val day = data.getQueryParameter("day") ?: return
         if (!Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(day)) return
         container.homeLaunch.openDay(day)

@@ -32,7 +32,11 @@ class WalletImportManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private var timerJob: Job? = null
-    private var foreground = false
+
+    @Volatile private var foreground = false
+
+    /** Whether the app is open in front. */
+    val isForeground: Boolean get() = foreground
 
     private suspend fun runImport(all: Boolean): List<WalletImportOutcome> =
         mutex.withLock {
