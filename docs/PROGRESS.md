@@ -10,13 +10,15 @@ Tick `[x]` as you finish each item, commit, and add a "How to verify" note when 
 **Since the release: 2.7.0 (versionCode 14), committed on this computer and on the OnePlus, not pushed or released.** Store logos (D152, D155, D160, D163), the receipt reminder (D153), the new daily total (D154), Analytics (D156), banknote lines (D157), days by week as calendar pages (D158, D159), the bell (D161) and the notifications page as tickets (D162).
 - **The owner's way of working:** install and commit each change; push and release once, when they call it a day. Then: check the 2.7.0 entry in `ReleaseNotes.kt`, update this handoff, push, and publish the release with the same APK as on the phone.
 - **Not seen for real yet:** the receipt reminder after a real Wallet payment without a receipt; the offline card and page while really offline; a notification ticket for a payment that may be counted twice.
+- **29 bugs fixed (D164, 2026-12-26).** How to verify: Settings, Data, Excel export (extra sheets for EUR and USD and for transfers); Sync, sign out and in again; edit an expense by hand with one item of 0.792 kg, it keeps its weight.
+- **Waits for the owner's yes:** deploying the Worker (request limits), and running the `receipts_view` part of `server/schema.sql` once in Neon (`drop view`, `create view`; no data changes).
 - **No logo yet:** Non Stop Family. "Crown Express": ask the owner if it is Asia Mart.
 
 Before that: version **2.5.0** (versionCode 12, D148: version and What's new in Settings) is released as `v2026.12.22.2`. 2.4.0 (D130 to D147) is `v2026.12.22`. How to verify: Settings, tap the version at the top or under About; each version opens and closes.
 
 | Where | State |
 |---|---|
-| OnePlus, real app | 2.7.0 since 2026-12-26 17:33, installed in place |
+| OnePlus, real app | 2.7.0 since 2026-12-26 18:00 with D164, installed in place |
 | OnePlus, preview (`com.snapspend.app.preview`, fake data) | 2.5.0 with D149 and D150, without the smaller buttons |
 | S23, real app | **still 2.3.2, and signed in to Sync** (last sync 22/12 15:32) |
 | Neon | the SQL of D134 is run: `sync_docs` accepts the kind `card` |

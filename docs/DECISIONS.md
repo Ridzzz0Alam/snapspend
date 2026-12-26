@@ -571,3 +571,13 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - A gold card on top has the total and number of payments that wait for a receipt. Payments that may be counted twice aren't in the total.
   - Such a payment shows the saved expense it looks like, with Keep both and Merge, or a Merge button for each when there are several.
 - **D163. "University Coffee Machine" has the university logo** (owner's request 2026-12-26: the name for "Nyx*aloisdallmayrautomat", set under Store names).
+- **D164. Bug review** (owner's request 2026-12-26: 29 bugs). Where a fix changes what the app does:
+  - **Google Wallet payments in EUR and USD** are saved in their own currency and cents, no longer as 0 Ft with a note. Matching a payment with a receipt or a saved expense, and the duplicate warning, compare the currency too, so a payment in euros can be matched with a receipt in euros (changes D117). Other currencies, such as GBP, stay 0 Ft with a note; those can be matched with an expense in any currency.
+  - **Excel export** (changes D117): Items and Receipts stay forints only, so their columns can be added up. Expenses in EUR and USD and transfers get sheets of their own, only when there are any.
+  - **Balance in the same minute:** an expense knows only its minute. If the balance was set within that minute, the moment the expense was saved decides whether it lowers the balance.
+  - **Expense with one item:** opens in the simple form only when that form can save it unchanged (one piece, no size, no original name, full amount). Others open with their items.
+  - **Receipt reminder:** if saving the payment fails, it is tried again every 10 minutes, for at most 12 hours.
+  - **Unreadable keys:** when Android can't decrypt the saved keys, the store is reset after a second try and the app asks to enter the AI key and sign in to Sync again.
+  - **ALLOWED_EMAILS** all share one set of data, on purpose: one owner with several addresses. Never add someone who should have their own data.
+  - **`USE_EXACT_ALARM`** stays: Google Play limits it, but the app is never in a store.
+  - **Limits in sync:** at most 2,000 items and adjustments per receipt, 20,000 characters per text, 1,000,000 for the AI's raw answer. Requests over 2 MB are cut off while reading, also without a Content-Length.

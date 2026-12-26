@@ -25,6 +25,9 @@ val RELEASE_NOTES: List<ReleaseNote> =
                 "Home shows the days by week as small calendar pages, with a chart, the week's total and the logos of the stores. Latest lists every expense of the month.",
                 "The notifications page shows payments as tickets, with the total that waits for a receipt.",
                 "The bell on Home turns gold and shows its number inside the button when something is waiting.",
+                "Google Wallet payments in euros and dollars are saved in their own currency.",
+                "The Excel export has extra sheets for expenses in EUR and USD and for transfers.",
+                "Many bugs fixed, among them saving twice with a double tap, sync missing card changes, and lost weights and sizes when editing an expense with one item.",
             ),
         ),
         ReleaseNote(
