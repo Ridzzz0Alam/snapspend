@@ -557,3 +557,4 @@ Decisions already made. Don't re-litigate; add new entries at the bottom with a 
   - **Redrawn from the sign:** Market Point (Budapest) and Jó Asia. "Jójó Market" has the address where Maps shows the Jó Asia supermarket (confirmed by the owner); "Jó Market" is another shop and gets no logo.
   - **MÁV** (also "MAV Student Hungary Pass"): the winged wheel of jegy.mav.hu.
   - **Not found:** Non Stop Family and Crown.
+- **D156. Insights is called Analytics** (owner's request 2026-12-26). Only the visible name changed; the code keeps `Insights`. Older entries say Insights.

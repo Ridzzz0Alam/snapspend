@@ -758,7 +758,7 @@ private fun TopCategoriesCard(
                 .cardSurface(c, shape)
                 .clip(shape)
                 .clickable(role = Role.Button, onClick = onOpenInsights)
-                .semantics { contentDescription = "Top categories. Open Insights" }
+                .semantics { contentDescription = "Top categories. Open Analytics" }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -779,7 +779,7 @@ private fun TopCategoriesCard(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 SnapText(
-                    text = "Insights",
+                    text = "Analytics",
                     color = c.link,
                     fontSize = 12f,
                     fontWeight = 600,

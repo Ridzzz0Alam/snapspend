@@ -49,7 +49,7 @@ Currency is HUF (Ft). Dates are displayed `DD/MM/YYYY`. The UI is in English.
 - Tap an item → **Price history** for that product: chart of unit price over time, cheapest store, last paid.
   Matching key = normalized English name (lowercase, trimmed, sizes kept, e.g. "uht milk 2.8% 1l").
 
-### 2.6 Insights
+### 2.6 Analytics (called Insights until D156)
 - Monthly total bar chart (last 12 months), switchable to a day-by-day chart of the selected month with average, biggest day, spending days and pace vs last month (DECISIONS D87).
 - Spending by store (pie or bar) and by category for the selected month.
 - Top 10 most-bought items (by count) with average price.

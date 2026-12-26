@@ -183,7 +183,7 @@ internal fun OfflineContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     StatusRow("check_circle", c.ok, "Adding expenses by hand")
-                    StatusRow("check_circle", c.ok, "Your expenses, balances and insights")
+                    StatusRow("check_circle", c.ok, "Your expenses, balances and analytics")
                     StatusRow("schedule", c.warn, "Reading receipts needs internet")
                     StatusRow("schedule", c.warn, "Sync starts again when you're online")
                 }

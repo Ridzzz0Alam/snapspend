@@ -104,7 +104,7 @@ fun InsightsScreen(
     val current = data
     if (current == null) {
         Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
-            TopBar(title = "Insights")
+            TopBar(title = "Analytics")
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = c.primary)
             }
@@ -130,7 +130,7 @@ fun InsightsScreen(
     var drag by remember { mutableFloatStateOf(0f) }
 
     Column(modifier = Modifier.fillMaxSize().background(c.canvas)) {
-        TopBar(title = "Insights")
+        TopBar(title = "Analytics")
         Column(
             modifier =
                 Modifier

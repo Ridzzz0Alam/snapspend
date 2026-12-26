@@ -20,6 +20,7 @@ val RELEASE_NOTES: List<ReleaseNote> =
                 "Logos for the stores and services you use most, such as Tesco, Lidl, Aldi, SPAR, TEDi, McDonald's, the University of Debrecen, Telekom and Yettel, and local shops such as Kohinoor and Kashmiri Bazar.",
                 "A notification 10 minutes after a Google Wallet payment that has no receipt, also with the app closed.",
                 "The daily total lists the day's stores with their logos, your balance and the month so far.",
+                "Insights is now called Analytics.",
             ),
         ),
         ReleaseNote(

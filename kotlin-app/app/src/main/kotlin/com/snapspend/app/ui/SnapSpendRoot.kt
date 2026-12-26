@@ -100,7 +100,7 @@ private val TABS =
     listOf(
         TabInfo(HomeRoute, "Home", "home"),
         TabInfo(LogRoute, "Daily Log", "receipt_long"),
-        TabInfo(InsightsRoute, "Insights", "bar_chart"),
+        TabInfo(InsightsRoute, "Analytics", "bar_chart"),
         TabInfo(SettingsRoute, "Settings", "settings"),
     )
 
