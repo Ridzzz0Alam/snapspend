@@ -335,4 +335,39 @@ class ReviewDraftTest {
         assertEquals("", draft.time)
         assertEquals("", draft.note)
     }
+
+    @Test
+    fun anItemWithDetailsOpensInTheFullForm() {
+        val item = LineItem("Apple", null, null, 1.0, ItemUnit.PCS, null, 839, "Fruit & Veg")
+        val stored =
+            ReceiptData(
+                kind = ReceiptKind.MANUAL,
+                store = "Market",
+                date = "2026-12-26",
+                printedTotal = 839,
+                items = listOf(item),
+                adjustments = emptyList(),
+            )
+
+        fun simple(changed: LineItem) = draftFromStored(stored.copy(items = listOf(changed))) { key() }.simple
+        assertTrue(simple(item))
+        assertTrue(simple(item.copy(unitPrice = 839)))
+        val detailed =
+            listOf(
+                item.copy(quantity = 0.792, unit = ItemUnit.KG, unitPrice = 1059),
+                item.copy(quantity = 3.0),
+                item.copy(sizeLabel = "1 kg"),
+                item.copy(nameOriginal = "ALMA"),
+                item.copy(lineTotal = 700),
+            )
+        for (d in detailed) {
+            assertEquals(false, simple(d))
+            val draft = draftFromStored(stored.copy(items = listOf(d))) { key() }
+            val saved = validateDraft(draft, emptyList(), listOf("Fruit & Veg", "Other")).input?.items?.single()
+            assertEquals(d.quantity, saved?.quantity)
+            assertEquals(d.unit, saved?.unit)
+            assertEquals(d.sizeLabel, saved?.sizeLabel)
+            assertEquals(d.nameOriginal, saved?.nameOriginal)
+        }
+    }
 }

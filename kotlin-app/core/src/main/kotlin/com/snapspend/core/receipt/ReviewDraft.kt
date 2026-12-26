@@ -251,6 +251,18 @@ fun draftFromStored(
     return simpleFieldsFromStored(receipt, draft)
 }
 
+/** The simple form saves its item as one piece at the full amount, so only such an item may open in it. */
+private fun fitsSimpleForm(
+    item: LineItem,
+    receipt: ReceiptData,
+): Boolean =
+    item.quantity == 1.0 &&
+        item.unit == ItemUnit.PCS &&
+        item.sizeLabel.isNullOrBlank() &&
+        item.nameOriginal.isNullOrBlank() &&
+        item.lineTotal == receipt.printedTotal &&
+        (item.unitPrice == null || item.unitPrice == item.lineTotal)
+
 private fun simpleFieldsFromStored(
     receipt: ReceiptData,
     draft: ReceiptDraft,
@@ -258,7 +270,7 @@ private fun simpleFieldsFromStored(
     if (receipt.kind == ReceiptKind.SCANNED || receipt.adjustments.isNotEmpty()) return draft
     if (receipt.items.isEmpty()) return draft.copy(simple = true, what = receipt.store, store = "")
     val only = receipt.items.first()
-    if (receipt.items.size == 1 && receipt.kind != ReceiptKind.TRANSFER) {
+    if (receipt.items.size == 1 && receipt.kind != ReceiptKind.TRANSFER && fitsSimpleForm(only, receipt)) {
         return draft.copy(
             simple = true,
             what = only.nameEn,
